@@ -7,13 +7,13 @@ import {DepartureAgenda,type PassengerList} from './departure-agenda';
 import type {CalendarDay} from './operations-calendar';
 import type {ServiceSchedule} from './schedule-editor';
 import styles from './tours.module.css';
-export type ToursView='today'|'agenda'|'calendar'|'prices'|'tickets';
-export const toursView=(value?:string):ToursView=>['today','agenda','calendar','prices','tickets'].includes(value??'')?value as ToursView:'agenda';
-export type ToursProjection={today:string;selected:string;timeZone:string;meeting?:string;products?:DepartureOffer[];calendars:{schedule:ServiceSchedule;title:string;days:CalendarDay[]}[]};
-export function ToursWorkspace({operatorId,role,view,projection,children,error,selectedSchedule,selectedTime,walkIn,passengerList,checkInProgress,liveIssue}:{operatorId:string;role:StaffRole;view:ToursView;projection?:ToursProjection;children?:ReactNode;error?:string;selectedSchedule?:string;selectedTime?:string;walkIn?:boolean;passengerList?:PassengerList;checkInProgress?:(id:string)=>ReactNode;liveIssue?:ReactNode}){
+export type ToursView='today'|'agenda'|'week'|'calendar'|'prices'|'tickets';
+export const toursView=(value?:string):ToursView=>['today','agenda','week','calendar','prices','tickets'].includes(value??'')?value as ToursView:'agenda';
+export type ToursProjection={today:string;selected:string;timeZone:string;now?:Date;meeting?:string;products?:DepartureOffer[];calendars:{schedule:ServiceSchedule;title:string;days:CalendarDay[]}[]};
+export function ToursWorkspace({operatorId,role,view,projection,children,error,selectedSchedule,selectedTime,walkIn,passengerList,checkInProgress,liveIssue,driverAssignment}:{operatorId:string;role:StaffRole;view:ToursView;projection?:ToursProjection;children?:ReactNode;error?:string;selectedSchedule?:string;selectedTime?:string;walkIn?:boolean;passengerList?:PassengerList;checkInProgress?:(id:string)=>ReactNode;liveIssue?:ReactNode;driverAssignment?:(departure:string)=>ReactNode}){
  const root=`/admin/${encodeURIComponent(operatorId)}`,link=(mode:ToursView,date=projection?.selected)=>`${root}/departures?view=${mode}${date?'&date='+date:''}`;
- if(view==='today'||view==='agenda')return <DepartureAgenda operatorId={operatorId} role={role} view={view} projection={projection} error={error} selectedSchedule={selectedSchedule} selectedTime={selectedTime} walkIn={walkIn} passengerList={passengerList} checkInProgress={checkInProgress} liveIssue={liveIssue}/>;
- const tabs:[ToursView,string][]=[['agenda','Day agenda'],['calendar','Month planning']];
+ if(view==='today'||view==='agenda'||view==='week')return <DepartureAgenda operatorId={operatorId} role={role} view={view} projection={projection} error={error} selectedSchedule={selectedSchedule} selectedTime={selectedTime} walkIn={walkIn} passengerList={passengerList} checkInProgress={checkInProgress} liveIssue={liveIssue} driverAssignment={driverAssignment}/>;
+ const tabs:[ToursView,string][]=[['agenda','Day agenda'],['week','Week'],['calendar','Month planning']];
  return <div className={styles.tours} data-tours-workspace data-admin-context={view==='calendar'?'availability':view}>
   <header className={styles.header}><div><h1>{view==='calendar'?'Schedule':'Tour operations'}</h1><p>{view==='calendar'?'Month planning':view==='prices'?'Prices & offers':'Ticket settings'}</p></div><Link prefetch={false} className={styles.primary} href={link(view==='calendar'?'agenda':'calendar')}><AdminIcon name="calendar-days" size={18}/>{view==='calendar'?'Day agenda':'Open calendar'}</Link></header>
   <nav className={styles.tabs} aria-label="Tours workspace">{tabs.map(([mode,label])=><Link prefetch={false} href={link(mode)} key={mode} aria-current={view===mode?'page':undefined}>{label}</Link>)}</nav>

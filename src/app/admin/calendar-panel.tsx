@@ -1,3 +1,7 @@
+import {weekDates} from '@/modules/dashboard/daily-departures';
+import {assignDriver} from './[operatorId]/driver/actions';
+import {MutationForm} from './mutation-form';
+import {SubmitButton} from './submit-button';
 import {Suspense} from 'react';
 import {readPublicMap} from '@/modules/tracking/public-map-server';
 import {staleAfterMs} from '@/modules/tracking/positions';
@@ -56,11 +60,31 @@ export async function CalendarPanel({operatorId,date,result,fromBookings,view:re
   if(s.error||p.error||v.error||o.error||[s,p,v].some(r=>r.count!==r.data?.length||(r.data?.length??0)>100))throw Error('Calendar unavailable');
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:o.data.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const selected=validBookingDay(date)??today;const month=selected.slice(0,7)+'-01';
-  const calendars=await Promise.all(s.data.map(async(schedule)=>{const response=await client.rpc('read_operations_calendar_v1',{p_operator:operatorId,p_actor:ctx.staffProfileId,p_schedule:schedule.id,p_month:month});const {error}=response;const data=response.data;if(error)throw Error('Calendar data unavailable');const product=p.data.find(item=>item.id===schedule.product_id);if(!product)throw Error('Product unavailable');return {schedule:schedule as ServiceSchedule,title:product.title,days:data.days as CalendarDay[],categories:data.categories as PassengerCategories};}));
+  const months = view === 'week' ? [...new Set(weekDates(selected).map(day => day.slice(0,7)+'-01'))] : [month];
+  const calendars = await Promise.all(s.data.map(async schedule => {
+    const monthsData = await Promise.all(months.map(async p_month => {
+      const {data,error} = await client.rpc('read_operations_calendar_v1', {
+        p_operator:operatorId,p_actor:ctx.staffProfileId,p_schedule:schedule.id,p_month,
+      });
+      if(error) throw Error('Calendar data unavailable');
+      return data as {days: CalendarDay[]; categories: PassengerCategories};
+    }));
+    const product = p.data.find(item => item.id === schedule.product_id);
+    if(!product) throw Error('Product unavailable');
+    return {schedule:schedule as ServiceSchedule,title:product.title,
+      days:monthsData.flatMap(result => result.days),categories:monthsData[0].categories};
+  }));
   return {role:ctx.role,calendars,products:p.data,vehicles:v.data.map(v=>({id:v.id,label:v.name})),today,month,selected,timeZone:o.data.timezone,meeting:m.error?undefined:m.data?.details?.name??meetingPoint.name};
  }catch{return null;}
  });
  if(!data)return <ToursWorkspace operatorId={operatorId} role={context.role} view={view} error="Tour data is temporarily unavailable. Refresh before making changes."/>;
- if(view==='today'||view==='agenda')return <ToursWorkspace operatorId={operatorId} role={data.role} view={view} projection={data} selectedSchedule={requestedSchedule} selectedTime={time} walkIn={walkIn==='1'} passengerList={input=><BookingsPanel operatorId={operatorId} {...input} manifest/>} checkInProgress={hasPermission(data.role,'bookings.read')?id=><Suspense fallback={null}><CheckInProgress operatorId={operatorId} departure={id}/></Suspense>:undefined} liveIssue={view==='today'&&hasPermission(data.role,'tracking.manage')?<Suspense fallback={null}><LiveServiceIssue operatorId={operatorId}/></Suspense>:undefined}/>;
+ if(view==='today'||view==='agenda'||view==='week')return <ToursWorkspace operatorId={operatorId} role={data.role} view={view} projection={data} selectedSchedule={requestedSchedule} selectedTime={time} walkIn={walkIn==='1'} driverAssignment={data.role==='owner'?departure=><details>
+  <summary>Assign driver</summary>
+  <MutationForm action={assignDriver.bind(null,operatorId,departure)}>
+   <label>Driver account ID<input name="driver" required maxLength={36} autoComplete="off" spellCheck={false}/></label>
+   <SubmitButton>Save assignment</SubmitButton>
+  </MutationForm>
+  <Link prefetch={false} href={`/admin/${operatorId}/driver`}>Open driver workspace</Link>
+ </details>:undefined} passengerList={input=><BookingsPanel operatorId={operatorId} {...input} manifest/>} checkInProgress={hasPermission(data.role,'bookings.read')?id=><Suspense fallback={null}><CheckInProgress operatorId={operatorId} departure={id}/></Suspense>:undefined} liveIssue={view==='today'&&hasPermission(data.role,'tracking.manage')?<Suspense fallback={null}><LiveServiceIssue operatorId={operatorId}/></Suspense>:undefined}/>;
  return <ToursWorkspace operatorId={operatorId} role={data.role} view="calendar" projection={data}><div data-admin-context="availability">{data.role==="owner" && <MeetingPointPanel operatorId={operatorId}/ >}{result&&<p role="status">{result==='prepared'?'Existing schedule loaded for the selected date.':'Schedule updated.'}</p>}<OperatingCalendarWorkspace operatorId={operatorId} calendars={data.calendars} products={data.products} selectedSchedule={requestedSchedule??data.calendars.find(c=>c.schedule.product_id===(data.products.find(p=>p.id===requestedProduct)?.inventory_product_id??requestedProduct))?.schedule.id} selectedDate={data.selected} month={data.month} today={data.today} timeZone={data.timeZone} canPrice={hasPermission(data.role,"pricing.manage")} fromBookings={fromBookings==='1'}/>{history==='1'?<details open><summary>Departure history & legacy tools</summary><InventoryHistoryPanel operatorId={operatorId} date={date}/></details>:<p><Link prefetch={false} href={`/admin/${operatorId}/departures?view=calendar&history=1&date=${data.selected}`}>Departure history & legacy tools</Link></p>}</div></ToursWorkspace>;
 }

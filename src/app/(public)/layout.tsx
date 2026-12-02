@@ -1,5 +1,6 @@
 import {SeasonalAnnouncement} from '@/components/public/seasonal-announcement';
 import {seasonalActive} from '@/modules/content/seasonal-announcement';
+import {activePublicOffer} from '@/modules/booking/products';
 import {getBookableProducts} from '@/modules/booking/products-server';
 import { PublicAnalytics } from "@/components/public/analytics";
 import {getCurrentMeetingPoint} from "@/modules/booking/meeting-point-server";
@@ -18,13 +19,15 @@ export default async function PublicLayout({
   children: React.ReactNode;
 }) {
   const [content,reviews,currentMeetingPoint,products] = await Promise.all([getPublishedWebsite(),getPublicReviewSettings(),getCurrentMeetingPoint(),getBookableProducts().catch(()=>[])]);
+  const season = products.some(product=>product.seasonRouteVersion);
+  const primary = season ? activePublicOffer(products) : products.find(p=>p.slug===process.env.PUBLIC_HOMEPAGE_PRODUCT_SLUG);
   return (
     <div className="public-site">
-      <BookingProvider products={products} product={products.find(p=>p.slug===process.env.PUBLIC_HOMEPAGE_PRODUCT_SLUG)} content={content} currentMeetingPoint={currentMeetingPoint}>
+      <BookingProvider products={products} product={primary} content={content} currentMeetingPoint={currentMeetingPoint}>
         <a className="p-skip" href="#main-content">
           Skip to content
         </a>
-        <SeasonalAnnouncement content={content} initialActive={seasonalActive(content)}><Header content={content} /></SeasonalAnnouncement>
+        <SeasonalAnnouncement content={season?{...content,"seasonal.enabled":"false"}:content} initialActive={!season&&seasonalActive(content)}><Header content={content} /></SeasonalAnnouncement>
         {process.env.GA4_ENABLED === "true" && process.env.APP_ENV === "production" && process.env.VERCEL_ENV !== "preview" && process.env.NEXT_PUBLIC_SITE_URL === "https://sightseeingshkodra.app" && <PublicAnalytics />}
         {children}
         <Footer content={content} googleReviewsUrl={reviews.google_reviews_url} />

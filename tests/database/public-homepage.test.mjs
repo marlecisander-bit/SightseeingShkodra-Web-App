@@ -59,6 +59,8 @@ test("public projection selects the configured tenant/product, external-map stop
     "availability_presentation",
     "display_order",
     "unavailable_message",
+    "reservation_mode",
+    "reservation_minutes",
     "description",
     "inclusions",
     "meta_title",

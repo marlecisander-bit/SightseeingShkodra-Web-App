@@ -12,7 +12,7 @@ export function bookingTarget(operator:string,booking:string) {
 }
 export function safeAdminReturn(value:unknown):string {
  if(typeof value!=='string')return '/admin';
- const match=/^\/admin\/([^/]+)\/(overview|bookings|departures|products|content|route-stops|live-map|reviews|catalog|notifications|email|more)(?:\?([^#]*))?$/.exec(value);
+ const match=/^\/admin\/([^/]+)\/(overview|bookings|departures|products|content|route-stops|live-map|reviews|catalog|notifications|email|more|driver|live-operations|seasons)(?:\?([^#]*))?$/.exec(value);
  if(!match||!uuid.test(match[1]))return '/admin';
  if(!match[3])return value;
  const query=new URLSearchParams(match[3]);
@@ -24,7 +24,7 @@ export function safeAdminReturn(value:unknown):string {
   if(key==='tab'&&match[2]==='products'&&['details','prices','schedule','website'].includes(item))continue;
   if(key==='booking'&&match[2]==='bookings'&&uuid.test(item))continue;
   if(match[2]==='departures'){
-   if(key==='view'&&['agenda','calendar','today','prices','tickets','route','live'].includes(item))continue;
+   if(key==='view'&&['agenda','week','calendar','today','prices','tickets','route','live'].includes(item))continue;
    if(key==='schedule'&&uuid.test(item))continue;
    if(key==='time'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(item))continue;
    if(key==='walkIn'&&item==='1')continue;

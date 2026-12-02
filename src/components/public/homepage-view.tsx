@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {ProductBookingCards} from './product-booking-cards';
-import type {BookableProduct} from '@/modules/booking/products';
+import {activePublicOffer,usesFixedDepartureItinerary,type BookableProduct} from '@/modules/booking/products';
 import { PartnersSection } from './partners-section';
 import type {Partner} from '@/modules/content/partners';
 import {HomepageJourney,HomepageJourneyProvider} from './homepage-journey';
@@ -19,11 +19,12 @@ type HomepageDetailsProps = {
   reviews?: ReviewSelection;
   places?: ReturnType<typeof websitePlaces>;
   partners?: Partner[];
+  showRoute?: boolean;
 };
-export function HomepageDetails({ content: c, stops, reviews = {reviews:[],settings:defaultReviewSettings}, places, partners = [] }: HomepageDetailsProps) {
+export function HomepageDetails({ content: c, stops, reviews = {reviews:[],settings:defaultReviewSettings}, places, partners = [], showRoute = true }: HomepageDetailsProps) {
   const destinations = places ?? websitePlaces(c);
   return <>
-    {homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
+    {showRoute && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
       <div className="p-home-route-heading"><div><p className="p-eyebrow">{c["homeRoute.eyebrow"]}</p>
       <h2>{routeHeading(c["homeRoute.title"],stops?.length)}</h2><p>{c["homeRoute.text"]}</p></div><ActionLink href="/route">{c["homeRoute.action"]}</ActionLink></div>
       <HomepageJourney stops={stops??[]} places={destinations} learnLabel={c['labels.destination']}/>
@@ -34,13 +35,32 @@ export function HomepageDetails({ content: c, stops, reviews = {reviews:[],setti
 }
 
 export function HomepageView({ home, content: c, reviews, places, planner, partners, products = [], preview=false, details }: { details?: ReactNode; products?:BookableProduct[]; preview?:boolean; partners?:Partner[]; planner?:DayPlannerData; home: Homepage; content: WebsiteContent; reviews?: ReviewSelection; places?: ReturnType<typeof websitePlaces> }) {
-  const offers=products.length?products:home.product?[{active:home.product.active,availability:home.product.availability,unavailableMessage:home.product.unavailableMessage,displayOrder:home.product.displayOrder,id:home.product.id,title:home.product.title,slug:home.product.slug,mode:'selected_departure' as const,minutes:120}]:[];
-  const cards=offers.map(p=>p.id===home.product?.id&&!p.card?{...p,card:{image:c['hero.desktop'],alt:c['hero.alt'],description:c['hero.description']??'',order:0,enabled:true}}:p);
-  return <HomepageJourneyProvider enabled={!preview&&homepageVisible(c,"route")}><main id="main-content" className={`p-home${homepageVisible(c,"hero") ? "" : " p-home-no-hero"}`}>
+  const active = activePublicOffer(products);
+  const fixedDeparture = active && usesFixedDepartureItinerary(products);
+  const assignedRoute = fixedDeparture || !!active?.seasonRouteVersion;
+  const heroContent = fixedDeparture ? {
+    ...c,
+    'hero.title': active.title,
+    'hero.emphasis': '',
+    'hero.subtitle': 'Choose a departure and reserve your seats.',
+    'hero.book': 'Book now',
+  } : c;
+  const fallback = home.product;
+  const offers: (BookableProduct & {omitReservationLabel?:boolean})[] = products.length || !fallback ? products : [{
+    ...fallback, ...(fallback.reservation ?? {mode:'selected_departure' as const,minutes:120}),
+    omitReservationLabel: !fallback.reservation,
+  }];
+  const cards=offers.map(p=>p.id===(active?.id??home.product?.id)&&!p.card?{...p,card:{image:c['hero.desktop'],alt:c['hero.alt'],description:fixedDeparture?'':c['hero.description']??'',order:0,enabled:true}}:p);
+  return <HomepageJourneyProvider enabled={!preview&&!assignedRoute&&homepageVisible(c,"route")}><main id="main-content" className={`p-home${homepageVisible(c,"hero") ? "" : " p-home-no-hero"}`}>
     {!homepageVisible(c,"hero") && <h1 className="p-screen-reader-only">{home.product?.title ?? c["seo.title"]}</h1>}
-    {homepageVisible(c,"hero") ? <HomepageHero content={c}>
-      <ProductBookingCards embedded products={cards} content={c} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>
-    </HomepageHero> : <ProductBookingCards products={cards} content={c} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>}
-    {details ?? <HomepageDetails content={c} stops={planner?.stops} reviews={reviews} places={places} partners={partners}/>}
+    {homepageVisible(c,"hero") ? <HomepageHero content={heroContent}>
+      <ProductBookingCards activeFirst={fixedDeparture} embedded products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>
+    </HomepageHero> : <ProductBookingCards activeFirst={fixedDeparture} products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>}
+    {assignedRoute && active && homepageVisible(c,"route") && <section id="route" className="p-section p-container">
+      <h2>{active.title} itinerary</h2>
+      <ActionLink href="/route">View route and boarding point</ActionLink>
+      <ActionLink href="/explore">Explore Shkodra</ActionLink>
+    </section>}
+    {details ?? <HomepageDetails showRoute={!assignedRoute} content={c} stops={planner?.stops} reviews={reviews} places={places} partners={partners}/>}
   </main></HomepageJourneyProvider>;
 }

@@ -30,7 +30,7 @@
     workflow.saved=function(row,data){
         this.savedData=clone(data);this.headId=row.id;
         if(row.status==='draft'){this.draftId=row.id;label('last-saved-draft',row,'No saved draft');}
-        else {this.publishedId=row.id;label('last-published',row,'Not published');}
+        else if(row.published_at){this.publishedId=row.id;label('last-published',row,'Not published');}
     };
     function acceptanceMode(){if(!window.appConfig.ownerAcceptanceReadOnly)return;for(const button of document.querySelectorAll('[data-action="saveDraft"],[data-action="publishMap"]')){button.disabled=true;button.title='Read-only owner acceptance preview';}const feedback=document.getElementById('editor-feedback');if(feedback)feedback.textContent='Read-only owner acceptance preview. No real route writes are permitted.';}
     document.addEventListener('projectchange',acceptanceMode);

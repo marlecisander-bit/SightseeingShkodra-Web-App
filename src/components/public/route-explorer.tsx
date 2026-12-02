@@ -11,7 +11,7 @@ import { nearbyBoardingAccuracy, routeBoarding, routeItinerary, walkingBoarding,
 import { expireRouteStatus, routeStatusDeadline, type RouteStatus } from '@/modules/tracking/route-status';
 import { sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
 import type { MeetingPoint } from '@/modules/booking/meeting-point';
-import type { Coordinate, PublishedMap } from '@/modules/tracking/published-map';
+import { mapForPublicOffer, type Coordinate, type PublishedMap } from '@/modules/tracking/published-map';
 import styles from './route-explorer.module.css';
 
 const emptyRoutes: PublishedMap['routes'] = [];
@@ -32,18 +32,21 @@ type VisitorLocation = { coordinate: Coordinate; accuracy: number };
 
 type Panel = 'stops' | 'departures' | 'stop' | 'boarding' | 'tracking' | 'location' | null;
 
-export function RouteExplorer({ planner, initialMap, initialStatus, places, fallbackStops, meeting, content, preview = false, previewPanel = 'stops' }: {
+export function RouteExplorer({ planner, initialMap, initialStatus, places, fallbackStops, meeting, content, preview = false, previewPanel = 'stops', staticMap = false, departure, routeVersion, routeProductSlug, requireAssignedRoute = false }: {
   planner: DayPlannerData; initialMap?: PublishedMap; initialStatus: RouteStatus;
   places: RoutePlace[]; fallbackStops: DayPlannerData['stops']; meeting: MeetingPoint | null;
-  content: WebsiteContent; preview?: boolean; previewPanel?: 'stops' | 'departures';
+  content: WebsiteContent; staticMap?: boolean; departure?: string; routeVersion?: number; routeProductSlug?: string; requireAssignedRoute?: boolean; preview?: boolean; previewPanel?: 'stops' | 'departures';
 }) {
   const [data, setData] = useState({ map: initialMap, status: initialStatus });
   const [trackingError, setTrackingError] = useState(initialStatus.mapVersion === null);
   const refreshTracking = useRef<(() => void) | null>(null);
-  const { map, status: live } = data;
+  const live = data.status;
+  const map = useMemo(() => mapForPublicOffer(data.map, routeProductSlug??planner.product?.slug, requireAssignedRoute),
+    [data.map, planner.product?.slug, routeProductSlug, requireAssignedRoute]);
   const { stops, pois } = useMemo(() => routeItinerary(fallbackStops, map, places), [fallbackStops, map, places]);
   const boarding = useMemo(() => routeBoarding(meeting, map), [meeting, map]);
   const routes = map?.routes ?? emptyRoutes;
+  const eta = map === data.map ? live.eta : null;
   const showDepartures = sectionVisible(content, 'departures');
   const { products } = useBooking();
   const activeProduct = products.find(product => product.active !== false && product.slug === planner.product?.slug);
@@ -68,11 +71,14 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
   const canvasSelection = panel === 'stop' || panel === 'boarding' ? selection : null;
   const stopsPanelOpen = panel === 'stops' || panel === 'stop' || panel === 'boarding' || panel === 'departures';
   const scheduleProduct = planner.product?.slug;
-  const nearest = walkingToNearestStop(stops, visitor);
+  const nearest = planner.product?.mode === 'whole_day'
+    ? walkingToNearestStop(stops.filter(stop => !stop.stopType || stop.stopType === 'boarding'), visitor)
+    : null;
   const pickup = walkingBoarding(planner.product?.mode, boarding, stops, visitor);
   const locationTarget = nearest?.coordinate ?? pickup?.coordinate;
   const showFixedPickup = nearest && planner.product?.mode === 'selected_departure' && boarding &&
     nearest.stop.id !== boarding.stopId;
+  const stopLabels = { boarding: 'Boarding', photo_stop: 'Photo stop', pass_by: 'Pass by' };
   const selectedPhoto = selected?.place?.image ?? selected?.design?.photoUrl;
   const canTrack = routes.length > 0 && live.mapVersion !== null;
   const vehicle = canTrack ? live.position : null;
@@ -83,7 +89,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
 
 
   useEffect(() => {
-    if (preview) return;
+    if (preview || staticMap) return;
     let version = initialStatus.mapVersion;
     const controller = new AbortController();
     let busy = false;
@@ -91,9 +97,16 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
       if (busy || document.hidden) return;
       busy = true;
       try {
-        const reply = await fetch('/api/public/route-tracking?geometry=' + encodeURIComponent(String(version ?? '')), {
+        const query = new URLSearchParams({geometry:String(version??'')});
+        if (departure) query.set('departure',departure);
+        else if (routeVersion) query.set('routeVersion',String(routeVersion));
+        const reply = await fetch('/api/public/route-tracking?' + query, {
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]), cache: 'no-store',
         });
+        if (reply.status === 409 && !controller.signal.aborted) {
+          window.location.reload();
+          return;
+        }
         if (!reply.ok) throw Error('Tracking unavailable');
         const { map: nextMap, ...status }: RouteStatus & { map?: PublishedMap } = await reply.json();
         if (controller.signal.aborted) return;
@@ -123,15 +136,16 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('online', refresh);
     };
-  }, [initialStatus.mapVersion, preview]);
+  }, [initialStatus.mapVersion, preview, staticMap, departure, routeVersion]);
 
   useEffect(() => {
+    if (staticMap) return;
     const deadline = routeStatusDeadline(live);
     if (deadline === null) return;
     const timer = setTimeout(() => setData(current => current.status === live
       ? { ...current, status: expireRouteStatus(live) } : current), Math.max(0, deadline - Date.now()) + 1);
     return () => clearTimeout(timer);
-  }, [live]);
+  }, [live, staticMap]);
 
   useEffect(() => {
     function syncTimetable() {
@@ -143,7 +157,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
   }, [showDepartures]);
 
   useEffect(() => {
-    if (preview || !showDepartures || panel !== 'departures') return;
+    if (preview || staticMap || !showDepartures || panel !== 'departures') return;
     const controller = new AbortController();
     let busy = false;
     async function refresh() {
@@ -164,7 +178,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
     const timer = setInterval(refresh, 60_000);
     document.addEventListener('visibilitychange', refresh);
     return () => { controller.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [panel, preview, scheduleProduct, showDepartures]);
+  }, [panel, preview, scheduleProduct, showDepartures, staticMap]);
 
   function show(next: Exclude<Panel, null>, id: string | null = null) {
     if (next !== 'location') locationRequest.current += 1;
@@ -223,13 +237,15 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
     onKeyDown={event => {
     if (event.key === 'Escape' && panel) close();
   }}>
-    <h1 className={preview ? undefined : styles.visuallyHidden}>{content['routePage.title'] || map?.routes[0]?.name || 'Tour route'}</h1>
+    <h1 className={preview ? undefined : styles.visuallyHidden}>{(requireAssignedRoute && planner.title) || content['routePage.title'] || map?.routes[0]?.name || 'Tour route'}</h1>
     <div className={styles.workspace}>
       <div className={styles.map}>
         {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} zoom={zoom} onSelect={choose} /></MapBoundary>}
+        {!preview && <p className={styles.mapStatus}>{vehicle ? 'Live position' : lastKnownVehicle ? 'Last-known position' : 'Route preview'}</p>}
         {!preview && <div className={styles.mapTools} role="group" aria-label="Map view" data-map-obstacle data-map-tools>
-          {trackingError && !preview && <button type="button" onClick={() => refreshTracking.current?.()}>Retry tracking</button>}
+          {boarding && <button type="button" onClick={() => choose('boarding')}>Boarding directions</button>}
+          {trackingError && !staticMap && <button type="button" onClick={() => refreshTracking.current?.()}>Retry tracking</button>}
           <div className={styles.zoomControls}>
             <button type="button" aria-label="Zoom in" onClick={() => { setFollowingVan(false); setZoom({ delta: 1 }); }}>+</button>
             <button type="button" aria-label="Zoom out" onClick={() => { setFollowingVan(false); setZoom({ delta: -1 }); }}>−</button>
@@ -242,7 +258,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
           {panel === 'stop' && selected && <>
             <div className={styles.stopDetail}>
               {selectedPhoto && <Image unoptimized src={selectedPhoto} alt={selected.place?.alt ?? ''} width={88} height={68} />}
-              <div><p className={styles.kicker}>Stop {selectedIndex + 1} of {stops.length}</p><h2>{selected.place?.name ?? selected.name}</h2>
+              <div><p className={styles.kicker}>{selected.stopType ? stopLabels[selected.stopType] : `Stop ${selectedIndex + 1} of ${stops.length}`}</p><h2>{selected.place?.name ?? selected.name}</h2>
                 {(selected.place?.text || selected.description) && <p>{selected.place?.text || selected.description}</p>}
                 {selected.place?.link?.startsWith('/explore/') && <a href={selected.place.link}>Visitor guide</a>}
               </div>
@@ -258,10 +274,11 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
           </>}
           {panel === 'stop' && selectedPoi && <><p className={styles.kicker}>Place of interest</p><h2>{selectedPoi.name}</h2>
             {selectedPoi.description && <p>{selectedPoi.description}</p>}</>}
-          {panel === 'stops' && <><p className={styles.kicker}>{content['routePage.eyebrow']}</p><h2>{content['routePage.stops'] || 'Stops'}</h2>
-            {content['routePage.text'] && <p>{content['routePage.text']}</p>}
+          {panel === 'stops' && <><p className={styles.kicker}>{content['routePage.eyebrow']}</p><h2>{requireAssignedRoute ? `${planner.title} itinerary` : content['routePage.stops'] || 'Stops'}</h2>
+            {requireAssignedRoute ? <p>Meet at the boarding point for your reserved departure.</p> :
+              content['routePage.text'] && <p>{content['routePage.text']}</p>}
             {stops.length ? <ol className={styles.stops}>{stops.map((stop, index) => <li key={stop.id}>
-              <button type="button" onClick={() => choose(stop.id)}><b>{index + 1}</b> {boarding?.stopId === stop.id ? 'Start here' : stop.place?.name ?? stop.name}</button>
+              <button type="button" onClick={() => choose(stop.id)}><b>{index + 1}</b> {boarding?.stopId === stop.id ? 'Start here' : stop.place?.name ?? stop.name}{stop.stopType && ` · ${stopLabels[stop.stopType]}`}</button>
             </li>)}</ol> : <p>The itinerary is currently unavailable.</p>}
             {boarding && !stops.some(stop => stop.id === boarding.stopId) &&
               <button type="button" onClick={() => choose('boarding')}>Boarding point</button>}
@@ -285,7 +302,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
           {panel === 'tracking' && <><h2>Tracking details</h2>
             <p role="status">{live.closed ? 'Tracking is outside scheduled operating hours.' : vehicle ? live.movement ?? 'Van location live' : lastKnownVehicle ? 'Showing the last known van position. Live updates are unavailable.' : 'Live location unavailable'}</p>
             {lastKnownTime && <p>Last GPS update at {lastKnownTime}, Shkodra time.</p>}
-            {vehicle && live.eta && <p>Next stop in {live.eta}.</p>}
+            {vehicle && eta && <p>Next stop in {eta}.</p>}
           </>}
           {panel === 'departures' && showDepartures && <><h2 id="journey-departures">{content['routePage.departures'] || 'Departures'}</h2>{planner.product && <p>{planner.title}</p>}<p>Today · Shkodra local time</p>
             {times?.length ? <ul className={styles.times}>{times.map(time => <li key={time}><time>{time}</time></li>)}</ul>

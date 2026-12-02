@@ -1,4 +1,5 @@
 "use client";
+import { reservationLabel } from '@/modules/booking/products';
 import { normalizeCustomerPhone } from "@/modules/booking/customer-phone";
 import { trackBookingEvent } from "@/modules/analytics/browser";
 import { bookingDate } from "./booking-presentation";
@@ -247,6 +248,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogSta
   return (
     <div data-mobile-booking={mobileDialog||undefined} data-step={step} className={`p-flow${order ? " p-flow-complete" : !attempt?.hold ? " p-flow-when" : ""}`}>
       {productHeading && product && <p className="p-booking-product"><strong>{mobileDialog?product.title.replace(/ - /g," · "):product.title}</strong></p>}
+      {!order && product && <p>{reservationLabel(product)}</p>}
       <BookingProgress step={step} complete={Boolean(order)}/>
       <h2 ref={heading} tabIndex={-1} className={order ? "p-screen-reader-only" : undefined}>
         {order

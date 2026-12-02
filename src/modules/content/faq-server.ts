@@ -4,12 +4,12 @@ import { connection } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 /** The FAQ consumes only published product inclusions, never a seat/price quote. */
-export const getFaqInclusions = cache(async (): Promise<string | null> => {
+export const getFaqInclusions = cache(async (productSlug?: string): Promise<string | null> => {
   await connection();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   const operator = process.env.PUBLIC_OPERATOR_ID;
-  const slug = process.env.PUBLIC_HOMEPAGE_PRODUCT_SLUG;
+  const slug = productSlug ?? process.env.PUBLIC_HOMEPAGE_PRODUCT_SLUG;
   if (!url || !key || !operator || !slug) return null;
   try {
     const client = createClient(url, key, {

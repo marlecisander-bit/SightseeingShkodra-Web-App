@@ -153,17 +153,16 @@ export async function checkInDepartureTicket(operatorId:string,departureId:strin
 
 async function recordDepartureCheckIn(operatorId:string,departureId:string,pass:{bookingId:string}|{token:string}){
   const {withOperatorService}=await import('@/modules/identity/operator-service');
-  const {resolveBookingPass}=await import('@/modules/booking/pass-server');
   try{
-    const token=await withOperatorService(operatorId,'bookings.create',async client=>{
-      const query=client.from('bookings').select('order_id,qr_token').eq('operator_id',operatorId).eq('status','confirmed');
-      const booking=await ('bookingId' in pass?query.eq('id',pass.bookingId):query.eq('qr_token',pass.token)).single();
-      if(booking.error||!booking.data.qr_token)throw Error('Pass unavailable');
-      const item=await client.from('booking_items').select('order_id').eq('operator_id',operatorId).eq('order_id',booking.data.order_id).eq('departure_id',departureId).eq('status','confirmed').limit(1).maybeSingle();
-      if(item.error||!item.data)throw Error('Party unavailable');
-      return booking.data.qr_token as string;
+    const outcome = await withOperatorService(operatorId,'bookings.create',async(client,context)=>{
+      const {data,error}=await client.rpc('check_in_departure_pass_v1',{
+        p_operator:context.operatorId,p_actor:context.staffProfileId,p_departure:departureId,
+        p_booking:'bookingId' in pass ? pass.bookingId : null,
+        p_token:'token' in pass ? pass.token : null,
+      });
+      if(error) throw error;
+      return data as {status:string};
     });
-    const outcome=await resolveBookingPass(operatorId,token,true);
     if(!['CHECKED_IN','ALREADY_CHECKED_IN'].includes(outcome.status))throw Error('Check-in unavailable');
     const root=`/admin/${encodeURIComponent(operatorId)}`;
     revalidatePath(root+'/departures');

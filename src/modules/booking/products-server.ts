@@ -2,7 +2,7 @@ import 'server-only';
 import {validateAvailability} from './product-availability';
 import {cache} from 'react';
 import {createClient} from '@supabase/supabase-js';
-import {type BookableProduct,validProductId} from './products';
+import {activePublicOffer,type BookableProduct,validProductId} from './products';
 /** Fixed tenant binding. Browser product selection is checked against this directory. */
 export const getBookableProducts = cache(async ():Promise<BookableProduct[]> => {
  const operator=process.env.PUBLIC_OPERATOR_ID,url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SECRET_KEY;
@@ -16,5 +16,6 @@ export const getBookableProducts = cache(async ():Promise<BookableProduct[]> => 
 export async function resolveBookableProduct(id?:string, includeInactive=false):Promise<BookableProduct|null> {
  if(id!==undefined&&!validProductId(id))return null;
  const products=await getBookableProducts();
+ if (!id && !includeInactive && products.some(product=>product.seasonRouteVersion)) return activePublicOffer(products)??null;
  return products.find(p=>(includeInactive||p.active!==false)&&(id ? p.id===id : p.slug===process.env.PUBLIC_HOMEPAGE_PRODUCT_SLUG))??null;
 }

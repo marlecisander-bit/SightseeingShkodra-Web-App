@@ -1,4 +1,4 @@
-/* Publication invariants for this five-stop RC1 route; validation never edits input. */
+/* Publication invariants for the supported itineraries; validation never edits input. */
 (function(root) {
     'use strict';
     const RAD = Math.PI / 180, EARTH = 6371000, STOP_RADIUS_METRES = 200;
@@ -29,14 +29,23 @@
             if(g.type==='Point') { coordinate(g.coordinates);check(['stop','poi'].includes(p.pointType),'Points must be stops or POIs.');if(p.pointType==='stop'&&p.active!==false)stops.push(f); }
             else {check(Array.isArray(g.coordinates)&&g.coordinates.length>=2,'A route needs at least two coordinates.');g.coordinates.forEach(coordinate);if(p.active!==false)routes.push(f);}
         }
-        check(stops.length===5,'Keep exactly five active stops, numbered 1–5.');
+        check(routes.length===1,'Keep exactly one active route.');
+        const route=routes[0];
+        check(route.properties.objectType==='route','The active route must have objectType route.');
+        const panorama=route.properties.productSlug==='sightseeing-tour-loop';
+        const count=panorama?4:5;
+        check(stops.length===count,'Keep exactly '+(panorama?'four':'five')+' active stops, numbered 1–'+count+'.');
         const numbers=stops.map(f=>Number(f.properties.stopNumber));
-        check(numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=5)&&new Set(numbers).size===5,'Active stop numbers must be unique and cover 1–5.');
+        check(numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=count)&&new Set(numbers).size===count,'Active stop numbers must be consecutive and unique.');
         const ordered=[...stops].sort((a,b)=>Number(a.properties.stopNumber)-Number(b.properties.stopNumber));
-        check(new Set(ordered.map(f=>f.geometry.coordinates.slice(0,2).join(','))).size===5,'Active stops must have distinct coordinates.');
-        check(routes.length===1,'Keep exactly one active route for the five-stop tour.');
-        const route=routes[0];check(route.properties.objectType==='route','The active route must have objectType route.');const seq=route.properties.stopSequence,expected=ordered.map(f=>f.properties.objectId);
-        check(Array.isArray(seq)&&seq.length===6&&seq.every((id,i)=>id===expected[i%5]),'Route order must reference stops 1, 2, 3, 4, 5, then stop 1 once to close the loop.');
+        check(new Set(ordered.map(f=>f.geometry.coordinates.slice(0,2).join(','))).size===count,'Active stops must have distinct coordinates.');
+        if(panorama){
+            check(ordered.every((f,i)=>f.properties.stopType===(i===0?'boarding':'photo_stop')),'Panorama requires one boarding stop followed by three photo stops.');
+        }
+        const seq=route.properties.stopSequence, expected=ordered.map(f=>f.properties.objectId);
+        if(!panorama)expected.push(expected[0]);
+        check(Array.isArray(seq)&&seq.length===expected.length&&seq.every((id,i)=>id===expected[i]),
+            panorama?'Panorama must list its four stops once, in order.':'Route order must reference stops 1, 2, 3, 4, 5, then stop 1 once to close the loop.');
         const line=route.geometry.coordinates,origin=ordered[0].geometry.coordinates;
         check(distance(line[0],origin)<=STOP_RADIUS_METRES&&distance(line.at(-1),origin)<=STOP_RADIUS_METRES,'The route must start and finish within 200 m of stop 1.');
         check(distance(line[0],line.at(-1))<=20,'Close the route loop: its endpoints must be within 20 m.');

@@ -14,7 +14,7 @@ export async function sendTestEmail(operatorId: string, _previous: {message:stri
   } catch { return {ok:false,message:'Unable to send test email. Check your access, server configuration and configured test recipient.'}; }
 }
 
-export async function resendRecipientEmail(operatorId: string, deliveryId: string, form: FormData) {
+export async function resendRecipientEmail(operatorId: string, deliveryId: string, form: FormData, bookingId?: string) {
   try {
     const requestId = form.get('request_id');
     if (form.get('confirm') !== 'yes' || typeof requestId !== 'string') throw Error('Confirmation required');
@@ -24,6 +24,11 @@ export async function resendRecipientEmail(operatorId: string, deliveryId: strin
   }
   const path = `/admin/${encodeURIComponent(operatorId)}/email`;
   revalidatePath(path);
+  if (bookingId && /^[0-9a-f-]{36}$/i.test(bookingId)) {
+    const bookings = `/admin/${encodeURIComponent(operatorId)}/bookings`;
+    revalidatePath(bookings);
+    redirect(`${bookings}?booking=${encodeURIComponent(bookingId)}&result=email_queued`);
+  }
   redirect(`${path}?result=email_queued`);
 }
 
@@ -34,4 +39,8 @@ export async function sendConfiguredAdminEmail(operatorId:string,_previous:{mess
   const result=await sendConfiguredAdminTest(operatorId);
   return {ok:true,message:`Provider accepted the test to ${result.to}. From: ${result.from}. Reply-To: ${result.replyTo}. Provider ID: ${result.providerId}. Delivery, received authentication headers and inbox placement still need verification. Repeated requests within five minutes are deduplicated.`};
  }catch{return {ok:false,message:'The admin test was not accepted or could not be verified. Check owner access, the sender/API key, and the configured admin recipient. No booking was created.'};}
+}
+
+export async function resendBookingRecipientEmail(operatorId: string, bookingId: string, deliveryId: string, form: FormData) {
+  return resendRecipientEmail(operatorId, deliveryId, form, bookingId);
 }

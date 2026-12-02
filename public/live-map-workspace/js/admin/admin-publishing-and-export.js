@@ -59,7 +59,7 @@
             if(authRevision!==(state.authRevision||0)||user.id!==state.currentUser?.id||projectId!==window.appConfig.projectId)return result.data;
             window.adminMapData.currentVersionId=result.data.id;window.adminMapData.currentStatus=status;w.saved(result.data,data);
             if(revision===window.adminMapData.changeRevision){window.adminMapData.hasChanges=false;state.unpublishedChanges=0;const count=document.getElementById('unpublished-count');if(count){count.textContent='0';count.hidden=true;}}
-            window.app.helpers.showToast(status==='published'?'Saved draft published. Visitors update on their next map refresh.':'Draft saved. The public route is unchanged.');return result.data;
+            window.app.helpers.showToast(status==='published'?(result.data.published_at?'Saved draft published. Visitors update on their next map refresh.':'Panorama version published for season selection. The default map is unchanged.'):'Draft saved. The public route is unchanged.');return result.data;
         }
         try{return await (window.navigator?.locks?window.navigator.locks.request('shkodra-cms-'+projectId,{ifAvailable:true},lock=>{if(!lock)throw new Error('Another browser tab is saving. Wait and reload before saving.');return persist();}):persist());}
         catch(error){if(submitted&&!/^(42501|40001|22023|235[0-9A-Z]{2})$/.test(error.code||''))w.uncertain=true;window.app.helpers.showToast((w.uncertain?'Save outcome uncertain; reload before retrying. ':'Save failed: ')+error.message);return null;}
