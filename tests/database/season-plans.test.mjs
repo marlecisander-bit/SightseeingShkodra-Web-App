@@ -56,6 +56,9 @@ test('season activation is atomic and boarding pins a route across activation an
     await db.query("update departure_operations set state='boarding' where departure_id=$1",[dep]);
     const pin=async()=>(await db.query('select read_departure_route_pin_v1($1,$2) pin',[operator,dep])).rows[0].pin;
     assert.deepEqual(await pin(),{version:100,slug:'season-a'});
+    await save(201,b);
+    assert.deepEqual(await read(),snapshot);
+    assert.deepEqual(await pin(),{version:100,slug:'season-a'});
     const session='synthetic-season-checkout-session-123456789';
     const hold=(await db.query('select * from create_hold_v1($1,$2,$3,$4,1)',[operator,dep,session,randomUUID()])).rows[0];
     await assert.rejects(activate(second,200),error=>error.code==='PT409');

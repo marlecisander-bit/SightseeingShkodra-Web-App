@@ -2,7 +2,7 @@ import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { matchesPublicMapProject, publicMapBinding } from '@/modules/tracking/public-map-binding';
 import { projectNativeJourney } from '@/modules/tracking/native-journey';
-import { projectPublishedMap } from '@/modules/tracking/published-map';
+import { projectMapVersion, projectPublishedMap } from '@/modules/tracking/published-map';
 import type { Position } from '@/modules/tracking/positions';
 
 function publicPosition(value: unknown, vehicleId: string): Position | null {
@@ -55,7 +55,8 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
     const mapVersion = map.data?.id ?? null;
     const reportedVersion: unknown = tracking.data?.snapshot?.stop?.map_version_id;
     const snapshotMapVersion = typeof reportedVersion === 'string' || typeof reportedVersion === 'number' ? reportedVersion : null;
-    const publishedMap = projectPublishedMap(map.data?.map_data);
+    const publishedMap = version === undefined ? projectPublishedMap(map.data?.map_data)
+      : projectMapVersion(map.data?.map_data, version);
     const journey = position ? projectNativeJourney(
       tracking.data?.snapshot, publishedMap, mapVersion, project.id, project.default_vehicle_id,
     ) : null;
@@ -63,4 +64,29 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
   } catch {
     return null;
   }
+}
+
+export async function listSeasonRoutes(operatorId: string) {
+  const { LIVE_MAP_SUPABASE_URL, LIVE_MAP_PUBLISHABLE_KEY, LIVE_MAP_PROJECT_SLUG, PUBLIC_OPERATOR_ID } = process.env;
+  if (operatorId !== PUBLIC_OPERATOR_ID || !matchesPublicMapProject(LIVE_MAP_PROJECT_SLUG) ||
+      !LIVE_MAP_SUPABASE_URL || !LIVE_MAP_PUBLISHABLE_KEY) return [];
+  const signal = AbortSignal.timeout(8000);
+  const client = createClient(LIVE_MAP_SUPABASE_URL, LIVE_MAP_PUBLISHABLE_KEY, { auth: { persistSession: false } });
+  const { data: project, error } = await client.from('projects').select('id')
+    .eq('slug', publicMapBinding.project).eq('is_public', true).abortSignal(signal).single();
+  if (error || !project) throw Error('Tracking project unavailable');
+  const published = () => client.from('map_versions').select('id,map_data')
+    .eq('project_id', project.id).eq('status', 'published');
+  const [approved, recent] = await Promise.all([
+    published().in('id', [121, 135]).abortSignal(signal),
+    published().order('id', { ascending: false }).limit(25).abortSignal(signal),
+  ]);
+  if (approved.error || recent.error) throw Error('Published maps unavailable');
+  const rows = new Map([...recent.data, ...approved.data].map(row => [row.id, row]));
+  return [...rows.values()].flatMap(row => {
+    const map = projectMapVersion(row.map_data, Number(row.id));
+    const slugs = [...new Set(map.routes.flatMap(route => route.productSlug ? [route.productSlug] : []))];
+    if (map.state !== 'ready' || !slugs.length || !map.points.some(point => point.kind === 'stop')) return [];
+    return [{ id: Number(row.id), name: Number(row.id) === 121 ? 'Sightseeing Shkodra / Hop-on Hop-off' : map.routes[0].name, slugs }];
+  });
 }

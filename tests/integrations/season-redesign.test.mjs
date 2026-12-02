@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {availabilityPresentation} from '../../src/modules/booking/product-availability.ts';
 import {activePublicOffer,reservationLabel,usesFixedDepartureItinerary} from '../../src/modules/booking/products.ts';
 import {departureLabels,weekDates} from '../../src/modules/dashboard/daily-departures.ts';
-import {mapForPublicOffer,projectPublishedMap} from '../../src/modules/tracking/published-map.ts';
+import {mapForPublicOffer,projectMapVersion,projectPublishedMap} from '../../src/modules/tracking/published-map.ts';
 
 test('winter uses the active offer while the Daily Ticket keeps its operating-day validity', () => {
   const daily = {mode:'whole_day',primary:true,active:false,minutes:120};
@@ -42,4 +42,17 @@ test('operations and sales labels stay independent and the week crosses months',
   for (const [status,progress] of Object.entries({completed:'Completed',cancelled:'Cancelled',boarding:'Boarding',in_progress:'In progress'}))
     assert.equal(labels({status}).progress,progress);
   assert.equal(weekDates('2026-12-30').at(-1),'2027-01-05');
+});
+
+
+test('only published version 121 gets the legacy Daily Ticket binding', () => {
+  const raw = {type:'FeatureCollection',features:[
+    {type:'Feature',geometry:{type:'Point',coordinates:[19,42]},properties:{objectId:'stop'}},
+    {type:'Feature',geometry:{type:'LineString',coordinates:[[19,42],[19.1,42]]},properties:{stopSequence:['stop']}},
+  ]};
+  const daily = 'hop-on-hop-off-daily-ticket';
+  assert.equal(mapForPublicOffer(projectMapVersion(raw,121),daily,true).points.length,1);
+  assert.equal(mapForPublicOffer(projectMapVersion(raw,121),'sightseeing-tour-loop',true).state,'empty');
+  assert.equal(mapForPublicOffer(projectMapVersion(raw,120),daily,true).state,'empty');
+  assert.equal(projectPublishedMap(raw).routes[0].productSlug,undefined);
 });
