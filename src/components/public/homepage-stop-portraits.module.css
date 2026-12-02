@@ -1,0 +1,16 @@
+.stops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 24px 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.stops > li {
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .stops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,3 +1,4 @@
+import { HomepageStopPortraits } from '@/components/public/homepage-stop-portraits';
 import {preloadHomepageHero} from '@/components/public/homepage-hero-images';
 import { mapForPublicOffer } from '@/modules/tracking/published-map';
 import { readPublicMap } from '@/modules/tracking/public-map-server';
@@ -31,7 +32,7 @@ async function PublishedHomepageDetails({ content, fixedDeparture, productSlug, 
     productSlug && homepageVisible(content, "route") ? readPublicMap(undefined,false,routeVersion) : undefined,
   ]);
   const assigned = fixedDeparture ? routeItinerary(null, mapForPublicOffer(tracking?.map, productSlug, true), places).stops : [];
-  return <>{assigned.length > 0 && <ol className="p-container">{assigned.map(stop => <li key={stop.id}>{stop.place?.name ?? stop.name}</li>)}</ol>}
+  return <>{assigned.length > 0 && <HomepageStopPortraits stops={assigned}/>}
     <HomepageDetails content={content} showRoute={showRoute} stops={route?.available ? route.stops : null}
     reviews={reviews} places={places.filter(place => place.showOnHomepage)} partners={partners}/></>;
 }
