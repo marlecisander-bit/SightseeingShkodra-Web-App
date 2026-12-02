@@ -209,11 +209,24 @@ async function adminLoadLatestMap() {
         const result = await query.order('id', { ascending: false }).limit(1).maybeSingle();
         if (request !== adminMapRequest || projectId !== window.appConfig.projectId || userId !== window.app.state.currentUser?.id) return;
         if (result.error) throw result.error;
-        const [publishedResult,draftResult] = await Promise.all(['published','draft'].map(status=>{let q=client.from('map_versions').select('id,status,published_at,created_at').eq('project_id',projectId).eq('status',status);if(status==='published')q=q.order('published_at',{ascending:false,nullsFirst:false});return q.order('id',{ascending:false}).limit(1).maybeSingle();}));
-        if(publishedResult.error||draftResult.error)throw publishedResult.error||draftResult.error;
+        const versions = () => client.from('map_versions')
+            .select('id,status,published_at,created_at').eq('project_id', projectId);
+        const [publishedResult, draftResult] = await Promise.all([
+            versions().eq('status', 'published').order('published_at', { ascending: false, nullsFirst: false })
+                .order('id', { ascending: false }).limit(1).maybeSingle(),
+            versions().eq('status', 'draft').order('id', { ascending: false }).limit(1).maybeSingle(),
+        ]);
+        if (publishedResult.error || draftResult.error) throw publishedResult.error || draftResult.error;
+        const headResult = await versions().order('id', { ascending: false }).limit(1).maybeSingle();
+        if (headResult.error) throw headResult.error;
         if (request !== adminMapRequest || projectId !== window.appConfig.projectId || userId !== window.app.state.currentUser?.id) return;
-        const published=publishedResult.data,draft=draftResult.data,versions=[published,draft].filter(Boolean).sort((a,b)=>Number(b.id)-Number(a.id));
-        if(String(versions[0]?.id??'')!==String(result.data?.id??''))throw new Error('Map changed while loading. Reload before editing.');
+
+        // A staged publication is the editor head even when an older dated version is the public default.
+        const published = publishedResult.data;
+        const draft = draftResult.data;
+        if (String(headResult.data?.id ?? '') !== String(result.data?.id ?? '')) {
+            throw new Error('Map changed while loading. Reload before editing.');
+        }
         adminRenderMapData(result.data?.map_data || { type: 'FeatureCollection', features: [] });
         window.adminWorkflow.loaded(result.data,published,draft);
         // Checkpoint Leaflet serialization so loading defaults does not count as an edit.
