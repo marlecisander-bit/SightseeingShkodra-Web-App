@@ -209,7 +209,7 @@ async function adminLoadLatestMap() {
         const result = await query.order('id', { ascending: false }).limit(1).maybeSingle();
         if (request !== adminMapRequest || projectId !== window.appConfig.projectId || userId !== window.app.state.currentUser?.id) return;
         if (result.error) throw result.error;
-        const [publishedResult,draftResult] = await Promise.all(['published','draft'].map(status=>{let q=client.from('map_versions').select('id,status,published_at,created_at').eq('project_id',projectId).eq('status',status);if(status==='published')q=q.order('published_at',{ascending:false});return q.order('id',{ascending:false}).limit(1).maybeSingle();}));
+        const [publishedResult,draftResult] = await Promise.all(['published','draft'].map(status=>{let q=client.from('map_versions').select('id,status,published_at,created_at').eq('project_id',projectId).eq('status',status);if(status==='published')q=q.order('published_at',{ascending:false,nullsFirst:false});return q.order('id',{ascending:false}).limit(1).maybeSingle();}));
         if(publishedResult.error||draftResult.error)throw publishedResult.error||draftResult.error;
         if (request !== adminMapRequest || projectId !== window.appConfig.projectId || userId !== window.app.state.currentUser?.id) return;
         const published=publishedResult.data,draft=draftResult.data,versions=[published,draft].filter(Boolean).sort((a,b)=>Number(b.id)-Number(a.id));
