@@ -129,3 +129,6 @@
 .photoCaption[data-placement=above], .pinCaption[data-placement=above] { top: auto; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); }
 
 .page.preview { position: relative; inset: auto; height: 540px; }
+
+.mapStatus {position:absolute;top:12px;left:12px;z-index:2;margin:0;padding:.4rem .7rem;
+  border-radius:999px;background:white;color:#422530;font-weight:700;font-size:.8rem;pointer-events:none}

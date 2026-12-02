@@ -11,7 +11,7 @@ import {passengerKeys,passengerLabels,type PassengerCategories,type PassengerSna
 import {saveCalendar,savePassengerPricing} from './calendar-actions';
 import type {ServiceSchedule,ScheduleTime} from './schedule-editor';
 import styles from './calendar.module.css';
-export type CalendarSlot={id:string|null;time:string;capacity:number;open:boolean;booked:number;held:number;remaining:number;quote:PassengerSnapshot|null};
+export type CalendarSlot={id:string|null;status?:string|null;time:string;capacity:number;open:boolean;booked:number;held:number;remaining:number;quote:PassengerSnapshot|null};
 export type CalendarDay={date:string;slots:CalendarSlot[];range:Settings|null;exception:{calendar_settings:Settings;closed:boolean;departure_times:ScheduleTime[]}|null};
 type Offer={name:string;label:string;type:'fixed'|'percent'|'amount';values:Partial<Record<'adult'|'child'|'infant',number>>;times?:string[]};
 export type Settings={closed?:boolean;times?:ScheduleTime[];capacity?:number;prices?:Partial<Record<'adult'|'child'|'infant',number>>;offer?:Offer;departures?:Record<string,Settings>};

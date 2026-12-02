@@ -1,0 +1,11 @@
+.page {max-width:40rem;margin:auto;padding:clamp(1rem,4vw,2rem);color:#182337}
+.page h1 {font-size:clamp(1.6rem,5vw,2.4rem)}
+.card {border:1px solid #cdd6e4;border-radius:.8rem;padding:1rem;margin-block:1rem;background:#fff}
+.card h2,.card p {margin-block:.25rem .65rem}
+.card button,.card summary {min-height:44px}
+.card button {padding:.6rem 1rem;border:0;border-radius:.5rem;background:#173dcc;color:white;font-weight:700}
+.card summary {display:list-item;padding-block:.7rem;cursor:pointer}
+.card li {padding-block:.25rem}
+.card form {display:grid;gap:.6rem}
+.card label {display:grid;gap:.2rem}
+.card input {max-width:100%;min-height:44px;padding:.4rem}

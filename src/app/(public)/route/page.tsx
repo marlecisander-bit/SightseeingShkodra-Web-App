@@ -1,6 +1,8 @@
 import type { Viewport } from 'next';
 import { getWebsitePublication } from '@/modules/content/website-server';
 import { getPublicDestinations } from '@/modules/content/destinations-server';
+import { activePublicOffer, usesFixedDepartureItinerary } from '@/modules/booking/products';
+import { mapForPublicOffer } from '@/modules/tracking/published-map';
 import { getBookableProducts } from '@/modules/booking/products-server';
 import { getDestinationStops } from '@/modules/content/destination-stops-server';
 import { plannerClock, type DayPlannerData } from '@/modules/content/day-planner';
@@ -9,6 +11,7 @@ import { getCurrentMeetingPoint } from '@/modules/booking/meeting-point-server';
 import { readPublicMap } from '@/modules/tracking/public-map-server';
 import { routeItinerary } from '@/modules/tracking/route-itinerary';
 import { routePublicStatus } from '@/modules/tracking/route-status';
+import {readDepartureRoutePin} from '@/modules/tracking/departure-route-server';
 import { RouteExplorer } from '@/components/public/route-explorer';
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
@@ -17,19 +20,25 @@ export async function generateMetadata() {
   const { content, published } = await getWebsitePublication();
   return editorialMetadata('/route', 'routePage', content, published);
 }
-export default async function RoutePage() {
-  const [products, places, meeting, tracking, content] = await Promise.all([
-    getBookableProducts().catch(() => []), getPublicDestinations().catch(() => []), getCurrentMeetingPoint(), readPublicMap(undefined, true), getWebsitePublication().then(result => result.content),
+export default async function RoutePage({searchParams}: {searchParams:Promise<{departure?:string}>}) {
+  const {departure} = await searchParams;
+  const pin = typeof departure==='string' ? await readDepartureRoutePin(departure).catch(()=>null) : null;
+  const [products, places, meeting, content] = await Promise.all([
+    getBookableProducts().catch(() => []), getPublicDestinations().catch(() => []), getCurrentMeetingPoint(), getWebsitePublication().then(result => result.content),
   ]);
-  const product = products.find(offer => offer.active && offer.primary) ?? products.find(offer => offer.active);
+  const product = pin ? products.find(offer=>offer.slug===pin.slug) : activePublicOffer(products);
+  const version = pin?.version ?? product?.seasonRouteVersion ?? undefined;
+  const requireAssignedRoute = !!departure || version !== undefined || usesFixedDepartureItinerary(products);
+  const tracking = departure && !pin ? null : await readPublicMap(undefined,true,version,!pin);
   const planner: DayPlannerData = {
     date: plannerClock().date, title: product?.title ?? 'View tickets',
     product: product && { slug: product.slug, mode: product.mode, minutes: product.minutes },
     times: null, fares: [], stops: null,
   };
   const routePlaces = places.filter(place => place.showOnPage);
-  const { stops } = routeItinerary(null, tracking?.map, routePlaces);
-  const fallback = stops.length ? null : await getDestinationStops(process.env.PUBLIC_OPERATOR_ID ?? '');
-  return <RouteExplorer planner={planner} initialMap={tracking?.map} initialStatus={routePublicStatus(tracking)}
+  const { stops } = routeItinerary(null, mapForPublicOffer(tracking?.map, product?.slug, requireAssignedRoute), routePlaces);
+  const fallback = stops.length || requireAssignedRoute || tracking?.map.routes.some(route => route.productSlug) ? null : await getDestinationStops(process.env.PUBLIC_OPERATOR_ID ?? '');
+  if (departure && !pin) return <main id="main-content" className="p-container"><p>Assigned route unavailable.</p></main>;
+  return <RouteExplorer departure={departure} routeVersion={version} routeProductSlug={pin?.slug} requireAssignedRoute={requireAssignedRoute} planner={planner} initialMap={tracking?.map} initialStatus={routePublicStatus(tracking)}
     places={routePlaces} fallbackStops={fallback?.stops ?? null} meeting={meeting} content={content} />;
 }

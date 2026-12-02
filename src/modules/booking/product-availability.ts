@@ -22,10 +22,12 @@ export function validateAvailability(value:unknown):AvailabilityPresentation{
  if(p.reopening!==undefined&&(!r||typeof r!=='object'||Array.isArray(r)||Object.keys(r).some(k=>!['precision','value'].includes(k))||!['month','day'].includes(r.precision)||typeof r.value!=='string'||!validReopening(r.value,r.precision)))throw Error('Enter a valid reopening month or date.');
  return {state:p.state as AvailabilityState,label:(p.label as string|undefined)?.trim(),actionLabel:(p.actionLabel as string|undefined)?.trim(),actionUrl:(p.actionUrl as string|undefined)?.trim(),...(r?{reopening:{precision:r.precision,value:r.value}}:{})};
 }
-export function availabilityPresentation(product:{active?:boolean;availability?:AvailabilityPresentation;unavailableMessage?:string},locale='en-IE'){
+export function availabilityPresentation(product:{mode?:'selected_departure'|'whole_day';active?:boolean;availability?:AvailabilityPresentation;unavailableMessage?:string},locale='en-IE'){
  let saved:AvailabilityPresentation|undefined;try{saved=product.availability?validateAvailability(product.availability):undefined;}catch{/* Legacy/malformed presentation never enables booking. */}
- const state=product.active===false?(saved?.state&&saved.state!=='available'?saved.state:'temporarily_unavailable'):'available';
- const reopening=saved?.reopening;
+ const seasonalDayTicket=product.active===false&&product.mode==='whole_day'&&
+  (!saved||saved.state==='available'||saved.state==='seasonal_break');
+ const state=seasonalDayTicket?'seasonal_break':product.active===false?(saved?.state&&saved.state!=='available'?saved.state:'temporarily_unavailable'):'available';
+ const reopening=saved?.reopening??(seasonalDayTicket?{precision:'month' as const,value:'2027-04'}:undefined);
  const date=reopening?new Intl.DateTimeFormat(locale,{month:'long',year:'numeric',...(reopening.precision==='day'?{day:'numeric'}:{}),timeZone:'UTC'}).format(new Date(reopening.value+(reopening.precision==='month'?'-01':'')+'T12:00:00Z')):null;
  return {state,label:saved?.label||availabilityLabels[state],message:product.unavailableMessage?.trim()||messages[state],reopening:date?`Expected to reopen ${reopening?.precision==='month'?'in':'on'} ${date}`:null,actionUrl:saved?.actionUrl||null,actionLabel:saved?.actionLabel||'Explore the route'};
 }

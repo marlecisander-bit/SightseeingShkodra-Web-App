@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Form from 'next/form';
 import {hasPermission, type StaffRole} from '@/modules/identity/roles';
-import {activeScheduleOffers, operatingSlots} from '@/modules/dashboard/daily-departures';
+import {activeScheduleOffers, departureLabels, operatingSlots, weekDates} from '@/modules/dashboard/daily-departures';
 import type {ToursProjection} from './tours-workspace';
 import {AdminIcon} from './admin-icon';
 import type {ReactNode} from 'react';
@@ -9,50 +9,57 @@ import styles from './departure-agenda.module.css';
 
 export type PassengerList = (input:{date:string;departure?:string;product?:string;create?:string;returnTo:string;time:string;inventory:string;alternatives:string[]})=>ReactNode;
 
-export function DepartureAgenda({operatorId,role,view,projection,error,selectedSchedule,selectedTime,walkIn,passengerList,checkInProgress,liveIssue}: {
- operatorId:string;role:StaffRole;view:'today'|'agenda';projection?:ToursProjection;error?:string;
- selectedSchedule?:string;selectedTime?:string;walkIn?:boolean;passengerList?:PassengerList;checkInProgress?:(id:string)=>ReactNode;liveIssue?:ReactNode;
+export function DepartureAgenda({operatorId,role,view,projection,error,selectedSchedule,selectedTime,walkIn,passengerList,checkInProgress,liveIssue,driverAssignment}: {
+ operatorId:string;role:StaffRole;view:'today'|'agenda'|'week';projection?:ToursProjection;error?:string;
+ selectedSchedule?:string;selectedTime?:string;walkIn?:boolean;passengerList?:PassengerList;checkInProgress?:(id:string)=>ReactNode;liveIssue?:ReactNode;driverAssignment?:(departure:string)=>ReactNode;
 }) {
  const root=`/admin/${encodeURIComponent(operatorId)}`;
  const scheduleUrl=`${root}/departures`;
  const heading=view==='today'?'Today':'Schedule';
  if (!projection) return <section className={styles.agenda}><h1>{heading}</h1><p role="alert">{error ?? 'Departure data is unavailable.'}</p></section>;
  const {selected,today,timeZone,meeting}=projection;
- const localTime=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+ const localTime=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(projection.now??new Date());
  const dateLabel=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(selected));
  const schedules=projection.calendars.flatMap(calendar=>{
   const offers=activeScheduleOffers(calendar.schedule.product_id,projection.products??[]);
-  return calendar.schedule.status==='active'&&offers.length?[{...calendar,offers}]:[];
+  const paused = calendar.schedule.status !== 'active' || !offers.length;
+  return !paused || calendar.days.some(day=>day.slots.some(slot=>slot.booked>0))
+    ? [{...calendar,offers,paused}] : [];
  });
  const scope=schedules.find(c=>c.schedule.id===selectedSchedule);
  const scopedSchedules=scope&&!selectedTime?[scope]:schedules;
- const slots=scopedSchedules.flatMap(calendar=>{
-  const day=calendar.days.find(day=>day.date===selected);
+ const slotsFor = (date:string) => scopedSchedules.flatMap(calendar=>{
+  const day=calendar.days.find(day=>day.date===date);
   if(!day)return [];
   const operating=operatingSlots(day);
-  return [...operating,...day.slots.filter(slot=>slot.booked>0&&!operating.includes(slot))]
-   .map(slot=>({...slot,onlineOpen:operating.includes(slot),schedule:calendar.schedule.id,inventory:calendar.schedule.product_id,offers:calendar.offers,title:calendar.offers.map(offer=>offer.title).join(' / ')}));
+  const candidates = [...operating,...day.slots.filter(slot=>(slot.booked>0||['cancelled','completed','boarding','in_progress'].includes(slot.status??''))&&!operating.includes(slot))];
+  return candidates.filter(slot=>!calendar.paused||slot.booked>0)
+   .map(slot=>({...slot,onlineOpen:operating.includes(slot),paused:calendar.paused,schedule:calendar.schedule.id,inventory:calendar.schedule.product_id,offers:calendar.offers,title:calendar.offers.map(offer=>offer.title).join(' / ')||calendar.title}));
  }).sort((a,b)=>a.time.localeCompare(b.time)||a.schedule.localeCompare(b.schedule));
- const next=selected>=today?slots.find(slot=>selected>today||slot.time.slice(0,5)>=localTime):undefined;
- const minutes=(time:string)=>Number(time.slice(0,2))*60+Number(time.slice(3,5));
- const sellable=(slot:typeof slots[number])=>{
-  const beforeCutoff=selected>today||(selected===today&&minutes(slot.time)-minutes(localTime)>15);
-  return slot.onlineOpen&&beforeCutoff?slot.remaining:0;
+ const slots = slotsFor(selected);
+ const labels = (slot:typeof slots[number], date=selected) => departureLabels(slot,date,today,localTime,slot.paused);
+ const next = selected >= today ? slots.find(slot =>
+  labels(slot).progress === 'Boarding' || (labels(slot).progress === 'Scheduled' && slot.onlineOpen && !slot.paused)) : undefined;
+ const sellable = (slot:typeof slots[number]) => labels(slot).seats ?? 0;
+ const statusText = (slot:typeof slots[number], date=selected) => {
+  const {progress,sales,seats} = labels(slot,date);
+  return `${progress} · ${sales}${seats === null ? '' : ` · ${seats} seats left`}`;
  };
  const canRead=hasPermission(role,'bookings.read'),canCreate=hasPermission(role,'bookings.create');
- const detail=(slot:typeof slots[number])=>`${scheduleUrl}?view=agenda&date=${selected}&schedule=${slot.schedule}&time=${encodeURIComponent(slot.time)}`;
+ const detail=(slot:typeof slots[number], date=selected)=>`${scheduleUrl}?view=agenda&date=${date}&schedule=${slot.schedule}&time=${encodeURIComponent(slot.time)}`;
  const agendaUrl=`${scheduleUrl}?date=${selected}`;
  const chosen=selectedTime?slots.find(slot=>slot.time===selectedTime&&slot.schedule===selectedSchedule):undefined;
  if(selectedTime)return <section className={styles.agenda} data-tours-workspace data-passenger-list>
   <Link className={styles.back} prefetch={false} href={agendaUrl}><span aria-hidden="true">←</span> Schedule</Link>
-  <h1>Passenger list</h1>
+  <h1>Departure details</h1>
   {chosen?<><header className={styles.detailHeader}><strong>{chosen.time.slice(0,5)}</strong><div><h2>{chosen.title}</h2><p>{dateLabel} · {meeting??'Meeting point unavailable'}</p></div></header>
-   <div className={styles.summary}><strong>Seat summary</strong><span>{chosen.booked} of {chosen.capacity} seats booked</span><span>{sellable(chosen)} seats available</span></div>
-   <div className={styles.actions}>{canCreate&&!walkIn&&<Link prefetch={false} data-primary href={detail(chosen)+'&walkIn=1'}><span aria-hidden="true">+</span>Add walk-in</Link>}
+   <div className={styles.summary}><strong>Seat summary</strong><span>{chosen.booked} of {chosen.capacity} seats booked</span><span>{statusText(chosen)}</span></div>
+   <div className={styles.actions}>{canCreate&&!walkIn&&sellable(chosen)>0&&<Link prefetch={false} data-primary href={detail(chosen)+'&walkIn=1'}><span aria-hidden="true">+</span>Add walk-in</Link>}
    <details className={styles.manage}><summary>Manage</summary>
     <Link prefetch={false} href={`${scheduleUrl}?view=calendar&date=${selected}&schedule=${chosen.schedule}#departure-${chosen.time.slice(0,5)}`}>Manage departure sales</Link>
     <Link prefetch={false} href={`${scheduleUrl}?view=calendar&date=${selected}&schedule=${chosen.schedule}`}>Manage date</Link>
    </details></div>
+   {role==='owner' && chosen.id && driverAssignment?.(chosen.id)}
    {canRead&&(chosen.id||walkIn)&&passengerList
     ?passengerList({
      date:selected,departure:chosen.id??undefined,
@@ -65,21 +72,45 @@ export function DepartureAgenda({operatorId,role,view,projection,error,selectedS
  </section>;
  return <section className={styles.agenda} data-tours-workspace data-admin-context={view==='today'?'today':'availability'}>
   <header><h1>{heading}</h1><p>{dateLabel}</p></header>
-  {view==='agenda'&&<Form action={scheduleUrl} prefetch={false} className={styles.filters}>
+  {view==='today'&&canRead&&<div className={styles.actions}>
+    <Link prefetch={false} href={root+'/bookings'}>Search bookings</Link>
+    {canCreate&&<Link prefetch={false} data-primary href={root+'/bookings?create=1#new-booking'}>New booking</Link>}
+  </div>}
+  {view!=='today'&&<nav className={styles.actions} aria-label="Schedule view">
+    <Link prefetch={false} aria-current={view==='agenda'?'page':undefined} href={agendaUrl}>Day agenda</Link>
+    <Link prefetch={false} aria-current={view==='week'?'page':undefined} href={agendaUrl+'&view=week'}>Week</Link>
+  </nav>}
+  {view!=='today'&&<Form action={scheduleUrl} prefetch={false} className={styles.filters}>
+   {view==='week'&&<input type="hidden" name="view" value="week"/>}
    <label>Date<input type="date" name="date" defaultValue={selected} required/></label>
-   <label>Product scope<select name="schedule" defaultValue={scope?.schedule.id??''}><option value="">All active tours</option>{schedules.map(c=><option key={c.schedule.id} value={c.schedule.id}>{c.offers.map(offer=>offer.title).join(' / ')}</option>)}</select></label>
+   <label>Product scope<select name="schedule" defaultValue={scope?.schedule.id??''}><option value="">All active tours</option>{schedules.map(c=><option key={c.schedule.id} value={c.schedule.id}>{c.offers.map(offer=>offer.title).join(' / ')||c.title}</option>)}</select></label>
    <button type="submit">Show departures</button><Link prefetch={false} href={`${scheduleUrl}?view=calendar&date=${selected}${scope?'&schedule='+scope.schedule.id:''}`}>Month planning</Link>
   </Form>}
+  {view==='week' ? <div className={styles.week}>
+   {weekDates(selected).map(date=>{
+    const departures = slotsFor(date);
+    const label = new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date));
+    return <section key={date}><h2><Link prefetch={false} href={`${scheduleUrl}?date=${date}`}>{label}</Link></h2>
+     {departures.length ? <ul className={styles.rows}>{departures.map(slot=><li key={slot.schedule+slot.time}>
+      <Link prefetch={false} href={detail(slot,date)}><time>{slot.time}</time><strong>{slot.title}</strong><span>{statusText(slot,date)}</span></Link>
+     </li>)}</ul> : <p>No departures</p>}
+    </section>;
+   })}
+  </div> : <>
   {next&&<article className={styles.next}>
    <span className={styles.badge}>Next departure</span>
    <div className={styles.departureInfo}><div className={styles.detailHeader}><strong>{next.time.slice(0,5)}</strong><div><h2>{next.title}</h2><p><AdminIcon name="map-pin" size={16}/>{meeting??'Meeting point unavailable'}</p></div></div>
-   <ul><li>{next.booked} of {next.capacity} seats booked</li><li>{sellable(next)} seats available</li>{next.held>0&&<li>{next.held} {next.held===1?'seat':'seats'} temporarily held</li>}{next.id&&checkInProgress?.(next.id)}</ul></div>
-   <div className={styles.actions}><Link prefetch={false} href={detail(next)}><AdminIcon name="users" size={18}/>{canRead?'Passenger list':'Departure details'}</Link>{canCreate&&<Link prefetch={false} data-primary href={detail(next)+'&walkIn=1'}><span aria-hidden="true">+</span>Add walk-in</Link>}</div>
+   <ul><li>{next.booked} of {next.capacity} seats booked</li><li>{statusText(next)}</li>{next.held>0&&<li>{next.held} {next.held===1?'seat':'seats'} temporarily held</li>}{next.id&&checkInProgress?.(next.id)}</ul></div>
+   <div className={styles.actions}><Link prefetch={false} href={detail(next)}><AdminIcon name="users" size={18}/>{canRead?'Passenger list':'Departure details'}</Link>{canCreate&&sellable(next)>0&&<Link prefetch={false} data-primary href={detail(next)+'&walkIn=1'}><span aria-hidden="true">+</span>Add walk-in</Link>}</div>
   </article>}
-  {!slots.length?<p className={styles.summary}>No service for this date and product scope.</p>:!next&&<p className={styles.summary}>No upcoming departures for this date.</p>}
-  <ul className={styles.rows}>{slots.filter(slot=>slot!==next).map(slot=><li key={slot.schedule+slot.time}><Link prefetch={false} href={detail(slot)}><time>{slot.time.slice(0,5)}</time><strong>{slot.title}</strong><span>{sellable(slot)} seats available</span><AdminIcon name="arrow-right" size={16}/></Link></li>)}</ul>
-  {view==='agenda'&&hasPermission(role,'tracking.manage')&&<Link prefetch={false} href={root+'/live-map'}>Live service</Link>}
   {liveIssue}
-  {view==='today'&&<Link prefetch={false} href={agendaUrl}>Open Schedule</Link>}
+  {!slots.length?<p className={styles.summary}>No service for this date and product scope.</p>:!next&&<p className={styles.summary}>No upcoming departures for this date.</p>}
+  <ul className={styles.rows}>{slots.filter(slot=>slot!==next).map(slot=><li key={slot.schedule+slot.time}><Link prefetch={false} href={detail(slot)}><time>{slot.time.slice(0,5)}</time><strong>{slot.title}</strong><span>{statusText(slot)}</span><AdminIcon name="arrow-right" size={16}/></Link></li>)}</ul>
+  {view==='agenda'&&hasPermission(role,'tracking.manage')&&<Link prefetch={false} href={root+'/live-map'}>Live service</Link>}
+  </>}
+  {view==='today'&&<div className={styles.actions}>
+    <Link prefetch={false} href={agendaUrl}>Open Schedule</Link>
+    {role==='owner'&&<Link prefetch={false} href={root+'/live-operations'}>Live Operations</Link>}
+  </div>}
  </section>;
 }

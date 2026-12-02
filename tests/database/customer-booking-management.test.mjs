@@ -40,3 +40,36 @@ test('cancel then rebook preserves history, releases exact occupied seats once, 
  const fresh=await book(d,counts);assert.notEqual(fresh.orderId,b.orderId);assert.notEqual(fresh.bookingReference,b.bookingReference);assert.notEqual(fresh.managementToken,b.managementToken);assert.equal(await occupied(),counts.adult+counts.child);assert.equal((await read(b)).status,'cancelled');assert.equal((await read(fresh)).status,'confirmed');
  }
 });
+
+test('staff move preserves original seats when target fills and keeps pass on successful retry', async () => {
+ await setTestClock(db,'2030-06-06T06:00:00Z');
+ const a=await departure('13:00','2030-06-06'), z=await departure('15:00','2030-06-06');
+ const booking=await book(a,{adult:2,child:1,infant:1});
+ const full=await book(z,{adult:8,child:0,infant:0});
+ const pass=(await db.query('select id,qr_token,booking_reference from bookings where order_id=$1',[booking.orderId])).rows[0];
+ const staff=async role=>(await db.query(
+  'insert into staff_profiles(operator_id,auth_user_id,role) values($1,$2,$3) returning id',
+  [op,(await db.query('insert into auth.users values(gen_random_uuid()) returning id')).rows[0].id,role],
+ )).rows[0].id;
+ const actor=await staff('operations'), editor=await staff('content_editor'), request=randomUUID();
+ const move=who=>db.query('select move_staff_booking_v1($1,$2,$3,$4,0,2500,$5)',[op,who,pass.id,z,request]);
+ await assert.rejects(move(editor),error=>error.code==='42501');
+ await assert.rejects(move(actor),/capacity/);
+ assert.equal((await read(booking)).departureId,a);
+ assert.equal((await read(booking)).occupiedSeats,3);
+ await db.query('select cancel_customer_booking_v1($1)',[full.managementToken]);
+ await move(actor);
+ await move(actor);
+ const moved=await read(booking);
+ assert.equal(moved.departureId,z);
+ assert.equal(moved.occupiedSeats,3);
+ assert.equal(moved.total,2500);
+ assert.equal(moved.version,1);
+ assert.deepEqual((await db.query('select id,qr_token,booking_reference from bookings where order_id=$1',[booking.orderId])).rows[0],pass);
+ const checkIn=async dep=>(await db.query(
+  'select check_in_departure_pass_v1($1,$2,$3,null,$4) outcome',[op,actor,dep,pass.qr_token],
+ )).rows[0].outcome.status;
+ assert.equal(await checkIn(a),'INVALID');
+ assert.equal(await checkIn(z),'CHECKED_IN');
+ assert.equal(await checkIn(z),'ALREADY_CHECKED_IN');
+});

@@ -6,6 +6,8 @@ import {platformSql,loadDevelopmentFixtures} from '../helpers/database.mjs';
 let db,actor,dep,legacy=[],fresh;
 const op='10000000-0000-4000-8000-000000000001',product='10000000-0000-4000-8000-000000000020';
 const dir=new URL('../../supabase/migrations/',import.meta.url),migration='20260924000100_booking_qr_pass.sql';
+const driverMigration='20261202000300_assigned_departure_operations.sql';
+const seasonMigration='20261202000400_season_plans.sql';
 async function create(index){
  const session='qr-pass-test-session-'+index+'-1234567890123456';
  const h=(await db.query('select * from create_hold_v1($1,$2,$3,gen_random_uuid(),1)',[op,dep,session])).rows[0];
@@ -16,7 +18,7 @@ async function booking(orderId){return (await db.query('select * from bookings w
 async function scan(token,check=false,operator=op,staff=actor){return (await db.query('select resolve_booking_pass_v1($1,$2,$3,$4) as data',[operator,staff,token,check])).rows[0].data;}
 before(async()=>{
  db=new PGlite();await db.exec(platformSql);
- for(const f of (await readdir(dir)).filter(f=>f.endsWith('.sql')&&f!==migration).sort())await db.exec(await readFile(new URL(f,dir),'utf8'));
+ for(const f of (await readdir(dir)).filter(f=>f.endsWith('.sql')&&f!==migration&&f!==driverMigration&&f!==seasonMigration).sort())await db.exec(await readFile(new URL(f,dir),'utf8'));
  await loadDevelopmentFixtures(db);
  const user=(await db.query('insert into auth.users values(gen_random_uuid()) returning id')).rows[0].id;
  actor=(await db.query("insert into staff_profiles(operator_id,auth_user_id,role) values($1,$2,'operations') returning id",[op,user])).rows[0].id;
@@ -25,6 +27,8 @@ before(async()=>{
  for(let i=0;i<3;i++)legacy.push(await create(i));
  await db.query('select cancel_order_v1($1,$2,$3,$4)',[op,legacy[2].result.orderId,actor,'Test prior cancellation']);
  await db.exec(await readFile(new URL(migration,dir),'utf8'));
+ await db.exec(await readFile(new URL(driverMigration,dir),'utf8'));
+ await db.exec(await readFile(new URL(seasonMigration,dir),'utf8'));
 });
 after(async()=>db?.close());
 test('backfill gives every previously confirmed booking a distinct credential, including cancellations',async()=>{

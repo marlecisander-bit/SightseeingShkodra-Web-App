@@ -1,3 +1,5 @@
+import { getBookableProducts } from '@/modules/booking/products-server';
+import { activePublicOffer } from '@/modules/booking/products';
 import { FaqPage } from '@/components/public/faq-page';
 import { getFaqInclusions } from '@/modules/content/faq-server';
 import { getWebsitePublication } from '@/modules/content/website-server';
@@ -9,6 +11,8 @@ export async function generateMetadata() {
 }
 
 export default async function Faq() {
-  const [{ content }, inclusions] = await Promise.all([getWebsitePublication(), getFaqInclusions()]);
-  return <FaqPage content={content} inclusions={inclusions} />;
+  const [{ content }, products] = await Promise.all([getWebsitePublication(), getBookableProducts().catch(() => [])]);
+  const active = activePublicOffer(products);
+  const inclusions = await getFaqInclusions(active?.slug);
+  return <FaqPage content={content} inclusions={inclusions} products={products} />;
 }

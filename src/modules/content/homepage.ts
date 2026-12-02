@@ -25,6 +25,7 @@ export type Homepage = {
   state: "ready" | "empty" | "unconfigured" | "unavailable";
   product: {
     active?: boolean;
+    reservation?: Pick<import('../booking/products').BookableProduct,'mode'|'minutes'>;
     unavailableMessage?: string;
     availability?: import('../booking/product-availability').AvailabilityPresentation;
     displayOrder?: number;
@@ -147,6 +148,10 @@ export async function loadHomepage(
         throw new Error("Wrong product");
       model.product = {
         ...(typeof product.active==='boolean'?{active:product.active,availability:product.availability_presentation as import('../booking/product-availability').AvailabilityPresentation,unavailableMessage:typeof product.unavailable_message==='string'?product.unavailable_message:'',displayOrder:typeof product.display_order==='number'?product.display_order:0}:{}),
+        ...((product.reservation_mode === 'whole_day' || product.reservation_mode === 'selected_departure') &&
+          typeof product.reservation_minutes === 'number' && Number.isInteger(product.reservation_minutes) &&
+          product.reservation_minutes > 0 && product.reservation_minutes <= 1440
+          ? {reservation:{mode:product.reservation_mode,minutes:product.reservation_minutes}} : {}),
         id: identifier(product.id),
         title: text(product.title, 200),
         slug: config.productSlug,

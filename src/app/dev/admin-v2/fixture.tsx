@@ -29,7 +29,7 @@ export function AdminV2Fixture({children}:{children:ReactNode}){
  const account=<p>Local synthetic account. Sign out and external links are inert in this fixture.</p>;
  const groups=adminNavigationGroups(op,role),allowed=groups.flatMap(g=>g.items).some(i=>i.section===section);
  const snapshot:DailyBookings={...unavailableBookings(new Date(stamp)),...(state==='error'||state==='loading'?{}:{state:'ready',passengers:state==='empty'?0:3,seats:state==='empty'?0:2,bookedMinor:state==='empty'?0:9000})};
- const content=section==='overview'?<OverviewPanel operatorId={op} role={role} now={new Date(stamp)} departures={state==='error'||state==='loading'?undefined:{state:'ready',count:state==='empty'?0:4,next:state==='empty'?null:{time:'11:00',title:'Sightseeing Tour',scheduleId:'synthetic'}}} snapshot={snapshot} loading={state==='loading'}/>
+ const content=section==='overview'&&search.get('view')==='today'?<ToursFixture role={role} state={state} todayView/>:section==='overview'?<OverviewPanel operatorId={op} role={role} now={new Date(stamp)} departures={state==='error'||state==='loading'?undefined:{state:'ready',count:state==='empty'?0:4,next:state==='empty'?null:{time:'11:00',title:'Sightseeing Tour',scheduleId:'synthetic'}}} snapshot={snapshot} loading={state==='loading'}/>
  :!allowed?<><h1>Access unavailable</h1><p>This role cannot open this fixture destination.</p></>
  :section==='bookings'?<BookingsFixture role={role} state={state}/>
  :section==='reviews'||section==='partners'?<WebsiteEngagementFixture section={section} role={role}/>

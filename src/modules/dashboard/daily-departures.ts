@@ -21,3 +21,27 @@ export function summarizeDepartures(calendars:{id:string;title:string;days:Calen
  }).sort((a,b)=>a.time.localeCompare(b.time)||a.scheduleId.localeCompare(b.scheduleId));
  return {state:'ready',count:slots.length,next:slots.find(slot=>slot.time.slice(0,5)>=localTime)??null};
 }
+
+export function departureLabels(slot: {status?: string | null; onlineOpen: boolean; remaining: number; time: string; quote?: unknown},
+  date: string, today: string, localTime: string, paused = false) {
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const passed = date < today || (date === today && slot.time.slice(0, 5) <= localTime);
+  const beforeCutoff = date > today || (date === today && minutes(slot.time) - minutes(localTime) > 15);
+  const knownProgress: Record<string,string> = {
+    boarding: 'Boarding', in_progress: 'In progress', completed: 'Completed', cancelled: 'Cancelled',
+  };
+  const progress = (slot.status && knownProgress[slot.status]) ||
+    (passed ? 'Departure time passed' : slot.status === 'draft' ? 'Draft' : 'Scheduled');
+  const closed = !beforeCutoff || Boolean(slot.status && slot.status !== 'scheduled');
+  const sales = closed ? 'Sales closed' : paused ? 'Sales paused' :
+    !slot.onlineOpen || slot.quote === null ? 'Sales closed' : slot.remaining <= 0 ? 'Full' : 'Sales open';
+  return { progress, sales, seats: sales === 'Sales open' ? slot.remaining : null };
+}
+
+export function weekDates(start: string) {
+  return Array.from({length: 7}, (_, offset) => {
+    const date = new Date(start + 'T12:00:00Z');
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  });
+}
