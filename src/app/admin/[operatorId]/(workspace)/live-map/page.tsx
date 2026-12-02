@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { readPublicMap } from '@/modules/tracking/public-map-server';
+import { listSeasonRoutes, readPublicMap } from '@/modules/tracking/public-map-server';
 import { freshRoutePosition } from '@/modules/tracking/route-itinerary';
 import styles from './live-map.module.css';
 import { trackingAdminEnabled, trackingAdminSession } from '@/modules/tracking/admin-server';
@@ -25,7 +25,10 @@ export default async function Page(props: SectionProps) {
   const { result } = await props.searchParams;
   const enabled = trackingAdminEnabled(operatorId);
   const session = enabled ? await trackingAdminSession(operatorId).catch(() => null) : null;
-  const tracking = enabled && !session ? await readPublicMap() : null;
+  const [tracking, seasonRoutes] = await Promise.all([
+    enabled && !session ? readPublicMap() : null,
+    context.role === 'owner' ? listSeasonRoutes(operatorId).catch(() => []) : [],
+  ]);
   const observation = tracking?.snapshot.positions[0];
   const fresh = freshRoutePosition(observation);
   const workspaceUrl = `/admin/${encodeURIComponent(operatorId)}/live-map/workspace`;
@@ -35,6 +38,16 @@ export default async function Page(props: SectionProps) {
       <h1>Live Map admin</h1>
       {!session && <Link href="/route" target="_blank" rel="noopener noreferrer">Open public route map</Link>}
     </header>
+    {context.role === 'owner' && <section aria-label="Published routes for seasons">
+      <h2>Published routes for seasons</h2>
+      <p>Choose a published route to set up and preview its season.</p>
+      {seasonRoutes.length > 0 && <ul>{seasonRoutes.map(route=><li key={route.id}>
+        <Link href={`/admin/${encodeURIComponent(operatorId)}/seasons?route=${route.id}`}>
+          {route.name} · Version {route.id}
+        </Link>
+      </li>)}</ul>}
+      <Link href={`/admin/${encodeURIComponent(operatorId)}/seasons`}>Open season plans</Link>
+    </section>}
     {enabled && !session && <section aria-label="Published map and GPS">
       <h2>Published map and GPS</h2>
       <p>{tracking?.mapVersion ? `Published map version ${tracking.mapVersion}` : 'Published map unavailable'}</p>

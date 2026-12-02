@@ -11,20 +11,24 @@ type Product = {
   schedules:{id:string; start_date:string; end_date:string}[];
 };
 
-export function SeasonRouteFields({routes,products}:{routes:Route[]; products:Product[]}) {
-  const [version,setVersion] = useState('');
+export function SeasonRouteFields({routes,products,initialVersion}:{routes:Route[]; products:Product[]; initialVersion?:string}) {
+  const [version,setVersion] = useState(initialVersion ?? '');
   const matchingProducts = products.filter(product => product.schedules.length);
   const choices = routes.filter(route => matchingProducts.some(product => route.slugs.includes(product.slug)));
   const selected = choices.find(route => String(route.id) === version);
   if (!choices.length) return <p>No published routes with matching active schedules are available.</p>;
 
   return <>
-    <label>Published route
-      <select name="version" required value={version} onChange={event=>setVersion(event.target.value)}>
-        <option value="">Select a route</option>
-        {choices.map(route=><option key={route.id} value={route.id}>{route.name} · Version {route.id}</option>)}
-      </select>
-    </label>
+    <fieldset>
+      <legend>Published route</legend>
+      {choices.map(route=><div key={route.id}>
+        <label>
+          <input type="radio" name="version" value={route.id} required
+            checked={selected?.id === route.id} onChange={event=>setVersion(event.target.value)}/>
+          {' '}{route.name} · Version {route.id}
+        </label>
+      </div>)}
+    </fieldset>
     {selected && <fieldset key={selected.id}>
       <legend>Offers and schedules</legend>
       {matchingProducts.filter(product=>selected.slugs.includes(product.slug)).map(product=><label key={product.id}>

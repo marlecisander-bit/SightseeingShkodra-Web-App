@@ -23,10 +23,10 @@ type Plan = {id:string;name:string;activates_at:string;activated_at:string|null;
 
 export default async function Seasons({params,searchParams}:{
   params:Promise<{operatorId:string}>;
-  searchParams:Promise<{draft?:string}>;
+  searchParams:Promise<{draft?:string; route?:string}>;
 }) {
   const {operatorId}=await params;
-  const {draft}=await searchParams;
+  const {draft,route}=await searchParams;
   const data=await withOperatorService(operatorId,'operator.manage',async(client,context)=>{
     const [plans,products,schedules,directory]=await Promise.all([
       client.from('season_plans').select('*').eq('operator_id',context.operatorId).order('created_at',{ascending:false}).limit(50),
@@ -64,7 +64,7 @@ export default async function Seasons({params,searchParams}:{
     <MutationForm action={saveDraft.bind(null,operatorId)}>
       <label>Season name<input name="name" required maxLength={120}/></label>
       <label>Earliest activation in Europe/Tirane<input name="activates_at" type="datetime-local" required/></label>
-      <SeasonRouteFields routes={routes} products={routeOffers}/>
+      <SeasonRouteFields routes={routes} products={routeOffers} initialVersion={route}/>
     </MutationForm>
     <h2>Saved plans</h2>
     <ul>{data.plans.map(plan=><li key={plan.id}><Link href={`${root}/seasons?draft=${plan.id}`}>{plan.name}</Link>
