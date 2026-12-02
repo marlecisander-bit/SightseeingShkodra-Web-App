@@ -10,11 +10,12 @@ import {ProductBookingCards} from '@/components/public/product-booking-cards';
 import {RouteExplorer} from '@/components/public/route-explorer';
 import {routePublicStatus} from '@/modules/tracking/route-status';
 import {FaqPage} from '@/components/public/faq-page';
-import {readPublicMap} from '@/modules/tracking/public-map-server';
+import {listSeasonRoutes,readPublicMap} from '@/modules/tracking/public-map-server';
 import {mapForPublicOffer} from '@/modules/tracking/published-map';
 import {routeItinerary} from '@/modules/tracking/route-itinerary';
 import {MutationForm} from '../../mutation-form';
 import {SubmitButton} from '../../submit-button';
+import {SeasonRouteFields} from './season-route-fields';
 import {saveDraft,activateDraft} from './actions';
 import '../../../(public)/public.css';
 
@@ -38,6 +39,11 @@ export default async function Seasons({params,searchParams}:{
   }).catch(()=>null);
   if (!data) redirect('/admin');
 
+  const routes = await listSeasonRoutes(operatorId).catch(() => []);
+  const routeOffers = data.products.map(product => ({
+    ...product,
+    schedules: data.schedules.filter(schedule => schedule.product_id === (product.inventory_product_id ?? product.id)),
+  }));
   const root=`/admin/${operatorId}`;
   const selection=validProductId(draft)?data.plans.find(plan=>plan.id===draft):undefined;
   const published=operatorId===process.env.PUBLIC_OPERATOR_ID;
@@ -58,13 +64,7 @@ export default async function Seasons({params,searchParams}:{
     <MutationForm action={saveDraft.bind(null,operatorId)}>
       <label>Season name<input name="name" required maxLength={120}/></label>
       <label>Earliest activation in Europe/Tirane<input name="activates_at" type="datetime-local" required/></label>
-      <label>Published map version<input name="version" type="number" min={1} max={Number.MAX_SAFE_INTEGER} required/></label>
-      <fieldset><legend>Offers and schedules</legend>{data.products.map(product=>{
-        const schedule=data.schedules.find(item=>item.product_id===(product.inventory_product_id??product.id));
-        return schedule&&<label key={product.id}><input type="checkbox" name="offers" value={`${product.id}:${schedule.id}`}/>
-          {product.title} · {schedule.start_date} to {schedule.end_date}</label>;
-      })}</fieldset>
-      <SubmitButton>Save draft and preview</SubmitButton>
+      <SeasonRouteFields routes={routes} products={routeOffers}/>
     </MutationForm>
     <h2>Saved plans</h2>
     <ul>{data.plans.map(plan=><li key={plan.id}><Link href={`${root}/seasons?draft=${plan.id}`}>{plan.name}</Link>

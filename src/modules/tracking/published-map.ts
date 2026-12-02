@@ -85,3 +85,10 @@ export function mapForPublicOffer(map: PublishedMap | undefined, slug?: string, 
   return { ...map, state: assigned.length ? 'ready' as const : 'empty' as const,
     routes: assigned, points: map.points.filter(point => visited.has(point.id)) };
 }
+
+/** Version 121 predates product bindings and is the approved Daily Ticket loop. */
+export function projectMapVersion(value: unknown, version: number) {
+  const map = projectPublishedMap(value);
+  if (version !== 121 || map.routes.length !== 1 || map.routes[0].productSlug) return map;
+  return { ...map, routes: [{ ...map.routes[0], productSlug: 'hop-on-hop-off-daily-ticket' }] };
+}
