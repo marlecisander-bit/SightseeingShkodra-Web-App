@@ -57,10 +57,10 @@ export default async function Page(props: SectionProps) {
           <div><strong>{route.name}</strong><p>Version {route.id}{tracking?.mapVersion === route.id ? ' · Public default' : ''}</p></div>
           <div className={styles.workspaceLinks}>
             <Link href={`${liveMapUrl}?mapVersion=${route.id}`} aria-current={selected?.id === route.id ? 'true' : undefined}>
-              Preview <span className={styles.visuallyHidden}>{route.name}</span>
+              Preview <span className={styles.visuallyHidden}>{route.name}, version {route.id}</span>
             </Link>
-            <Link href={`${liveMapUrl}?mapVersion=${route.id}&editDraft=1`}>Edit draft <span className={styles.visuallyHidden}>{route.name}</span></Link>
-            <Link href={`/admin/${encodeURIComponent(operatorId)}/seasons?route=${route.id}`}>Use in season plan</Link>
+            <Link href={`${liveMapUrl}?mapVersion=${route.id}&editDraft=1`}>Edit draft <span className={styles.visuallyHidden}>{route.name}, version {route.id}</span></Link>
+            <Link href={`/admin/${encodeURIComponent(operatorId)}/seasons?route=${route.id}`}>Use in season plan <span className={styles.visuallyHidden}>{route.name}, version {route.id}</span></Link>
           </div>
         </li>)}</ul>}
     </section>}
