@@ -9,10 +9,17 @@ import {ownerStatus} from './presentation';
 import {passengerLabels} from '@/modules/booking/passengers';
 import {bookingAmount,bookingPaymentLabel,type BookingRecordView} from './bookings-presentation';
 import styles from './bookings.module.css';
-export function BookingRecord({operatorId,row,selected=false,actions,communications,qr,holdNotes}:{operatorId:string;row:BookingRecordView;selected?:boolean;actions?:ReactNode;communications?:ReactNode;qr?:ReactNode;holdNotes?:ReactNode}){
- const root=`/admin/${encodeURIComponent(operatorId)}`,href=row.bookingId?`${root}/bookings?booking=${encodeURIComponent(row.bookingId)}`:undefined;
+export function BookingRecord({operatorId,row,listQuery,selected=false,actions,communications,qr,holdNotes}:{operatorId:string;row:BookingRecordView;listQuery?:string;selected?:boolean;actions?:ReactNode;communications?:ReactNode;qr?:ReactNode;holdNotes?:ReactNode}){
+ const root=`/admin/${encodeURIComponent(operatorId)}`;
+ const href=row.bookingId?`${root}/bookings?booking=${encodeURIComponent(row.bookingId)}${listQuery?'&'+listQuery:''}`:undefined;
+ const first = row.items[0];
+ const guests = row.items.reduce((total,item)=>total+item.quantity,0);
+ const mobile = <span className={styles.mobileBooking}>
+  <span><strong>{row.name}</strong><small>{first?.time?.slice(0,5)||'Time unavailable'} · {guests} {guests===1?'guest':'guests'}</small></span>
+  <AdminStatus status={row.status}>{ownerStatus(row.status)}</AdminStatus>
+ </span>;
  const summary=<div className={styles.summary}><span className={styles.guest}><span className={styles.avatar}><AdminIcon name="users" size={18}/></span><span><strong>{row.name}</strong><small title={row.reference}>{row.reference}</small></span></span><span className={styles.tourSummary}>{row.items.map((item,i)=><span key={i}><span>{item.date??'Date unavailable'} <b>{item.time?.slice(0,5)}</b></span><small>{item.quantity} passengers · {item.seats} seats</small></span>)}</span><span className={styles.statuses}><span><AdminStatus status={row.status}>{ownerStatus(row.status)}</AdminStatus></span><small>Payment: {bookingPaymentLabel(row)}</small></span><span className={styles.value}><strong>{bookingAmount(row.total,row.currency)}</strong><span className={styles.open}>{href?<BookingOpenLabel/>:<>View booking <AdminIcon name="arrow-right" size={16}/></>}</span></span></div>;
- if(href&&!selected)return <article className={styles.row}><Link prefetch={false} href={href} className={styles.cardLink} aria-label={`View booking ${row.reference} for ${row.name}`}>{summary}</Link></article>;
+ if(href&&!selected)return <article className={styles.row}><Link prefetch={false} href={href} className={styles.cardLink} aria-label={`View booking ${row.reference} for ${row.name}`}>{mobile}{summary}</Link></article>;
  return <BookingCard id={row.bookingId??row.id} initiallyOpen={selected} summary={selected?<div className={styles.detailSummary}><div><small>Reservation details</small><h2>{row.reference}</h2><span>{row.name}</span></div><AdminStatus status={row.status}>{ownerStatus(row.status)}</AdminStatus></div>:summary}>
   {(selected||!href)?<div className={styles.detail}>
    <div className={styles.detailGrid}>

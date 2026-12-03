@@ -8,7 +8,6 @@ import {staleAfterMs} from '@/modules/tracking/positions';
 import {withinTrackingHours} from '@/modules/tracking/service-hours';
 import {AdminIcon} from './admin-icon';
 import agendaStyles from './departure-agenda.module.css';
-import {meetingPoint} from '@/modules/booking/meeting-point';
 import {BookingsPanel} from './bookings-panel';
 import {MeetingPointPanel} from "./meeting-point-panel";
 import {redirect} from 'next/navigation';
@@ -31,7 +30,7 @@ async function LiveServiceIssue({operatorId}:{operatorId:string}){
  const position=data?.snapshot.positions[0];
  const age=position?now.getTime()-Date.parse(position.updatedAt):NaN;
  if(Number.isFinite(age)&&age>=-30_000&&age<=staleAfterMs)return null;
- return <div className={agendaStyles.issue}><AdminIcon name="info" size={18}/><strong>{position?'GPS update delayed':'GPS location unavailable'}</strong><Link prefetch={false} href={`/admin/${operatorId}/live-map`}>Live tracking and operational stops</Link></div>;
+ return <div className={agendaStyles.issue}><AdminIcon name="info" size={18}/><strong>{position?'GPS update delayed':'GPS location unavailable'}</strong><Link prefetch={false} href={`/admin/${operatorId}/live-map`}>Open Live →</Link></div>;
 }
 
 async function CheckInProgress({operatorId,departure}:{operatorId:string;departure:string}){
@@ -47,7 +46,7 @@ async function CheckInProgress({operatorId,departure}:{operatorId:string;departu
  return progress?<li>{progress.checked} of {progress.total} {progress.total===1?'party':'parties'} checked in</li>:null;
 }
 
-export async function CalendarPanel({operatorId,date,result,fromBookings,view:requestedView,history,schedule:requestedSchedule,product:requestedProduct,time,walkIn}:{product?:string;operatorId:string;date?:string;result?:string;fromBookings?:string;view?:string;history?:string;schedule?:string;time?:string;walkIn?:string}) {
+export async function CalendarPanel({operatorId,date,result,fromBookings,view:requestedView,history,schedule:requestedSchedule,product:requestedProduct,time,walkIn,departure}:{departure?:string;product?:string;operatorId:string;date?:string;result?:string;fromBookings?:string;view?:string;history?:string;schedule?:string;time?:string;walkIn?:string}) {
  const context=await requirePermission(operatorId,'departures.manage'),view=toursView(requestedView??(fromBookings==='1'||result||history==='1'?'calendar':undefined));
  if(view==='prices'||view==='tickets')redirect(`/admin/${operatorId}/products`);
  if(requestedView==='route'||requestedView==='live'){
@@ -74,11 +73,11 @@ export async function CalendarPanel({operatorId,date,result,fromBookings,view:re
     return {schedule:schedule as ServiceSchedule,title:product.title,
       days:monthsData.flatMap(result => result.days),categories:monthsData[0].categories};
   }));
-  return {role:ctx.role,calendars,products:p.data,vehicles:v.data.map(v=>({id:v.id,label:v.name})),today,month,selected,timeZone:o.data.timezone,meeting:m.error?undefined:m.data?.details?.name??meetingPoint.name};
+  return {role:ctx.role,calendars,products:p.data,vehicles:v.data.map(v=>({id:v.id,label:v.name})),today,month,selected,timeZone:o.data.timezone,meeting:m.error?undefined:m.data?.details?.name};
  }catch{return null;}
  });
  if(!data)return <ToursWorkspace operatorId={operatorId} role={context.role} view={view} error="Tour data is temporarily unavailable. Refresh before making changes."/>;
- if(view==='today'||view==='agenda'||view==='week')return <ToursWorkspace operatorId={operatorId} role={data.role} view={view} projection={data} selectedSchedule={requestedSchedule} selectedTime={time} walkIn={walkIn==='1'} driverAssignment={data.role==='owner'?departure=><details>
+ if(view==='today'||view==='agenda'||view==='week')return <ToursWorkspace operatorId={operatorId} role={data.role} view={view} projection={data} selectedSchedule={requestedSchedule??data.calendars.find(c=>c.schedule.product_id===(data.products.find(p=>p.id===requestedProduct)?.inventory_product_id??requestedProduct))?.schedule.id} selectedTime={time} selectedDeparture={departure} walkIn={walkIn==='1'} driverAssignment={data.role==='owner'?departure=><details>
   <summary>Assign driver</summary>
   <MutationForm action={assignDriver.bind(null,operatorId,departure)}>
    <label>Driver account ID<input name="driver" required maxLength={36} autoComplete="off" spellCheck={false}/></label>
@@ -86,5 +85,5 @@ export async function CalendarPanel({operatorId,date,result,fromBookings,view:re
   </MutationForm>
   <Link prefetch={false} href={`/admin/${operatorId}/driver`}>Open driver workspace</Link>
  </details>:undefined} passengerList={input=><BookingsPanel operatorId={operatorId} {...input} manifest/>} checkInProgress={hasPermission(data.role,'bookings.read')?id=><Suspense fallback={null}><CheckInProgress operatorId={operatorId} departure={id}/></Suspense>:undefined} liveIssue={view==='today'&&hasPermission(data.role,'tracking.manage')?<Suspense fallback={null}><LiveServiceIssue operatorId={operatorId}/></Suspense>:undefined}/>;
- return <ToursWorkspace operatorId={operatorId} role={data.role} view="calendar" projection={data}><div data-admin-context="availability">{data.role==="owner" && <MeetingPointPanel operatorId={operatorId}/ >}{result&&<p role="status">{result==='prepared'?'Existing schedule loaded for the selected date.':'Schedule updated.'}</p>}<OperatingCalendarWorkspace operatorId={operatorId} calendars={data.calendars} products={data.products} selectedSchedule={requestedSchedule??data.calendars.find(c=>c.schedule.product_id===(data.products.find(p=>p.id===requestedProduct)?.inventory_product_id??requestedProduct))?.schedule.id} selectedDate={data.selected} month={data.month} today={data.today} timeZone={data.timeZone} canPrice={hasPermission(data.role,"pricing.manage")} fromBookings={fromBookings==='1'}/>{history==='1'?<details open><summary>Departure history & legacy tools</summary><InventoryHistoryPanel operatorId={operatorId} date={date}/></details>:<p><Link prefetch={false} href={`/admin/${operatorId}/departures?view=calendar&history=1&date=${data.selected}`}>Departure history & legacy tools</Link></p>}</div></ToursWorkspace>;
+ return <ToursWorkspace operatorId={operatorId} role={data.role} view="calendar" projection={data} selectedSchedule={requestedSchedule} selectedProduct={requestedProduct}><div data-admin-context="availability">{data.role==="owner" && <MeetingPointPanel operatorId={operatorId}/ >}{result&&<p role="status">{result==='prepared'?'Existing schedule loaded for the selected date.':'Schedule updated.'}</p>}<OperatingCalendarWorkspace operatorId={operatorId} calendars={data.calendars} products={data.products} selectedSchedule={requestedSchedule??data.calendars.find(c=>c.schedule.product_id===(data.products.find(p=>p.id===requestedProduct)?.inventory_product_id??requestedProduct))?.schedule.id} selectedDate={data.selected} month={data.month} today={data.today} timeZone={data.timeZone} canPrice={hasPermission(data.role,"pricing.manage")} fromBookings={fromBookings==='1'}/>{history==='1'?<details open><summary>Departure history & legacy tools</summary><InventoryHistoryPanel operatorId={operatorId} date={date}/></details>:<p><Link prefetch={false} href={`/admin/${operatorId}/departures?view=calendar&history=1&date=${data.selected}`}>Departure history & legacy tools</Link></p>}</div></ToursWorkspace>;
 }

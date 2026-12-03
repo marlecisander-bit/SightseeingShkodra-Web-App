@@ -27,7 +27,7 @@ export function safeAdminReturn(value:unknown):string {
   if(key==='booking'&&match[2]==='bookings'&&uuid.test(item))continue;
   if(match[2]==='departures'){
    if(key==='view'&&['agenda','week','calendar','today','prices','tickets','route','live'].includes(item))continue;
-   if(key==='schedule'&&uuid.test(item))continue;
+   if(['schedule','product','departure'].includes(key)&&uuid.test(item))continue;
    if(key==='time'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(item))continue;
    if(key==='walkIn'&&item==='1')continue;
   }

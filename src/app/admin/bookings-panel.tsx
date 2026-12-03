@@ -10,7 +10,7 @@ import {resendBookingRecipientEmail} from './email-actions';
 import {emailAdminStatus} from '@/modules/integrations/email-admin-status';
 import {canRetryEmail,emailOutcomeLabel} from '@/modules/integrations/email-delivery-status';
 import {ownerStatus} from './presentation';
-import {validBookingDay,bookingAmount,bookingPaymentLabel,type BookingRecordView} from './bookings-presentation';
+import {bookingListQuery,validBookingDay,bookingAmount,bookingPaymentLabel,type BookingRecordView} from './bookings-presentation';
 import {BookingsWorkspace,type BookingEntry} from './bookings-workspace';
 import {BookingRecord} from './booking-record';
 import {BookingDeletionForm} from './booking-deletion-form';
@@ -31,7 +31,7 @@ export async function BookingsPanel({
   email,
   requestId,
   q, status, page,
-  booking: selectedBooking, departure, product, manifest, returnTo, time, inventory, alternatives,
+  booking: selectedBooking, departure, product, manifest, returnTo, time, inventory,
 }: {
   operatorId: string;
   result?: string;
@@ -40,7 +40,7 @@ export async function BookingsPanel({
   email?: string;
   requestId?: string;
   q?:string;status?:string;page?:string;
-  booking?: string; departure?: string; product?: string; manifest?: boolean; returnTo?: string; time?: string; inventory?: string; alternatives?: string[];
+  booking?: string; departure?: string; product?: string; manifest?: boolean; returnTo?: string; time?: string; inventory?: string;
 }) {
   const context = await requirePermission(operatorId, "bookings.read");
   const client = await createSessionClient();
@@ -54,6 +54,10 @@ export async function BookingsPanel({
     .eq('operator_id', operatorId).eq('status', 'scheduled');
   departureChoices = day ? departureChoices.eq('service_date',day)
     : departureChoices.gte('service_date',today);
+  if(manifest&&creating){
+    if(departure)departureChoices=departureChoices.eq('id',departure);
+    else if(inventory&&time)departureChoices=departureChoices.eq('product_id',inventory).eq('start_time',time);
+  }
   const query=(q??'').trim().slice(0,200),searchStatus=['confirmed','pending','cancelled','expired'].includes(status??'')?status!:'all';
   const pageNumber=/^[1-9]\d{0,5}$/.test(page??'')?Number(page):1;
   const [departures,products,searchResult,manifestItems]=await Promise.all([
@@ -135,20 +139,22 @@ export async function BookingsPanel({
   const departureOffers=choices.filter(option=>option.id===selectedDeparture&&(!product||option.productId===product));
   const preferred=departureOffers.length===1?departureOffers[0]:undefined;
   const departureReady=!manifest||departureOffers.length>0;
-  const choicesForBooking=manifest?choices.filter(option=>option.id===selectedDeparture||alternatives?.includes(option.id)):choices;
+  const choicesForBooking=manifest?departureOffers:choices;
+  const listQuery=bookingListQuery({day,email:searchEmail,query,status:searchStatus,page:searchResult?.page??pageNumber});
   const creation=creating&&hasPermission(context.role,'bookings.create')?<section id="new-booking" className={styles.creation}>
    <div className={styles.creationTitle}><h2>{manifest?'Add walk-in':'New booking'}</h2><Link prefetch={false} href={returnTo??`${root}/bookings${day?'?date='+day:''}`}>Close</Link></div>
    <p>Confirm a reservation with payment due at the meeting point.</p>
-   <details open={!usableDepartures.length||!departureReady}><summary>Choose a service date</summary><p>Load this date’s departures before booking. This can add dated departures from the existing schedule; it does not reserve seats.</p>
+   {(!manifest || !selectedDeparture)&&<details open={!usableDepartures.length||!departureReady}><summary>Choose a service date</summary><p>Load this date’s departures before booking. This can add dated departures from the existing schedule; it does not reserve seats.</p>
     <BookingConfirmation message="Load booking departures for this date? This may prepare dated departures from the schedule, but does not reserve seats."><MutationForm action={returnTo?loadWalkInDepartures.bind(null,operatorId,returnTo):loadBookingDepartures.bind(null,operatorId)}><label>Service date<input type="date" name="date" defaultValue={day??today} readOnly={manifest} required/></label><SubmitButton>Load booking departures</SubmitButton></MutationForm></BookingConfirmation>
-   </details>
+   </details>}
+   {manifest && selectedDeparture && departureReady && <p className={styles.departureSelection}><strong>Selected departure</strong> · {departureOffers[0].label.split(' | ')[0]}</p>}
    <BookingConfirmation message="Confirm this reservation now? Seats will be reserved immediately and full payment will be due at the meeting point."><MutationForm action={manualBooking.bind(null,operatorId)}>
     <input type="hidden" name="request_id" value={requestId&&/^[0-9a-f-]{36}$/i.test(requestId)?requestId:randomUUID()}/>
-    <StaffPassengers departures={departureReady?choicesForBooking:[]} initialChoice={preferred?`${preferred.productId}/${preferred.id}`:undefined}/>
+    <StaffPassengers lockedDeparture={manifest} departures={departureReady?choicesForBooking:[]} initialChoice={preferred?`${preferred.productId}/${preferred.id}`:undefined}/>
     <label>Guest name<input name="name" maxLength={200} autoComplete="name" required/></label><label>Email<input name="email" type="email" maxLength={254} autoComplete="email" required/></label><label>Phone<input name="phone" type="tel" maxLength={50} autoComplete="tel"/></label>
     <SubmitButton disabled={!usableDepartures.length||!departureReady}>Confirm reservation</SubmitButton>
-    {!usableDepartures.length&&<p>No bookable departure with passenger configuration is loaded. Choose a service date above.</p>}
-    <small>{manifest?'Other available departures for this date are shown when loaded. Capacity, cutoff and prices are checked again when confirming.':'Up to 100 scheduled departures are offered. Capacity, cutoff and prices are checked again when confirming.'}</small>
+    {!departureReady?<p role="status">This departure is no longer available for walk-ins. <Link href={returnTo??root+'/departures'}>Back to departure</Link></p>:!usableDepartures.length&&<p>No bookable departure with passenger configuration is loaded. Choose a service date above.</p>}
+    <small>{manifest?'Capacity, cutoff and prices are checked again when confirming.':'Up to 100 scheduled departures are offered. Capacity, cutoff and prices are checked again when confirming.'}</small>
    </MutationForm></BookingConfirmation>
   </section>:undefined;
   // Index related rows once instead of rescanning every collection for every card.
@@ -223,7 +229,7 @@ export async function BookingsPanel({
         <SubmitButton>Resend ticket email</SubmitButton>
       </MutationForm>}
    </>;
-   return {id:order.id,status:row.status,searchText:[row.name,row.reference,row.email,row.phone].filter(Boolean).join(' '),content:<BookingRecord operatorId={operatorId} row={row} selected={selected} actions={actions} communications={communications} qr={selected&&booking?.qr_token?<BookingQr token={booking.qr_token}/>:undefined} holdNotes={(holdsByOrder.get(order.id)??[]).filter(h=>h.status!=='consumed').map((h,i)=><p key={i}>Temporary seat reservation: {ownerStatus(h.status)} · ends {new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:operator.data.timezone}).format(new Date(h.expires_at))}.</p>)}/>};
+   return {id:order.id,status:row.status,searchText:[row.name,row.reference,row.email,row.phone].filter(Boolean).join(' '),content:<BookingRecord operatorId={operatorId} listQuery={listQuery.toString()} row={row} selected={selected} actions={actions} communications={communications} qr={selected&&booking?.qr_token?<BookingQr token={booking.qr_token}/>:undefined} holdNotes={(holdsByOrder.get(order.id)??[]).filter(h=>h.status!=='consumed').map((h,i)=><p key={i}>Temporary seat reservation: {ownerStatus(h.status)} · ends {new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:operator.data.timezone}).format(new Date(h.expires_at))}.</p>)}/>};
   });
   return <BookingsWorkspace operatorId={operatorId} today={today} day={day} email={searchEmail} selectedBooking={selectedBooking} entries={entries} creation={creation} canCreate={hasPermission(context.role,'bookings.create')} serverSearch={{query,status:searchStatus,page:searchResult?.page??1,total:searchResult?.total??entries.length,pageSize:25}} limited={orders.count===null||orders.count>orders.data.length} result={result?messages[result]??messages.error:undefined}/>;
 }
