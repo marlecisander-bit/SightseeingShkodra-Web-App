@@ -1,6 +1,23 @@
 import type { RouteStop } from '@/modules/tracking/route-itinerary';
 import { StopSelector } from './stop-selector';
 
+function stopPhotoSource(photoUrl: string | undefined) {
+  if (!photoUrl) return {};
+  try {
+    const thumbnail = new URL(photoUrl);
+    if (thumbnail.origin === 'https://www.sightseeingshkodra.com' && thumbnail.pathname === '/_next/image') {
+      const source = new URL(thumbnail.searchParams.get('url') ?? '');
+      // Only unwrap originals covered by Next Image's website-media allowlist.
+      if (source.protocol === 'https:' && /^[a-z0-9]+\.supabase\.co$/.test(source.hostname) &&
+          !source.username && !source.password && !source.port && !source.search && !source.hash &&
+          source.pathname.startsWith('/storage/v1/object/public/website-media/')) {
+        return {photoUrl:source.href,photoUnoptimized:false};
+      }
+    }
+  } catch { /* Use the original photo URL when there is no recognized thumbnail wrapper. */ }
+  return {photoUrl,photoUnoptimized:true};
+}
+
 export function HomepageStopPortraits({ stops, learnLabel }: { stops: RouteStop[]; learnLabel?: string }) {
   if (!stops.length) return null;
   return <StopSelector cards emptyDescription="" learnLabel={learnLabel} items={stops.map((stop, index) => ({
@@ -11,7 +28,7 @@ export function HomepageStopPortraits({ stops, learnLabel }: { stops: RouteStop[
     place: stop.place,
     state: 'upcoming',
     eta: '',
-    photoUrl: stop.design?.photoUrl,
+    ...stopPhotoSource(stop.design?.photoUrl),
     color: stop.design?.color,
     caption: stop.stopType === 'boarding' ? 'Boarding point' : stop.stopType === 'photo_stop' ? 'Photo stop' : '',
   }))}/>;
