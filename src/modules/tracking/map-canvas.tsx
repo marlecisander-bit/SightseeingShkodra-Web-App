@@ -38,7 +38,21 @@ export default function MapCanvas(props: MapProps & { now: number | null }) {
     }));
     props.publishedMap?.points.forEach(point => {
       const label = document.createElement("span"); label.textContent = `${point.number ? point.number + ". " : ""}${point.name}`;
-      L.circleMarker(point.coordinate, { radius: point.kind === "stop" ? 7 : 5, color: point.kind === "stop" ? "var(--ss-turquoise-ink)" : "var(--ss-purple)", fillOpacity: 1 }).bindPopup(label).addTo(markers.current!);
+      if (point.kind === "stop" && props.mode === "route-preview" && props.onStopMove) {
+        const badge = document.createElement("span");
+        badge.textContent = point.number || "•";
+        badge.className = styles.draftStop;
+        const marker = L.marker(point.coordinate, {
+          draggable: true, title: label.textContent,
+          icon: L.divIcon({html:badge,className:"",iconSize:[28,28],iconAnchor:[14,14]}),
+        }).bindPopup(label).addTo(markers.current!);
+        marker.on("dragend", () => {
+          const {lat,lng}=marker.getLatLng();
+          props.onStopMove?.(point.id,[lat,lng]);
+        });
+      } else {
+        L.circleMarker(point.coordinate, { radius: point.kind === "stop" ? 7 : 5, color: point.kind === "stop" ? "var(--ss-turquoise-ink)" : "var(--ss-purple)", fillOpacity: 1 }).bindPopup(label).addTo(markers.current!);
+      }
       bounds.push(point.coordinate);
     });
     positions.forEach((position, index) => {

@@ -4,18 +4,19 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { positionStatus, type Snapshot } from "./positions";
 import styles from "./shared-map.module.css";
-import type { PublishedMap } from "./published-map";
+import type { Coordinate, PublishedMap } from "./published-map";
 import { stoppedAt } from "./tracking-state";
 
 const MapCanvas = dynamic(() => import("./map-canvas"), {
   ssr: false, loading: () => <p role="status">Loading map...</p>,
 });
 export type MapProps = { snapshot: Snapshot; publishedMap?: PublishedMap } & (
-  { mode: "view" | "route-preview" } |
+  { mode: "view" } |
+  { mode: "route-preview"; onStopMove?: (stopId: string, coordinate: Coordinate) => void } |
   { mode: "manage"; onVehicleSelect: (vehicleId: string) => void }
 );
-export function PublishedRoutePreview({map}: {map: PublishedMap}) {
-  return <MapCanvas mode="route-preview" snapshot={{state:"empty",positions:[]}} publishedMap={map} now={null}/>;
+export function PublishedRoutePreview({map,onStopMove}: {map: PublishedMap; onStopMove?: (stopId: string, coordinate: Coordinate) => void}) {
+  return <MapCanvas mode="route-preview" onStopMove={onStopMove} snapshot={{state:"empty",positions:[]}} publishedMap={map} now={null}/>;
 }
 
 /** Manage is a selection interface, never an authorization or database-write boundary. */

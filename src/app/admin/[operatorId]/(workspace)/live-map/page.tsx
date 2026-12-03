@@ -29,13 +29,16 @@ export default async function Page(props: SectionProps) {
   const session = enabled ? await trackingAdminSession(operatorId).catch(() => null) : null;
   const owner = context.role === 'owner';
   const [tracking, seasonRoutes] = await Promise.all([
-    owner || enabled && !session ? readPublicMap(undefined,false,undefined,!session) : null,
+    owner || enabled ? readPublicMap(undefined,false,undefined,enabled) : null,
     owner ? listSeasonRoutes(operatorId).catch(() => null) : [],
   ]);
   const liveMapUrl = `/admin/${encodeURIComponent(operatorId)}/live-map`;
   const selected = owner && mapVersion ? seasonRoutes?.find(route => String(route.id) === mapVersion) : undefined;
   const editing = editDraft === '1' && !!selected;
   const preview = selected ? await readPublicMap(undefined,false,selected.id,false,editing) : null;
+  const shared = editing && selected && session ? await session.client.rpc('read_tracking_route_draft',{
+    p_project:session.projectId,p_base:selected.id,
+  }) : null;
   const stops = preview ? routeItinerary(null,preview.map,[]).stops : [];
   const observation = tracking?.snapshot.positions[0];
   const fresh = freshRoutePosition(observation);
@@ -65,14 +68,15 @@ export default async function Page(props: SectionProps) {
       <h2 id="route-preview">{selected ? `${selected.name} · Version ${selected.id}` : 'Route preview'}</h2>
       <Link href={liveMapUrl}>Close route preview</Link>
       {selected && preview?.map.state === 'ready' ? editing ? <RouteDraftEditor key={selected.id}
-        draftKey={`live-map-draft:${operatorId}:${context.userId}:${selected.id}`} version={selected.id} source={preview.source}/> : <div className={styles.routePreview}>
+        draftKey={`live-map-draft:${operatorId}:${context.userId}:${selected.id}`} version={selected.id} source={preview.source} operatorId={operatorId}
+        sharedAvailable={!!shared&&!shared.error} sharedDraft={shared?.error ? null : shared?.data}/> : <div className={styles.routePreview}>
         <PublishedRoutePreview key={selected.id} map={preview.map}/>
         <div><h3>Stops in route order</h3><ol>{stops.map(stop=><li key={stop.id}>{stop.name}
           {stop.stopType && <> · {stop.stopType === 'boarding' ? 'Boarding' : stop.stopType === 'photo_stop' ? 'Photo stop' : 'Pass-by'}</>}
         </li>)}</ol></div>
       </div> : <p>The selected published route is unavailable.</p>}
     </section>}
-    {enabled && !session && <section aria-label="Published map and GPS">
+    {enabled && <section aria-label="Published map and GPS">
       <h2>Published map and GPS</h2>
       <p>{tracking?.mapVersion ? `Published map version ${tracking.mapVersion}` : 'Published map unavailable'}</p>
       <p>{fresh ? 'Receiving live van position' : 'No recent van position'}</p>
@@ -93,11 +97,10 @@ export default async function Page(props: SectionProps) {
         <form action={disconnectMapAccount.bind(null, operatorId)}><button type="submit">Disconnect tracking account</button></form>
         <div className={styles.workspaceLinks}>
           <Link href={`/admin/${encodeURIComponent(operatorId)}/departures?view=calendar`}>Back to Calendar</Link>
-          <Link href={workspaceUrl} target="_blank" rel="noopener noreferrer">Open workspace in a new tab</Link>
+          <Link href={workspaceUrl} target="_blank" rel="noopener noreferrer">Open existing map tools</Link>
         </div>
       </>}
     </section> : <p>Map editing is unavailable for this workspace.</p>}
-    {session && !(owner && mapVersion) && <iframe className={styles.editorFrame} src={workspaceUrl} title="Live Map editing workspace" />}
     <AdminSectionContext identity={context} />
   </div>;
 }
