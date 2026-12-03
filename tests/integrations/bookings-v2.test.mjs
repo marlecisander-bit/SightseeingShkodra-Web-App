@@ -132,3 +132,21 @@ test('departure history reads never prepare service dates and navigation preserv
  const history=readFileSync(new URL('../../src/app/admin/departures-panel.tsx',import.meta.url),'utf8');assert.doesNotMatch(history,/await prepareServiceDate|ensure_schedule_date/);assert.doesNotMatch(history,/loadDepartureDate/);assert.match(history,/bookings\?create=1/);
  const navigation=readFileSync(new URL('../../src/app/admin/admin-navigation.tsx',import.meta.url),'utf8');assert.match(navigation,/url.search/);
 });
+
+test('booking details retain the validated list query and page for the return link',async()=>{
+ fixture();
+ const view=await BookingsPanel({operatorId:op,booking,q:' guest ',status:'confirmed',date:'2026-10-24',page:'3'});
+ const query=new URLSearchParams(view.props.entries[0].content.props.listQuery);
+ assert.deepEqual(Object.fromEntries(query),{date:'2026-10-24',q:'guest',status:'confirmed',page:'3'});
+ assert.equal(view.props.serverSearch.page,1);
+});
+
+test('walk-in lookup is constrained to the selected departure identity',async()=>{
+ const f=fixture({allowRpc:true});
+ await BookingsPanel({operatorId:op,manifest:true,create:'1',date:'2026-10-24',departure:'departure-1'});
+ const lookup=f.calls.find(c=>c.table==='departures'&&c.url.searchParams.has('status'));
+ assert.equal(lookup.url.searchParams.get('id'),'eq.departure-1');
+ assert.equal(lookup.url.searchParams.get('service_date'),'eq.2026-10-24');
+ assert.equal(lookup.url.searchParams.get('operator_id'),`eq.${op}`);
+ assert.ok(!f.calls.some(c=>c.table==='ensure_schedule_date_v1'));
+});

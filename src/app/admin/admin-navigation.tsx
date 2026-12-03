@@ -45,8 +45,8 @@ export function AdminNavigation({groups,section,account}:{groups:AdminNavGroup[]
    <details className={styles.accountMenu}><summary>Account</summary>{account}</details>
   </aside>
   <nav className={styles.bottomNavigation} aria-label="Primary admin navigation" style={{gridTemplateColumns:`repeat(${primary.length+Number(more.length>0)},minmax(0,1fr))`}}>
-   {primary.map(group=><Link key={group.id} prefetch={false} href={group.items[0].href} onClick={event=>{setShowMore(false);navigateAdminContext(event);}} aria-current={area===group.id?'page':undefined}><span className={styles.primaryIcon}><AdminIcon name={group.id==='tours'?'calendar-days':adminPrimaryIcons[group.id]}/></span><span>{group.label}</span><NavigationHint/></Link>)}
-   {more.length>0&&<button type="button" aria-expanded={showMore} aria-controls="mobile-admin-more" aria-current={moreActive?'page':undefined} onClick={()=>setShowMore(!showMore)}><AdminIcon name="info"/>More</button>}
+   {primary.map(group=><Link key={group.id} prefetch={false} href={group.items[0].href} onClick={event=>{setShowMore(false);navigateAdminContext(event);}} aria-current={area===group.id?'page':undefined}><span className={styles.primaryIcon}><AdminIcon name={group.id==='tours'?'calendar-days':group.id==='bookings'?'users':'calendar-check'}/></span><span>{group.label}</span><NavigationHint/></Link>)}
+   {more.length>0&&<button type="button" aria-expanded={showMore} aria-controls="mobile-admin-more" aria-current={moreActive?'page':undefined} onClick={()=>setShowMore(!showMore)}><span aria-hidden="true" className={styles.moreDots}></span>More</button>}
    {more.length>0&&<div id="mobile-admin-more" className={styles.mobileMore} hidden={!showMore} onKeyDown={event=>{if(event.key==='Escape'){setShowMore(false);event.currentTarget.parentElement?.querySelector('button')?.focus();}}}>
     {more.map(group=><Link key={group.id} prefetch={false} href={group.items[0].href} onClick={()=>setShowMore(false)}>{group.label}</Link>)}
    </div>}

@@ -520,3 +520,18 @@
  .shell .panel form[method=get] {gap:8px;padding:10px;margin-bottom:12px}
  .shell .panel form[method=get] > label {min-width:0;flex:1 1 9rem}
 }
+.mobileBrand,.mobileSearch{display:none}
+@media(max-width:1023px){
+ .shell .adminBrand img{display:none}
+ .shell .adminBrand{min-height:44px;display:flex;align-items:center}
+ .mobileBrand{display:block;font-weight:800;letter-spacing:-.025em;line-height:1.15;color:#142139}
+ .shell .header .workspaceIdentity,.shell .header .profileAccess{display:none}
+ .shell .headerActions .mobileSearch{display:grid;place-items:center;min-width:44px;min-height:44px;color:#142139}
+}
+.moreDots{font-size:15px;letter-spacing:3px;height:24px;line-height:24px}
+@media(max-width:767px){
+ .shell[data-admin-phase]:has([data-tours-workspace],[data-bookings-workspace]) {background:#fff}
+ .shell .mobileBrand{font-size:clamp(1rem,4vw,1.2rem)}
+}
+
+.moreDots::before{content:"•••"}

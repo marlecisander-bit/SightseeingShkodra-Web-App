@@ -26,3 +26,13 @@ export function bookingMatches(row:{searchText:string;status:string},query:strin
  const words=query.toLocaleLowerCase('en-GB').trim().split(/\s+/).filter(Boolean);
  return (status==='all'||row.status===status)&&words.every(word=>row.searchText.toLocaleLowerCase('en-GB').includes(word));
 }
+
+export function bookingListQuery(filters:{day?:string;email?:string;query?:string;status?:string;page?:number}) {
+ const values = new URLSearchParams();
+ if(filters.day)values.set('date',filters.day);
+ if(filters.email)values.set('email',filters.email);
+ if(filters.query)values.set('q',filters.query);
+ if(filters.status&&filters.status!=='all')values.set('status',filters.status);
+ if(filters.page&&filters.page>1)values.set('page',String(filters.page));
+ return values;
+}

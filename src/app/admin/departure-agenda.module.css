@@ -55,3 +55,42 @@
 .week {display:grid;gap:1rem}
 .week section {display:grid;gap:.4rem}
 .week h2 {font-size:1rem}
+.viewTabs,.dateBar{display:flex;align-items:center;border:1px solid #c8d2e2;border-radius:9px;background:#fff;overflow:hidden}
+.viewTabs a,.dateBar a{display:grid;place-items:center;min-height:44px;text-decoration:none;color:inherit}
+.viewTabs a{flex:1 1 0;min-width:0;font-weight:650}
+.viewTabs a+a{border-inline-start:1px solid #c8d2e2}
+.viewTabs a[aria-current]{background:#0055e9;color:#fff}
+.viewTabs a:focus-visible,.dateBar a:focus-visible{outline:3px solid #173dcc;outline-offset:-3px}
+.dateBar{justify-content:space-between;background:#edf1f7;border:0}
+.dateBar a{min-width:44px;font-size:1.6rem}
+.dateFilters summary,.meeting,.issue a{display:inline-flex;align-items:center;min-height:44px}
+.dateFilters summary{cursor:pointer}
+.agenda .next{background:#eaf3ff;border-color:#c7dfff}
+.agenda .badge{background:none;color:inherit;padding:0;font-size:1.1rem}
+.featuredDetails{display:grid;gap:.3rem;margin:.55rem 0 .85rem}
+.featuredDetails time{font-size:2.5rem;line-height:1;font-weight:800}
+.featuredDetails ul{margin:0;padding:0;list-style:none}
+.featuredDetails ul:empty{display:none}
+.meeting{align-self:start;justify-self:start}
+.sales{display:inline-block;padding:.1rem .4rem;border-radius:6px;background:#e6ebf2;font-weight:650;color:#263247}
+.sales[data-sales="Sales open"]{background:#dcefe4;color:#17552c}
+.sales[data-sales="Full"]{background:#fff0cb;color:#67420b}
+.rowStatus{display:grid;justify-items:start;gap:.15rem}
+.rowStatus small{color:#4e5d74}
+.agenda .rows{gap:0}
+.agenda .rows a{border:0;border-top:1px solid #d9e0ec;border-radius:0;min-height:55px}
+.rows li:has(>.next){padding-block:.55rem}
+.rows .next .actions a{display:inline-flex;border:1px solid #8494ae;border-radius:8px;min-height:44px}
+.rows .next .actions a[data-primary]{border-color:var(--operation-blue)}
+.featuredDetails .meeting{color:var(--operation-blue)}
+.issue{padding-block:.35rem}
+.issue a{margin-inline-start:auto}
+.rows .next .actions a:hover{background:#fff;color:var(--operation-blue)}
+@media(max-width:560px){
+ .agenda[data-admin-context=today] .rows a{grid-template-columns:3.1rem minmax(0,1fr) auto;grid-template-rows:auto auto;gap:.15rem .45rem}
+ .agenda[data-admin-context=today] .rows a>strong{grid-column:2;grid-row:1;font-size:.85rem}
+ .agenda[data-admin-context=today] .rows a>svg{display:none}
+ .agenda[data-admin-context=today] .rows .rowStatus{display:contents}
+ .agenda[data-admin-context=today] .rows .sales{grid-column:3;grid-row:1;font-size:.75rem;white-space:nowrap}
+ .agenda[data-admin-context=today] .rows small{grid-column:2/-1;grid-row:2}
+}

@@ -38,7 +38,7 @@ test('mobile task links and More preserve role-filtered desktop groups; canonica
  const products=[...d.querySelectorAll('aside details.taskGroup')].find(x=>x.querySelector('summary').textContent.trim()==='Products');
  assert.ok(products.querySelector('summary [data-admin-icon="package"]'));
  assert.deepEqual([...products.querySelectorAll('li a')].map(x=>x.textContent),['All products','Suppliers']);
- assert.ok(links[1].querySelector('[data-admin-icon="calendar-check"]'));
+ assert.ok(links[1].querySelector('[data-admin-icon="users"]'));
  assert.equal(d.querySelector('nav[aria-label="Primary admin navigation"] > button').textContent,'More');
  assert.deepEqual([...d.querySelectorAll('#mobile-admin-more a')].map(link=>link.textContent),['Products','Website','Settings']);
  const bookings=new JSDOM(renderToStaticMarkup(React.createElement(AdminNavigation,{...props,section:'bookings'})));
