@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { RouteDraftEditor } from './route-draft-editor';
 import { listSeasonRoutes, readPublicMap } from '@/modules/tracking/public-map-server';
 import { PublishedRoutePreview } from '@/modules/tracking/shared-map';
 import { routeItinerary, freshRoutePosition } from '@/modules/tracking/route-itinerary';
@@ -23,7 +24,7 @@ const messages: Record<string, string> = {
 export default async function Page(props: SectionProps) {
   const context = await sectionAccess('live-map', props);
   const operatorId = context.operatorId;
-  const { mapVersion, result } = await props.searchParams;
+  const { mapVersion, editDraft, result } = await props.searchParams;
   const enabled = trackingAdminEnabled(operatorId);
   const session = enabled ? await trackingAdminSession(operatorId).catch(() => null) : null;
   const owner = context.role === 'owner';
@@ -33,7 +34,8 @@ export default async function Page(props: SectionProps) {
   ]);
   const liveMapUrl = `/admin/${encodeURIComponent(operatorId)}/live-map`;
   const selected = owner && mapVersion ? seasonRoutes?.find(route => String(route.id) === mapVersion) : undefined;
-  const preview = selected ? await readPublicMap(undefined,false,selected.id,false) : null;
+  const editing = editDraft === '1' && !!selected;
+  const preview = selected ? await readPublicMap(undefined,false,selected.id,false,editing) : null;
   const stops = preview ? routeItinerary(null,preview.map,[]).stops : [];
   const observation = tracking?.snapshot.positions[0];
   const fresh = freshRoutePosition(observation);
@@ -54,6 +56,7 @@ export default async function Page(props: SectionProps) {
             <Link href={`${liveMapUrl}?mapVersion=${route.id}`} aria-current={selected?.id === route.id ? 'true' : undefined}>
               Preview <span className={styles.visuallyHidden}>{route.name}</span>
             </Link>
+            <Link href={`${liveMapUrl}?mapVersion=${route.id}&editDraft=1`}>Edit draft <span className={styles.visuallyHidden}>{route.name}</span></Link>
             <Link href={`/admin/${encodeURIComponent(operatorId)}/seasons?route=${route.id}`}>Use in season plan</Link>
           </div>
         </li>)}</ul>}
@@ -61,7 +64,8 @@ export default async function Page(props: SectionProps) {
     {owner && mapVersion && <section aria-labelledby="route-preview">
       <h2 id="route-preview">{selected ? `${selected.name} · Version ${selected.id}` : 'Route preview'}</h2>
       <Link href={liveMapUrl}>Close route preview</Link>
-      {selected && preview?.map.state === 'ready' ? <div className={styles.routePreview}>
+      {selected && preview?.map.state === 'ready' ? editing ? <RouteDraftEditor key={selected.id}
+        draftKey={`live-map-draft:${operatorId}:${context.userId}:${selected.id}`} version={selected.id} source={preview.source}/> : <div className={styles.routePreview}>
         <PublishedRoutePreview key={selected.id} map={preview.map}/>
         <div><h3>Stops in route order</h3><ol>{stops.map(stop=><li key={stop.id}>{stop.name}
           {stop.stopType && <> · {stop.stopType === 'boarding' ? 'Boarding' : stop.stopType === 'photo_stop' ? 'Photo stop' : 'Pass-by'}</>}

@@ -49,6 +49,9 @@ test('push-only worker activates updates, rejects unsafe click destinations and 
 test('sign-in can return to an exact Live Map route preview',()=>{
  const path=`/admin/${op}/live-map?mapVersion=135`;
  assert.equal(safeAdminReturn(path),path);
+ assert.equal(safeAdminReturn(path+'&editDraft=1'),path+'&editDraft=1');
+ assert.equal(safeAdminReturn(path+'&editDraft=0'),'/admin');
+ assert.equal(safeAdminReturn(`/admin/${op}/live-map?editDraft=1`),'/admin');
  for (const invalid of ['0','-1','9007199254740993','135&mapVersion=121','135&next=/']) {
   assert.equal(safeAdminReturn(`/admin/${op}/live-map?mapVersion=${invalid}`),'/admin');
  }
