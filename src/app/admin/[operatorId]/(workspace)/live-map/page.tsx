@@ -3,7 +3,8 @@ import {ScheduleViewNav} from '../../../schedule-view-nav';
 import { RouteDraftEditor } from './route-draft-editor';
 import { listSeasonRoutes, readPublicMap } from '@/modules/tracking/public-map-server';
 import { PublishedRoutePreview } from '@/modules/tracking/shared-map';
-import { routeItinerary, freshRoutePosition } from '@/modules/tracking/route-itinerary';
+import { LiveServiceMap } from '../../../live-service-map';
+import { routeItinerary } from '@/modules/tracking/route-itinerary';
 import styles from './live-map.module.css';
 import { trackingAdminEnabled, trackingAdminSession } from '@/modules/tracking/admin-server';
 import { AdminSectionContext } from '../../../admin-workspace-context';
@@ -30,7 +31,7 @@ export default async function Page(props: SectionProps) {
   const session = enabled ? await trackingAdminSession(operatorId).catch(() => null) : null;
   const owner = context.role === 'owner';
   const [tracking, seasonRoutes] = await Promise.all([
-    owner || enabled ? readPublicMap(undefined,false,undefined,enabled) : null,
+    owner || enabled ? readPublicMap(undefined,false,undefined,false) : null,
     owner ? listSeasonRoutes(operatorId).catch(() => null) : [],
   ]);
   const liveMapUrl = `/admin/${encodeURIComponent(operatorId)}/live-map`;
@@ -41,8 +42,6 @@ export default async function Page(props: SectionProps) {
     p_project:session.projectId,p_base:selected.id,
   }) : null;
   const stops = preview ? routeItinerary(null,preview.map,[]).stops : [];
-  const observation = tracking?.snapshot.positions[0];
-  const fresh = freshRoutePosition(observation);
   const workspaceUrl = `/admin/${encodeURIComponent(operatorId)}/live-map/workspace`;
 
   return <div className={styles.workspace}>
@@ -52,6 +51,7 @@ export default async function Page(props: SectionProps) {
     </header>
     <ScheduleViewNav operatorId={operatorId} role={context.role} view="live" date={date} schedule={schedule} product={product}/>
     {owner && <Link href={`/admin/${operatorId}/live-operations`}>Open Live Operations</Link>}
+    <LiveServiceMap operatorId={operatorId}/>
     {owner && <section aria-labelledby="published-routes">
       <h2 id="published-routes">Published routes</h2>
       {seasonRoutes === null ? <p>Published routes are temporarily unavailable.</p> :
@@ -79,16 +79,8 @@ export default async function Page(props: SectionProps) {
         </li>)}</ol></div>
       </div> : <p>The selected published route is unavailable.</p>}
     </section>}
-    {enabled && <section aria-label="Published map and GPS">
-      <h2>Published map and GPS</h2>
-      <p>{tracking?.mapVersion ? `Published map version ${tracking.mapVersion}` : 'Published map unavailable'}</p>
-      <p>{fresh ? 'Receiving live van position' : 'No recent van position'}</p>
-      {observation && <p>Last van update <time dateTime={observation.updatedAt}>{new Intl.DateTimeFormat('en-GB', {
-        dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Tirane',
-      }).format(new Date(observation.updatedAt))}</time> · Shkodra time</p>}
-    </section>}
     {result && Object.hasOwn(messages, result) && <p role="status">{result === 'connected' && !session ? messages['connection-failed'] : messages[result]}</p>}
-    {enabled ? <section>
+    {enabled ? <section id="tracking-tools">
       <h2>Map editing and publishing</h2>
       {!session ? <form action={connectMapAccount.bind(null, operatorId)}>
         <p>Use the account from the former Live Map admin. Your website staff account is separate.</p>
@@ -100,10 +92,10 @@ export default async function Page(props: SectionProps) {
         <form action={disconnectMapAccount.bind(null, operatorId)}><button type="submit">Disconnect tracking account</button></form>
         <div className={styles.workspaceLinks}>
           <Link href={`/admin/${encodeURIComponent(operatorId)}/departures?view=calendar`}>Back to Calendar</Link>
-          <Link href={workspaceUrl} target="_blank" rel="noopener noreferrer">Open existing map tools</Link>
+          <Link href={workspaceUrl} target="_blank" rel="noopener noreferrer">Open companion map tools</Link>
         </div>
       </>}
-    </section> : <p>Map editing is unavailable for this workspace.</p>}
+    </section> : <section id="tracking-tools"><h2>Companion account and map tools</h2><p>Map editing is unavailable for this workspace.</p></section>}
     <AdminSectionContext identity={context} />
   </div>;
 }
