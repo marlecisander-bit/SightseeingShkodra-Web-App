@@ -18,7 +18,7 @@ function publicPosition(value: unknown, vehicleId: string): Position | null {
   return { vehicleId, lat: latitude, lng: longitude, updatedAt: observedAt };
 }
 
-export async function readPublicMap(requestSignal?: AbortSignal, includeServiceHours = false, version?: number, includeTracking = true, includeSource = false) {
+export async function readPublicMap(requestSignal?: AbortSignal, includeServiceHours = false, version?: number, includeTracking = true, includeSource = false, adminFeed = false) {
   const { LIVE_MAP_SUPABASE_URL, LIVE_MAP_PUBLISHABLE_KEY } = process.env;
   if (!matchesPublicMapProject(process.env.LIVE_MAP_PROJECT_SLUG) ||
       !LIVE_MAP_SUPABASE_URL || !LIVE_MAP_PUBLISHABLE_KEY) return null;
@@ -48,6 +48,15 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
     ]);
     if (map.error || (version !== undefined && Number(map.data?.id) !== version)) return null;
     const position = publicPosition(tracking.data?.snapshot?.position, project.default_vehicle_id);
+    const state = tracking.data?.snapshot?.position;
+    if (adminFeed && position) {
+      position.tracking = {
+        source_recorded_at: position.updatedAt,
+        movement_state: typeof state?.movement_state === 'string' ? state.movement_state : undefined,
+        delayed_seconds: typeof state?.delayed_seconds === 'number' ? state.delayed_seconds : undefined,
+        offline_seconds: typeof state?.offline_seconds === 'number' ? state.offline_seconds : undefined,
+      };
+    }
     const snapshot = {
       state: tracking.error ? 'unavailable' : position ? 'ready' : 'empty',
       positions: position ? [position] : [],
@@ -60,7 +69,7 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
     const journey = position ? projectNativeJourney(
       tracking.data?.snapshot, publishedMap, mapVersion, project.id, project.default_vehicle_id,
     ) : null;
-    return { ...(includeSource ? { source: map.data?.map_data as unknown } : {}), mapVersion, snapshotMapVersion, map: publishedMap, snapshot, journey, ...(includeServiceHours ? {serviceHours:hours.error?null:hours.data} : {}) };
+    return { ...(includeSource ? { source: map.data?.map_data as unknown } : {}), mapVersion, snapshotMapVersion, map: publishedMap, snapshot, journey, trackingVehicleConfigured: !!project.default_vehicle_id, ...(includeServiceHours ? {serviceHours:hours.error?null:hours.data} : {}) };
   } catch {
     return null;
   }
