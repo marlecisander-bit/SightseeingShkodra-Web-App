@@ -38,7 +38,21 @@ export default function MapCanvas(props: MapProps & { now: number | null }) {
     }));
     props.publishedMap?.points.forEach(point => {
       const label = document.createElement("span"); label.textContent = `${point.number ? point.number + ". " : ""}${point.name}`;
-      L.circleMarker(point.coordinate, { radius: point.kind === "stop" ? 7 : 5, color: point.kind === "stop" ? "var(--ss-turquoise-ink)" : "var(--ss-purple)", fillOpacity: 1 }).bindPopup(label).addTo(markers.current!);
+      if (point.kind === "stop" && props.mode === "route-preview" && props.onStopMove) {
+        const badge = document.createElement("span");
+        badge.textContent = point.number || "•";
+        badge.className = styles.draftStop;
+        const marker = L.marker(point.coordinate, {
+          draggable: true, title: label.textContent,
+          icon: L.divIcon({html:badge,className:"",iconSize:[28,28],iconAnchor:[14,14]}),
+        }).bindPopup(label).addTo(markers.current!);
+        marker.on("dragend", () => {
+          const {lat,lng}=marker.getLatLng();
+          props.onStopMove?.(point.id,[lat,lng]);
+        });
+      } else {
+        L.circleMarker(point.coordinate, { radius: point.kind === "stop" ? 7 : 5, color: point.kind === "stop" ? "var(--ss-turquoise-ink)" : "var(--ss-purple)", fillOpacity: 1 }).bindPopup(label).addTo(markers.current!);
+      }
       bounds.push(point.coordinate);
     });
     positions.forEach((position, index) => {
@@ -57,7 +71,7 @@ export default function MapCanvas(props: MapProps & { now: number | null }) {
     }
   }, [props]);
   return <>
-    <div ref={element} className={styles.canvas} role="region" aria-label="Interactive vehicle map. Positions are also listed below." />
-    {tileError && <p role="status">Map background could not fully load. Vehicle coordinates remain listed below.</p>}
+    <div ref={element} className={styles.canvas} role="region" aria-label={props.mode === "route-preview" ? "Published route and stops map" : "Interactive vehicle map. Positions are also listed below."} />
+    {tileError && <p role="status">{props.mode === "route-preview" ? "Map background could not fully load. The route and stops are still available." : "Map background could not fully load. Vehicle coordinates remain listed below."}</p>}
   </>;
 }

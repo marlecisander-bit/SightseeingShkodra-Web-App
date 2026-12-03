@@ -6,3 +6,6 @@
 .details span { font-size: .9rem; }
 .details button { display: block; margin-top: .5rem; padding: .6rem 1rem; cursor: pointer; }
 .shell :global(.leaflet-control a):focus-visible, .details button:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 2px; }
+
+.draftStop { display:grid; place-items:center; width:28px; height:28px; border:2px solid white;
+  border-radius:50%; background:#a91f29; color:white; font-weight:700; box-shadow:0 2px 6px #0004; }

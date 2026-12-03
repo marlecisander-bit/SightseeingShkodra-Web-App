@@ -18,7 +18,7 @@ function publicPosition(value: unknown, vehicleId: string): Position | null {
   return { vehicleId, lat: latitude, lng: longitude, updatedAt: observedAt };
 }
 
-export async function readPublicMap(requestSignal?: AbortSignal, includeServiceHours = false, version?: number, includeTracking = true) {
+export async function readPublicMap(requestSignal?: AbortSignal, includeServiceHours = false, version?: number, includeTracking = true, includeSource = false) {
   const { LIVE_MAP_SUPABASE_URL, LIVE_MAP_PUBLISHABLE_KEY } = process.env;
   if (!matchesPublicMapProject(process.env.LIVE_MAP_PROJECT_SLUG) ||
       !LIVE_MAP_SUPABASE_URL || !LIVE_MAP_PUBLISHABLE_KEY) return null;
@@ -60,7 +60,7 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
     const journey = position ? projectNativeJourney(
       tracking.data?.snapshot, publishedMap, mapVersion, project.id, project.default_vehicle_id,
     ) : null;
-    return { mapVersion, snapshotMapVersion, map: publishedMap, snapshot, journey, ...(includeServiceHours ? {serviceHours:hours.error?null:hours.data} : {}) };
+    return { ...(includeSource ? { source: map.data?.map_data as unknown } : {}), mapVersion, snapshotMapVersion, map: publishedMap, snapshot, journey, ...(includeServiceHours ? {serviceHours:hours.error?null:hours.data} : {}) };
   } catch {
     return null;
   }

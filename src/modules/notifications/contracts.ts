@@ -22,6 +22,8 @@ export function safeAdminReturn(value:unknown):string {
   seen.add(key);
   if(key==='product'&&match[2]==='products'&&uuid.test(item))continue;
   if(key==='tab'&&match[2]==='products'&&['details','prices','schedule','website'].includes(item))continue;
+  if(key==='editDraft'&&match[2]==='live-map'&&item==='1'&&query.has('mapVersion'))continue;
+  if(key==='mapVersion'&&match[2]==='live-map'&&/^[1-9]\d*$/.test(item)&&Number.isSafeInteger(Number(item)))continue;
   if(key==='booking'&&match[2]==='bookings'&&uuid.test(item))continue;
   if(match[2]==='departures'){
    if(key==='view'&&['agenda','week','calendar','today','prices','tickets','route','live'].includes(item))continue;
