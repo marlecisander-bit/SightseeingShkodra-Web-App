@@ -1,24 +1,22 @@
-.agenda {--operation-blue:#173dcc;--operation-soft:#edf3ff;max-width:66rem;min-width:0;margin:0;padding:0;color:#142139;display:grid;gap:1rem}
+.agenda {--operation-blue:var(--admin-action-blue,#0055d9);--operation-soft:#edf3ff;max-width:66rem;min-width:0;margin:0;padding:0;color:#142139;display:grid;gap:1rem}
 .agenda h1,.agenda h2,.agenda p {margin:0}
 .agenda h1 {font-size:clamp(2rem,5vw,3rem);line-height:1.05;letter-spacing:-.035em}
 .agenda h2 {font-size:clamp(1.05rem,3vw,1.4rem);line-height:1.2}
 .agenda header p,.detailHeader p {margin-top:.35rem;color:#4e5d74}
 .next,.summary,.party {border:1px solid #ccd5e4;border-radius:12px;padding:clamp(.8rem,2.5vw,1.25rem);background:#fff}
 .badge {display:inline-block;background:var(--operation-blue);color:white;font-weight:700;padding:.3rem .625rem;border-radius:6px}
-.departureInfo,.detailHeader,.actions,.filters,.summary {display:flex;align-items:center;flex-wrap:wrap;gap:.75rem 1rem}
+.departureInfo,.detailHeader,.filters,.summary {display:flex;align-items:center;flex-wrap:wrap;gap:.75rem 1rem}
 .departureInfo {justify-content:space-between;margin:.9rem 0}
 .detailHeader strong {font-size:clamp(1.75rem,5vw,2.65rem);line-height:1.1}
 .detailHeader div {border-inline-start:1px solid #c7d2e4;padding-inline-start:1rem;flex:1;min-width:min(100%,8rem)}
 .departureInfo ul,.rows,.parties {padding:0;margin:0;list-style:none}
 .departureInfo li+li {margin-top:.3rem}
-.actions a,.rows a,.party a {min-height:44px;color:inherit;text-decoration:none}
-.actions a {display:inline-flex;align-items:center;justify-content:center;text-align:center;border:1px solid #8494ae;border-radius:8px;padding:.45rem .85rem;font-weight:700}
-.actions a[data-primary] {background:var(--operation-blue);border-color:var(--operation-blue);color:#fff}
+.rows > li > a,.party a {min-height:44px;color:inherit;text-decoration:none}
 .rows,.parties {display:grid;gap:.55rem}
-.rows a {display:grid;grid-template-columns:3.7rem minmax(0,1fr) auto auto;align-items:center;gap:.65rem;border:1px solid #d9e0ec;border-radius:9px;padding:.65rem .8rem;background:white}
-.rows a:hover,.party a:hover {background:var(--operation-soft)}
+.rows > li > a {display:grid;grid-template-columns:3.7rem minmax(0,1fr) auto auto;align-items:center;gap:.65rem;border:1px solid #d9e0ec;border-radius:9px;padding:.65rem .8rem;background:white}
+.rows > li > a:hover,.party a:hover {background:var(--operation-soft)}
 .rows time {font-weight:800}
-.rows a:focus-visible,.actions a:focus-visible,.party a:focus-visible {outline:3px solid var(--operation-blue);outline-offset:3px}
+.rows > li > a:focus-visible,.party a:focus-visible {outline:3px solid var(--operation-blue);outline-offset:3px}
 .filters {align-items:end}
 .filters label {min-width:0}
 .party {display:grid;gap:.35rem}
@@ -28,17 +26,14 @@
 .partyStatus span[data-due] {background:#fff0cb;color:#67420b}
 @media(max-width:560px) {
  .departureInfo {align-items:start;flex-direction:column}
- .actions {gap:.5rem}
- .actions a {flex:1 1 auto}
- .rows a {grid-template-columns:3rem minmax(0,1fr) auto;gap:.15rem .5rem}
+ .rows > li > a {grid-template-columns:3rem minmax(0,1fr) auto;gap:.15rem .5rem}
  .rows time {grid-row:span 2}
- .rows a span {grid-column:2}
- .rows a svg {grid-column:3;grid-row:1 / span 2}
+ .rows > li > a span {grid-column:2}
+ .rows > li > a svg {grid-column:3;grid-row:1 / span 2}
 }
 .issue {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;padding:.7rem 1rem;background:#fff3da;border:1px solid #f3d494;border-radius:10px;color:#533607}
 .issue a {color:var(--operation-blue);font-weight:700}
 .back {display:inline-flex;gap:.4rem;align-items:center;justify-self:start;min-height:44px}
-.actions a {gap:.4rem}
 .detailHeader p {display:flex;gap:.3rem;align-items:center}
 .detailHeader p svg,.issue svg {flex:none}
 .agenda .issue svg {color:#996100}
@@ -59,7 +54,7 @@
 .viewTabs a,.dateBar a{display:grid;place-items:center;min-height:44px;text-decoration:none;color:inherit}
 .viewTabs a{flex:1 1 0;min-width:0;font-weight:650}
 .viewTabs a+a{border-inline-start:1px solid #c8d2e2}
-.viewTabs a[aria-current]{background:#0055e9;color:#fff}
+.viewTabs a[aria-current]{background:var(--operation-blue);color:#fff}
 .viewTabs a:focus-visible,.dateBar a:focus-visible{outline:3px solid #173dcc;outline-offset:-3px}
 .dateBar{justify-content:space-between;background:#edf1f7;border:0}
 .dateBar a{min-width:44px;font-size:1.6rem}
@@ -78,18 +73,15 @@
 .rowStatus{display:grid;justify-items:start;gap:.15rem}
 .rowStatus small{color:#4e5d74}
 .agenda .rows{gap:0}
-.agenda .rows a{border:0;border-top:1px solid #d9e0ec;border-radius:0;min-height:55px}
+.agenda .rows > li > a{border:0;border-top:1px solid #d9e0ec;border-radius:0;min-height:55px}
 .rows li:has(>.next){padding-block:.55rem}
-.rows .next .actions a{display:inline-flex;border:1px solid #8494ae;border-radius:8px;min-height:44px}
-.rows .next .actions a[data-primary]{border-color:var(--operation-blue)}
 .featuredDetails .meeting{color:var(--operation-blue)}
 .issue{padding-block:.35rem}
 .issue a{margin-inline-start:auto}
-.rows .next .actions a:hover{background:#fff;color:var(--operation-blue)}
 @media(max-width:560px){
- .agenda[data-admin-context=today] .rows a{grid-template-columns:3.1rem minmax(0,1fr) auto;grid-template-rows:auto auto;gap:.15rem .45rem}
- .agenda[data-admin-context=today] .rows a>strong{grid-column:2;grid-row:1;font-size:.85rem}
- .agenda[data-admin-context=today] .rows a>svg{display:none}
+ .agenda[data-admin-context=today] .rows > li > a{grid-template-columns:3.1rem minmax(0,1fr) auto;grid-template-rows:auto auto;gap:.15rem .45rem}
+ .agenda[data-admin-context=today] .rows > li > a>strong{grid-column:2;grid-row:1;font-size:.85rem}
+ .agenda[data-admin-context=today] .rows > li > a>svg{display:none}
  .agenda[data-admin-context=today] .rows .rowStatus{display:contents}
  .agenda[data-admin-context=today] .rows .sales{grid-column:3;grid-row:1;font-size:.75rem;white-space:nowrap}
  .agenda[data-admin-context=today] .rows small{grid-column:2/-1;grid-row:2}

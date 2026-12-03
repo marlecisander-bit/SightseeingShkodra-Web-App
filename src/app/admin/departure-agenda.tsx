@@ -4,6 +4,7 @@ import Form from 'next/form';
 import {hasPermission, type StaffRole} from '@/modules/identity/roles';
 import {activeScheduleOffers, departureLabels, operatingSlots, weekDates} from '@/modules/dashboard/daily-departures';
 import type {ToursProjection} from './tours-workspace';
+import {AdminActionLink, AdminButton, AdminButtonGroup} from './admin-controls';
 import {AdminIcon} from './admin-icon';
 import type {ReactNode} from 'react';
 import styles from './departure-agenda.module.css';
@@ -59,11 +60,11 @@ export function DepartureAgenda({operatorId,role,view,projection,error,selectedS
   <h1>Departure details</h1>
   {chosen?<><header className={styles.detailHeader}><strong>{chosen.time.slice(0,5)}</strong><div><h2>{chosen.title}</h2><p>{dateLabel} · {meeting??'Meeting point unavailable'}</p></div></header>
    <div className={styles.summary}><strong>Seat summary</strong><span>{chosen.booked} of {chosen.capacity} seats booked</span><span>{statusText(chosen)}</span></div>
-   <div className={styles.actions}>{canCreate&&!walkIn&&sellable(chosen)>0&&<Link prefetch={false} data-primary href={walkInUrl(chosen)}><span aria-hidden="true">+</span>Add walk-in</Link>}
+   <AdminButtonGroup>{canCreate&&!walkIn&&sellable(chosen)>0&&<AdminActionLink variant="primary" href={walkInUrl(chosen)}>Add walk-in</AdminActionLink>}
    <details className={styles.manage}><summary>Manage</summary>
     <Link prefetch={false} href={`${scheduleUrl}?view=calendar&date=${selected}&schedule=${chosen.schedule}#departure-${chosen.time.slice(0,5)}`}>Manage departure sales</Link>
     <Link prefetch={false} href={`${scheduleUrl}?view=calendar&date=${selected}&schedule=${chosen.schedule}`}>Manage date</Link>
-   </details></div>
+   </details></AdminButtonGroup>
    {walkIn&&sellable(chosen)===0&&<p role="status">Walk-ins are unavailable. {statusText(chosen)}. <Link href={agendaUrl}>Back to Schedule</Link></p>}
    {role==='owner' && chosen.id && driverAssignment?.(chosen.id)}
    {canRead&&(chosen.id||walkIn)&&passengerList
@@ -85,7 +86,10 @@ export function DepartureAgenda({operatorId,role,view,projection,error,selectedS
       <Link className={styles.meeting} href={`${scheduleUrl}?view=calendar#booking-meeting-point`}>Set meeting point</Link>:<p>Meeting point unavailable</p>)}
     {next.id&&<ul>{checkInProgress?.(next.id)}</ul>}
    </div>
-   <div className={styles.actions}><Link prefetch={false} href={passengerUrl(next)}><AdminIcon name="users" size={18}/>{canRead?'Passenger list':'Departure details'}</Link>{canCreate&&sellable(next)>0&&<Link prefetch={false} data-primary href={walkInUrl(next)}><span aria-hidden="true">+</span>Add walk-in</Link>}</div>
+   <AdminButtonGroup align="fill">
+    <AdminActionLink href={passengerUrl(next)}>{canRead?'Passenger list':'Departure details'}</AdminActionLink>
+    {canCreate&&sellable(next)>0&&<AdminActionLink variant="primary" href={walkInUrl(next)}>Add walk-in</AdminActionLink>}
+   </AdminButtonGroup>
   </article> : null;
  return <section className={styles.agenda} data-tours-workspace data-admin-context={view==='today'?'today':'availability'}>
   <header><h1>{heading}</h1>{view==='today'&&<p>{dateLabel}</p>}</header>
@@ -101,7 +105,7 @@ export function DepartureAgenda({operatorId,role,view,projection,error,selectedS
      <input type="hidden" name="view" value={view}/>
      <label>Date<input type="date" name="date" defaultValue={selected} required/></label>
      <label>Product scope<select name="schedule" defaultValue={scope?.schedule.id??''}><option value="">All active tours</option>{schedules.map(c=><option key={c.schedule.id} value={c.schedule.id}>{c.offers.map(offer=>offer.title).join(' / ')||c.title}</option>)}</select></label>
-     <button type="submit">Show departures</button>
+     <AdminButton type="submit">Show departures</AdminButton>
     </Form>
    </details>
   </>}
@@ -124,9 +128,9 @@ export function DepartureAgenda({operatorId,role,view,projection,error,selectedS
   <ul className={styles.rows}>{slots.filter(slot=>view==='agenda'||slot!==next).map(slot=><li key={slot.schedule+slot.time}>{slot===next?featured:<Link prefetch={false} href={detail(slot)}><time>{slot.time.slice(0,5)}</time><strong>{slot.title}</strong><span className={styles.rowStatus}><span className={styles.sales} data-sales={labels(slot).sales}>{labels(slot).sales}</span><small>{slot.booked}/{slot.capacity} booked{labels(slot).progress!=='Scheduled'&&' · '+labels(slot).progress}</small></span><AdminIcon name="arrow-right" size={16}/></Link>}</li>)}</ul>
 
   </>}
-  {view==='today'&&<div className={styles.actions}>
-    {!!slots.length&&<Link prefetch={false} href={agendaUrl}>Open Schedule</Link>}
-    {role==='owner'&&<Link prefetch={false} href={root+'/live-operations'}>Live Operations</Link>}
-  </div>}
+  {view==='today'&&<AdminButtonGroup>
+    {!!slots.length&&<AdminActionLink variant="quiet" href={agendaUrl}>Open Schedule</AdminActionLink>}
+    {role==='owner'&&<AdminActionLink variant="quiet" href={root+'/live-operations'}>Live Operations</AdminActionLink>}
+  </AdminButtonGroup>}
  </section>;
 }

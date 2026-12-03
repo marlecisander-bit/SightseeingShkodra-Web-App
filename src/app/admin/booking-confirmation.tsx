@@ -1,13 +1,13 @@
 'use client';
 
-import {useId, useRef, type FormEvent, type ReactNode} from 'react';
-import styles from './booking-confirmation.module.css';
+import {useRef, type FormEvent, type ReactNode} from 'react';
+import {AdminButton, AdminButtonGroup} from './admin-controls';
+import {AdminDialog} from './admin-dialog';
 
 type Submission = {form: HTMLFormElement; submitter: HTMLElement | null};
 
 /** Review a valid submission, then pass it back through the original form. */
-export function BookingConfirmation({message, children}: {message:string; children:ReactNode}) {
- const id=useId();
+export function BookingConfirmation({message, children, destructive = false, size = 'small', title = 'Confirm action', confirmLabel = 'Confirm'}: {message:string; children:ReactNode; destructive?:boolean; size?:'small'|'standard'; title?:string; confirmLabel?:string}) {
  const dialog=useRef<HTMLDialogElement>(null);
  const cancelButton=useRef<HTMLButtonElement>(null);
  const pending=useRef<Submission|null>(null);
@@ -44,13 +44,10 @@ export function BookingConfirmation({message, children}: {message:string; childr
 
  return <div onSubmitCapture={review}>
   {children}
-  <dialog className={styles.dialog} ref={dialog} aria-labelledby={id+'-title'} aria-describedby={id+'-message'} onCancel={event=>{event.preventDefault();dismiss();}}>
-   <h2 id={id+'-title'}>Confirm action</h2>
-   <p id={id+'-message'}>{message}</p>
-   <div className={styles.actions}>
-    <button type="button" ref={cancelButton} onClick={dismiss}>Go back</button>
-    <button type="button" data-admin-action="primary" onClick={confirm}>Confirm</button>
-   </div>
-  </dialog>
+  <AdminDialog dialogRef={dialog} title={title} description={message} size={size} onCancel={dismiss}
+   actions={<AdminButtonGroup align="end">
+    <AdminButton variant="secondary" ref={cancelButton} onClick={dismiss}>Go back</AdminButton>
+    <AdminButton variant={destructive?'danger':'primary'} onClick={confirm}>{confirmLabel}</AdminButton>
+   </AdminButtonGroup>}/>
  </div>;
 }

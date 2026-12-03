@@ -112,7 +112,7 @@
 .editorFooter{position:static;bottom:0;z-index:2;background:white;border-top:1px solid var(--ss-border);padding:10px 0 max(10px,env(safe-area-inset-bottom));margin-top:12px;}
 .editorFooter[data-active=true]{position:sticky;box-shadow:0 -8px 16px #fff;}
 .editorFooter>span{font-size:12px;color:var(--ss-muted);}
-.editorFooter .toolbar{justify-content:flex-start;margin:8px 0 0;}
+.editorFooter > div{margin-top:var(--admin-space-2,8px);}
 .monthActions{gap:10px;flex-wrap:wrap;}
 .operatingWorkspace .workspace{margin-bottom:20px;}
 @media(max-width:767px){.editorFooter{bottom:70px;}.editorFooter button{flex:1;min-width:120px;}.serviceToolbar{align-items:stretch;}.serviceToolbar label{flex-basis:100%;}.operatingWorkspace .editor{border-radius:12px;padding:14px;}.departureCard summary{grid-template-columns:1fr 1fr;}}

@@ -9,6 +9,7 @@ registerHooks({load(url,c,next){if(url.endsWith('.module.css'))return {format:'m
 const {BookingsWorkspace}=await import('../../src/app/admin/bookings-workspace.tsx');
 const {BookingRecord}=await import('../../src/app/admin/booking-record.tsx');
 const {BookingConfirmation}=await import('../../src/app/admin/booking-confirmation.tsx');
+const {AdminFormDialog}=await import('../../src/app/admin/admin-dialog.tsx');
 const {MutationForm}=await import('../../src/app/admin/mutation-form.tsx');
 const op='10000000-0000-4000-8000-000000000001',booking='10000000-0000-4000-8000-000000000050';
 const row={id:'order',bookingId:booking,reference:'SS-LOCAL',name:'Synthetic Guest',email:'guest@example.test',phone:'000',status:'confirmed',orderStatus:'confirmed',total:9000,currency:'EUR',collectionMode:'meeting_point',payments:[],hasQr:false,items:[{product:'Local tour',date:'2026-10-24',time:'11:00:00',quantity:3,seats:2,status:'confirmed',snapshot:null}]};
@@ -60,17 +61,45 @@ test('status selection filters locally and can reset empty loaded results withou
  });
 });
 test('confirmation cancellation prevents the existing mutation handler; accepting calls it once with unchanged form fields',async()=>{
- let calls=0;const tree=React.createElement(BookingConfirmation,{message:'Confirm synthetic action?'},React.createElement(MutationForm,{action:async data=>{calls++;assert.equal(data.get('confirm'),'yes');}},React.createElement('input',{name:'confirm',type:'hidden',value:'yes'}),React.createElement('button',{type:'submit'},'Submit')));
+ let calls=0;const tree=React.createElement(BookingConfirmation,{message:'Confirm synthetic action?',destructive:true},React.createElement(MutationForm,{action:async data=>{calls++;assert.equal(data.get('confirm'),'yes');}},React.createElement('input',{name:'confirm',type:'hidden',value:'yes'}),React.createElement('button',{type:'submit'},'Submit')));
  await harness(tree,async dom=>{
   const dialog=document.querySelector('dialog');
   dialog.showModal=()=>{dialog.open=true;};dialog.close=()=>{dialog.open=false;};
   const submit=document.querySelector('form button'),[back,confirm]=dialog.querySelectorAll('button');
+  assert.equal(dialog.dataset.size,'small');
+  assert.equal(back.dataset.controlAction,'secondary');
+  assert.equal(confirm.dataset.controlAction,'danger');
   const previous=globalThis.FormData;globalThis.FormData=dom.window.FormData;
   try{
    await act(async()=>submit.click());assert(dialog.open);assert.equal(document.activeElement,back);
    await act(async()=>back.click());assert(!dialog.open);assert.equal(calls,0);
    await act(async()=>submit.click());assert(dialog.open);
    await act(async()=>confirm.click());assert(!dialog.open);assert.equal(calls,1);
+  }finally{globalThis.FormData=previous;}
+ });
+});
+
+test('dialog footer submits its original form and keeps the draft available after failure',async()=>{
+ let calls=0;
+ const tree=React.createElement(AdminFormDialog,{label:'Edit meeting point',submitLabel:'Save changes',action:async data=>{
+  calls++;
+  assert.equal(data.get('name'),'Hotel Rozafa');
+  return {error:'Choose a future time.'};
+ }},React.createElement('input',{name:'name',defaultValue:'Hotel Rozafa',required:true}));
+ await harness(tree,async dom=>{
+  const dialog=document.querySelector('dialog');
+  dialog.showModal=()=>{dialog.open=true;};
+  dialog.close=()=>{dialog.open=false;};
+  const previous=globalThis.FormData;globalThis.FormData=dom.window.FormData;
+  try{
+   await act(async()=>document.querySelector('[aria-haspopup="dialog"]').click());
+   assert.equal(dialog.dataset.mobile,'screen');
+   assert.equal(document.activeElement.textContent,'Close');
+   await act(async()=>dialog.querySelector('footer [type="submit"]').click());
+   assert.equal(calls,1);
+   assert(dialog.open);
+   assert.equal(dialog.querySelector('[role="alert"]').textContent,'Choose a future time.');
+   assert.equal(dialog.querySelector('input').value,'Hotel Rozafa');
   }finally{globalThis.FormData=previous;}
  });
 });

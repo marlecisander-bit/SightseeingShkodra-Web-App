@@ -81,7 +81,7 @@ export async function CalendarPanel({operatorId,date,result,fromBookings,view:re
   <summary>Assign driver</summary>
   <MutationForm action={assignDriver.bind(null,operatorId,departure)}>
    <label>Driver account ID<input name="driver" required maxLength={36} autoComplete="off" spellCheck={false}/></label>
-   <SubmitButton>Save assignment</SubmitButton>
+   <SubmitButton variant="primary">Save assignment</SubmitButton>
   </MutationForm>
   <Link prefetch={false} href={`/admin/${operatorId}/driver`}>Open driver workspace</Link>
  </details>:undefined} passengerList={input=><BookingsPanel operatorId={operatorId} {...input} manifest/>} checkInProgress={hasPermission(data.role,'bookings.read')?id=><Suspense fallback={null}><CheckInProgress operatorId={operatorId} departure={id}/></Suspense>:undefined} liveIssue={view==='today'&&hasPermission(data.role,'tracking.manage')?<Suspense fallback={null}><LiveServiceIssue operatorId={operatorId}/></Suspense>:undefined}/>;

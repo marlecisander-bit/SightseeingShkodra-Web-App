@@ -16,6 +16,7 @@ import {BookingRecord} from './booking-record';
 import {BookingDeletionForm} from './booking-deletion-form';
 import {BookingConfirmation} from './booking-confirmation';
 import {StaffPassengers} from './staff-passengers';
+import {AdminFormDialog} from './admin-dialog';
 import {MutationForm} from './mutation-form';
 import {SubmitButton} from './submit-button';
 import {manualBooking,cancelBooking,collectPayment,loadBookingDepartures,loadWalkInDepartures,deleteBooking,checkInDepartureParty,checkInDepartureTicket} from './booking-actions';
@@ -145,14 +146,14 @@ export async function BookingsPanel({
    <div className={styles.creationTitle}><h2>{manifest?'Add walk-in':'New booking'}</h2><Link prefetch={false} href={returnTo??`${root}/bookings${day?'?date='+day:''}`}>Close</Link></div>
    <p>Confirm a reservation with payment due at the meeting point.</p>
    {(!manifest || !selectedDeparture)&&<details open={!usableDepartures.length||!departureReady}><summary>Choose a service date</summary><p>Load this date’s departures before booking. This can add dated departures from the existing schedule; it does not reserve seats.</p>
-    <BookingConfirmation message="Load booking departures for this date? This may prepare dated departures from the schedule, but does not reserve seats."><MutationForm action={returnTo?loadWalkInDepartures.bind(null,operatorId,returnTo):loadBookingDepartures.bind(null,operatorId)}><label>Service date<input type="date" name="date" defaultValue={day??today} readOnly={manifest} required/></label><SubmitButton>Load booking departures</SubmitButton></MutationForm></BookingConfirmation>
+    <BookingConfirmation message="Load booking departures for this date? This may prepare dated departures from the schedule, but does not reserve seats."><MutationForm action={returnTo?loadWalkInDepartures.bind(null,operatorId,returnTo):loadBookingDepartures.bind(null,operatorId)}><label>Service date<input type="date" name="date" defaultValue={day??today} readOnly={manifest} required/></label><SubmitButton variant="primary">Load booking departures</SubmitButton></MutationForm></BookingConfirmation>
    </details>}
    {manifest && selectedDeparture && departureReady && <p className={styles.departureSelection}><strong>Selected departure</strong> · {departureOffers[0].label.split(' | ')[0]}</p>}
    <BookingConfirmation message="Confirm this reservation now? Seats will be reserved immediately and full payment will be due at the meeting point."><MutationForm action={manualBooking.bind(null,operatorId)}>
     <input type="hidden" name="request_id" value={requestId&&/^[0-9a-f-]{36}$/i.test(requestId)?requestId:randomUUID()}/>
     <StaffPassengers lockedDeparture={manifest} departures={departureReady?choicesForBooking:[]} initialChoice={preferred?`${preferred.productId}/${preferred.id}`:undefined}/>
     <label>Guest name<input name="name" maxLength={200} autoComplete="name" required/></label><label>Email<input name="email" type="email" maxLength={254} autoComplete="email" required/></label><label>Phone<input name="phone" type="tel" maxLength={50} autoComplete="tel"/></label>
-    <SubmitButton disabled={!usableDepartures.length||!departureReady}>Confirm reservation</SubmitButton>
+    <SubmitButton variant="primary" disabled={!usableDepartures.length||!departureReady}>Confirm reservation</SubmitButton>
     {!departureReady?<p role="status">This departure is no longer available for walk-ins. <Link href={returnTo??root+'/departures'}>Back to departure</Link></p>:!usableDepartures.length&&<p>No bookable departure with passenger configuration is loaded. Choose a service date above.</p>}
     <small>{manifest?'Capacity, cutoff and prices are checked again when confirming.':'Up to 100 scheduled departures are offered. Capacity, cutoff and prices are checked again when confirming.'}</small>
    </MutationForm></BookingConfirmation>
@@ -175,14 +176,14 @@ export async function BookingsPanel({
     <p>{parties.filter(party=>party.booking.checked_in_at).length} of {parties.length} {parties.length===1?'party':'parties'} checked in</p>
     {departure&&hasPermission(context.role,'bookings.create')&&<details className={`${agenda.summary} ${agenda.scan}`}><summary>Scan ticket</summary>
      <p>Use a QR reader that types into this field, or paste the ticket code.</p>
-     <MutationForm action={checkInDepartureTicket.bind(null,operatorId,departure)}><label>Ticket code<input name="ticket" autoComplete="off" spellCheck={false} autoCapitalize="off" maxLength={64} required/></label><SubmitButton>Check in ticket</SubmitButton></MutationForm>
+     <MutationForm action={checkInDepartureTicket.bind(null,operatorId,departure)}><label>Ticket code<input name="ticket" autoComplete="off" spellCheck={false} autoCapitalize="off" maxLength={64} required/></label><SubmitButton variant="primary">Check in ticket</SubmitButton></MutationForm>
     </details>}
     {creation}
     {parties.length?<ul className={agenda.parties} aria-label="Passenger parties">{parties.map(({booking,name,guests,seats,payment})=><li key={booking.id} className={agenda.party}>
      <Link prefetch={false} href={`${root}/bookings?booking=${booking.id}`}>{name}</Link>
      <p>{guests} {guests===1?'guest':'guests'}{guests!==seats&&` · ${seats} seats used`}</p>
      <div className={agenda.partyStatus}><span data-checked={booking.checked_in_at?true:undefined}>{booking.checked_in_at?'Checked in':'Awaiting check-in'}</span>{payment&&<span data-due={payment==='Due at meeting point'?true:undefined}>{payment}</span>}</div>
-     {departure&&booking.qr_token&&!booking.checked_in_at&&hasPermission(context.role,'bookings.create')&&<BookingConfirmation message={`Check in ${name}’s party?`}><MutationForm action={checkInDepartureParty.bind(null,operatorId,departure,booking.id)}><input type="hidden" name="confirm" value="yes"/><SubmitButton className={agenda.checkIn} aria-label={`Check in ${name}’s party`}>Check in</SubmitButton></MutationForm></BookingConfirmation>}
+     {departure&&booking.qr_token&&!booking.checked_in_at&&hasPermission(context.role,'bookings.create')&&<BookingConfirmation message={`Check in ${name}’s party?`}><MutationForm action={checkInDepartureParty.bind(null,operatorId,departure,booking.id)}><input type="hidden" name="confirm" value="yes"/><SubmitButton variant="primary" className={agenda.checkIn} aria-label={`Check in ${name}’s party`}>Check in</SubmitButton></MutationForm></BookingConfirmation>}
     </li>)}</ul>:<p>No confirmed passenger bookings for this departure.</p>}
    </>;
   }
@@ -198,9 +199,7 @@ export async function BookingsPanel({
     singleItem?.passenger_snapshot ? departures.data.filter(d =>
       d.id!==singleItem.departure_id && d.product_id===(offer.inventory_product_id??offer.id)) : [];
    const actions=<>
-    {booking && moveTargets.length>0 && <details>
-      <summary>Move to another departure</summary>
-      <MutationForm action={moveStaffBooking.bind(null,operatorId,booking.id,booking.management_version,order.total)}>
+    {booking && moveTargets.length>0 && <AdminFormDialog label="Move to another departure" title="Move booking" action={moveStaffBooking.bind(null,operatorId,booking.id,booking.management_version,order.total)} submitLabel="Move booking">
         <input type="hidden" name="request_id" value={randomUUID()}/>
         <label>New departure<select name="departure" defaultValue="" required>
           <option value="" disabled>Choose a departure</option>
@@ -208,11 +207,9 @@ export async function BookingsPanel({
         </select></label>
         <p>The selected departure must have enough seats at the same fare.</p>
         <label><input type="checkbox" name="confirm" value="yes" required/>Confirm booking move</label>
-        <SubmitButton>Move booking</SubmitButton>
-      </MutationForm>
-    </details>}
-    {hasPermission(context.role,'payments.collect')&&order.collection_mode==='meeting_point'&&order.status==='confirmed'&&!orderPayments.length&&<BookingConfirmation message={`Record full payment of ${bookingAmount(order.total,order.currency)} as received for ${row.reference}? This records receipt; it does not charge a card.`}><MutationForm action={collectPayment.bind(null,operatorId,order.id)}><label className={styles.check}><input type="checkbox" name="received" value="yes" required/>I received the full {bookingAmount(order.total,order.currency)} at the meeting point</label><SubmitButton>Record payment received</SubmitButton></MutationForm></BookingConfirmation>}
-    {hasPermission(context.role,'bookings.cancel')&&['pending','awaiting_payment','paid','confirmed'].includes(order.status)&&<details className={styles.cancel}><summary>Cancel this booking</summary><BookingConfirmation message={`Cancel ${row.reference} and release its reserved seats? Paid bookings are flagged for review; no refund is issued.`}><MutationForm action={cancelBooking.bind(null,operatorId,order.id)}><label>Cancellation reason<textarea name="reason" maxLength={500} required/></label><label className={styles.check}><input type="checkbox" name="confirm" value="yes" required/>Confirm cancellation and release these seats</label><SubmitButton>Cancel booking</SubmitButton><p>Paid bookings are flagged for refund review. This does not issue a refund.</p></MutationForm></BookingConfirmation></details>}
+    </AdminFormDialog>}
+    {hasPermission(context.role,'payments.collect')&&order.collection_mode==='meeting_point'&&order.status==='confirmed'&&!orderPayments.length&&<BookingConfirmation size="standard" title="Record payment" confirmLabel="Record payment" message={`Record full payment of ${bookingAmount(order.total,order.currency)} as received for ${row.reference}? This records receipt; it does not charge a card.`}><MutationForm action={collectPayment.bind(null,operatorId,order.id)}><label className={styles.check}><input type="checkbox" name="received" value="yes" required/>I received the full {bookingAmount(order.total,order.currency)} at the meeting point</label><SubmitButton variant="primary">Record payment received</SubmitButton></MutationForm></BookingConfirmation>}
+    {hasPermission(context.role,'bookings.cancel')&&['pending','awaiting_payment','paid','confirmed'].includes(order.status)&&<details className={styles.cancel}><summary>Cancel this booking</summary><BookingConfirmation destructive title="Cancel booking?" confirmLabel="Cancel booking" message={`Cancel ${row.reference} and release its reserved seats? Paid bookings are flagged for review; no refund is issued.`}><MutationForm action={cancelBooking.bind(null,operatorId,order.id)}><label>Cancellation reason<textarea name="reason" maxLength={500} required/></label><label className={styles.check}><input type="checkbox" name="confirm" value="yes" required/>Confirm cancellation and release these seats</label><SubmitButton variant="danger-outline">Cancel booking</SubmitButton><p>Paid bookings are flagged for refund review. This does not issue a refund.</p></MutationForm></BookingConfirmation></details>}
     {booking&&hasPermission(context.role,'bookings.delete')&&<BookingDeletionForm reference={booking.booking_reference} action={deleteBooking.bind(null,operatorId,booking.id)}/>}
     {(!hasPermission(context.role,'bookings.cancel')||!['pending','awaiting_payment','paid','confirmed'].includes(order.status))&&<p>No cancellation action is available.</p>}
    </>;
@@ -226,7 +223,7 @@ export async function BookingsPanel({
       <MutationForm action={resendBookingRecipientEmail.bind(null,operatorId,booking.id,customerDelivery.id)}>
         <input type="hidden" name="request_id" value={randomUUID()}/>
         <label><input type="checkbox" name="confirm" value="yes" required/>Confirm resend to the booking email</label>
-        <SubmitButton>Resend ticket email</SubmitButton>
+        <SubmitButton variant="primary">Resend ticket email</SubmitButton>
       </MutationForm>}
    </>;
    return {id:order.id,status:row.status,searchText:[row.name,row.reference,row.email,row.phone].filter(Boolean).join(' '),content:<BookingRecord operatorId={operatorId} listQuery={listQuery.toString()} row={row} selected={selected} actions={actions} communications={communications} qr={selected&&booking?.qr_token?<BookingQr token={booking.qr_token}/>:undefined} holdNotes={(holdsByOrder.get(order.id)??[]).filter(h=>h.status!=='consumed').map((h,i)=><p key={i}>Temporary seat reservation: {ownerStatus(h.status)} · ends {new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:operator.data.timezone}).format(new Date(h.expires_at))}.</p>)}/>};
