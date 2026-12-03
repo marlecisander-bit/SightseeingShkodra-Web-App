@@ -57,7 +57,7 @@ export default function MapCanvas(props: MapProps & { now: number | null }) {
     }
   }, [props]);
   return <>
-    <div ref={element} className={styles.canvas} role="region" aria-label="Interactive vehicle map. Positions are also listed below." />
-    {tileError && <p role="status">Map background could not fully load. Vehicle coordinates remain listed below.</p>}
+    <div ref={element} className={styles.canvas} role="region" aria-label={props.mode === "route-preview" ? "Published route and stops map" : "Interactive vehicle map. Positions are also listed below."} />
+    {tileError && <p role="status">{props.mode === "route-preview" ? "Map background could not fully load. The route and stops are still available." : "Map background could not fully load. Vehicle coordinates remain listed below."}</p>}
   </>;
 }

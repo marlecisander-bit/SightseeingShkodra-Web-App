@@ -11,9 +11,13 @@ const MapCanvas = dynamic(() => import("./map-canvas"), {
   ssr: false, loading: () => <p role="status">Loading map...</p>,
 });
 export type MapProps = { snapshot: Snapshot; publishedMap?: PublishedMap } & (
-  { mode: "view" } |
+  { mode: "view" | "route-preview" } |
   { mode: "manage"; onVehicleSelect: (vehicleId: string) => void }
 );
+export function PublishedRoutePreview({map}: {map: PublishedMap}) {
+  return <MapCanvas mode="route-preview" snapshot={{state:"empty",positions:[]}} publishedMap={map} now={null}/>;
+}
+
 /** Manage is a selection interface, never an authorization or database-write boundary. */
 export function SharedMap(props: MapProps) {
   const [now, setNow] = useState<number | null>(null);
