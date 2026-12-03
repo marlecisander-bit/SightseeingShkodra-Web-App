@@ -1247,6 +1247,7 @@ body:has(.p-booking-dialog[open]) {
 
 
 /* Connected published route: flexible columns; vertical timeline below tablet. */
+.public-site .p-home-route-actions{display:flex;flex-wrap:wrap;gap:8px}
 .public-site .p-home-stops{border-top:1px solid var(--ss-border)}
 /* The divider needs its own inset despite adjacent sections sharing spacing. */
 .public-site .p-home>.p-section.p-home-stops{padding-top:32px}

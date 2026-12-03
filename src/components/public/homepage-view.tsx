@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import {ProductBookingCards} from './product-booking-cards';
 import {activePublicOffer,usesFixedDepartureItinerary,type BookableProduct} from '@/modules/booking/products';
+import type { RouteStop } from '@/modules/tracking/route-itinerary';
+import { HomepageStopPortraits } from './homepage-stop-portraits';
 import { PartnersSection } from './partners-section';
 import type {Partner} from '@/modules/content/partners';
 import {HomepageJourney,HomepageJourneyProvider} from './homepage-journey';
@@ -20,14 +22,25 @@ type HomepageDetailsProps = {
   places?: ReturnType<typeof websitePlaces>;
   partners?: Partner[];
   showRoute?: boolean;
+  itinerary?: { title: string; stops: RouteStop[] };
 };
-export function HomepageDetails({ content: c, stops, reviews = {reviews:[],settings:defaultReviewSettings}, places, partners = [], showRoute = true }: HomepageDetailsProps) {
+export function HomepageDetails({ content: c, stops, reviews = {reviews:[],settings:defaultReviewSettings}, places, partners = [], showRoute = true, itinerary }: HomepageDetailsProps) {
   const destinations = places ?? websitePlaces(c);
   return <>
+    {itinerary && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
+      <div className="p-home-route-heading">
+        <div><h2>{itinerary.title} itinerary</h2></div>
+        <div className="p-home-route-actions">
+          <ActionLink href="/route">View route and boarding point</ActionLink>
+          <ActionLink href="/explore">Explore Shkodra</ActionLink>
+        </div>
+      </div>
+      <HomepageStopPortraits stops={itinerary.stops} learnLabel={c['labels.destination']}/>
+    </section>}
     {showRoute && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
       <div className="p-home-route-heading"><div><p className="p-eyebrow">{c["homeRoute.eyebrow"]}</p>
       <h2>{routeHeading(c["homeRoute.title"],stops?.length)}</h2><p>{c["homeRoute.text"]}</p></div><ActionLink href="/route">{c["homeRoute.action"]}</ActionLink></div>
-      <HomepageJourney stops={stops??[]} places={destinations} learnLabel={c['labels.destination']}/>
+      <HomepageJourney emptyDescription="" stops={stops??[]} places={destinations} learnLabel={c['labels.destination']}/>
     </section>}
     {homepageVisible(c,"reviews") && <GuestReviews labels={c} selection={reviews} eyebrow={c["reviews.eyebrow"]} title={c["reviews.title"]} subtitle={c["reviews.text"]}/>}
     <PartnersSection content={c} partners={partners}/>
@@ -56,7 +69,7 @@ export function HomepageView({ home, content: c, reviews, places, planner, partn
     {homepageVisible(c,"hero") ? <HomepageHero content={heroContent}>
       <ProductBookingCards activeFirst={fixedDeparture} embedded products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>
     </HomepageHero> : <ProductBookingCards activeFirst={fixedDeparture} products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>}
-    {assignedRoute && active && homepageVisible(c,"route") && <section id="route" className="p-section p-container">
+    {!details && assignedRoute && active && homepageVisible(c,"route") && <section id="route" className="p-section p-container">
       <h2>{active.title} itinerary</h2>
       <ActionLink href="/route">View route and boarding point</ActionLink>
       <ActionLink href="/explore">Explore Shkodra</ActionLink>
