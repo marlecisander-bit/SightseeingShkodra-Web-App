@@ -2,6 +2,7 @@
 import {useState,useSyncExternalStore,type ReactNode} from 'react';
 import Link from 'next/link';
 import Form from 'next/form';
+import {AdminActionLink,AdminButton,AdminButtonGroup} from './admin-controls';
 import {AdminIcon} from './admin-icon';
 import {bookingListQuery,bookingMatches,bookingStatuses,type BookingListStatus} from './bookings-presentation';
 import {ownerStatus} from './presentation';
@@ -21,23 +22,23 @@ export function BookingsWorkspace({operatorId,today,day,email,selectedBooking,en
  const pagination=(label:string)=>!selectedBooking&&serverSearch?<nav className={styles.filters} aria-label={label}>{[-1,1].map(delta=>{const target=serverSearch.page+delta;if(target<1||delta===1&&target>Math.ceil(serverSearch.total/serverSearch.pageSize))return null;const params=new URLSearchParams({page:String(target),q:serverSearch.query,status:serverSearch.status,...(day?{date:day}:{}),...(email?{email}:{} )});return <Link key={delta} prefetch={false} href={`${base}?${params}`}>{delta<0?'← Previous':'Next →'}</Link>;})}</nav>:null;
  return <div className={styles.workspace} data-bookings-workspace>
   <header className={styles.header}><div><h1>Bookings</h1></div>
-   {canCreate&&!selectedBooking&&<Link prefetch={false} data-inline-new-booking className={styles.primary} href={`${base}?${new URLSearchParams({...(day?{date:day}:{}),create:'1'})}#new-booking`}><AdminIcon name="ticket" size={18}/>New booking</Link>}
+   {canCreate&&!selectedBooking&&<AdminActionLink variant="primary" data-inline-new-booking href={`${base}?${new URLSearchParams({...(day?{date:day}:{}),create:'1'})}#new-booking`}><AdminIcon name="ticket" size={18}/>New booking</AdminActionLink>}
   </header>
   {result&&<p role="status" className={styles.notice}>{result}</p>}
   {selectedBooking&&<Link prefetch={false} className={styles.back} href={listHref(day,serverSearch?.page)}>← Back to bookings</Link>}
   {!selectedBooking&&serverSearch?<Form action={base} prefetch={false} className={styles.serverControls} key={[serverSearch.query,serverSearch.status,day,email].join(':')}>
    <label className={styles.search}><AdminIcon name="search" size={18}/><span className={styles.sr}>Search bookings</span><input id="booking-search" name="q" type="search" maxLength={200} defaultValue={serverSearch.query} placeholder="Search guest or reference"/></label>
-   <button type="submit" className={styles.searchSubmit}><AdminIcon name="search" size={18}/><span className={styles.sr}>Search</span></button>
+   <AdminButton variant="secondary" type="submit" className={styles.searchSubmit}><AdminIcon name="search" size={18}/><span className={styles.sr}>Search</span></AdminButton>
    <nav className={styles.filters} aria-label="Booking date filters"><Link prefetch={false} aria-current={day===today?'page':undefined} href={listHref(today)}>Today</Link><Link prefetch={false} aria-current={!day?'page':undefined} href={listHref()}>All bookings</Link></nav>
    <details className={styles.lookup}><summary><AdminIcon name="settings-2" size={18}/> Filters{email||serverSearch.status!=='all'?' · Applied':''}</summary><label>Departure date<input type="date" name="date" defaultValue={day}/></label>
    <label>Customer email<input type="email" name="email" defaultValue={email} maxLength={254}/></label>
    <label>Status<select name="status" defaultValue={serverSearch.status}>{bookingStatuses.map(value=><option key={value} value={value}>{value==='all'?'All statuses':ownerStatus(value)}</option>)}</select></label>
-   <div className={styles.filterActions}><button type="submit">Apply filters</button> <Link prefetch={false} href={base}>Clear filters</Link></div></details>
+   <AdminButtonGroup><AdminActionLink variant="quiet" href={base}>Clear filters</AdminActionLink><AdminButton type="submit">Apply filters</AdminButton></AdminButtonGroup></details>
   </Form>:!selectedBooking&&<div className={styles.controls}>
    <label className={styles.search}><AdminIcon name="users" size={18}/><span className={styles.sr}>Search these results</span><input type="search" disabled={!ready} placeholder="Search these results" value={search} onChange={e=>setSearch(e.target.value)} aria-describedby="booking-search-scope"/></label>
    <nav className={styles.filters} aria-label="Booking date filters"><Link prefetch={false} aria-current={day===today?'page':undefined} href={`${base}?date=${today}`}>Today</Link><Link prefetch={false} aria-current={!day&&!selectedBooking&&!email?'page':undefined} href={base}>All bookings</Link><Link prefetch={false} href={`${root}/departures?fromBookings=1${day?'&date='+day:''}`}>Schedule</Link></nav>
    <label className={styles.statusFilter}>Reservation status <select disabled={!ready} value={status} onChange={e=>setStatus(e.target.value as BookingListStatus)}>{bookingStatuses.map(value=><option key={value} value={value}>{value==='all'?'All statuses':ownerStatus(value)}</option>)}</select></label>
-   <details className={styles.lookup}><summary>Date &amp; email lookup</summary><Form action={base} prefetch={false}><label>Departure date<input type="date" name="date" defaultValue={day}/></label><label>Customer email (exact match)<input name="email" type="email" defaultValue={email} maxLength={254}/></label><button type="submit">Find bookings</button><Link prefetch={false} href={base}>Clear lookup</Link></Form></details>
+   <details className={styles.lookup}><summary>Date &amp; email lookup</summary><Form action={base} prefetch={false}><label>Departure date<input type="date" name="date" defaultValue={day}/></label><label>Customer email (exact match)<input name="email" type="email" defaultValue={email} maxLength={254}/></label><AdminButton type="submit">Find bookings</AdminButton><Link prefetch={false} href={base}>Clear lookup</Link></Form></details>
   </div>}
   {!selectedBooking&&serverSearch&&<p role="status" className={serverSearch.total<=serverSearch.pageSize&&serverSearch.page===1?styles.sr:undefined}>{serverSearch.total} matching {serverSearch.total===1?'booking':'bookings'} · Page {serverSearch.page} of {Math.max(1,Math.ceil(serverSearch.total/serverSearch.pageSize))}</p>}
   {!selectedBooking&&!serverSearch&&<p id="booking-search-scope" className={styles.scope}>Search and status filter loaded results only. {limited?'Showing the latest 100 matches.':'Showing up to 100 recent matches.'} Use date &amp; email lookup for other bookings.</p>}
@@ -50,7 +51,7 @@ export function BookingsWorkspace({operatorId,today,day,email,selectedBooking,en
    {visible.map(row=><div key={row.id}>{row.content}</div>)}
   </div>
   {pagination("Booking result pages, bottom")}
-  {!visible.length&&<section className={styles.empty}><AdminIcon name="ticket"/><h2>{serverSearch?'No bookings on this page':entries.length?'No loaded bookings match':'No bookings found'}</h2><p>{serverSearch?'Try a different search or clear the filters.':entries.length?'Try a different search or status.':'Try a different departure date or exact email lookup.'}</p>{!serverSearch&&(search||status!=='all')&&<button type="button" onClick={()=>{setSearch('');setStatus('all');}}>Reset loaded filters</button>}</section>}
+  {!visible.length&&<section className={styles.empty}><AdminIcon name="ticket"/><h2>{serverSearch?'No bookings on this page':entries.length?'No loaded bookings match':'No bookings found'}</h2><p>{serverSearch?'Try a different search or clear the filters.':entries.length?'Try a different search or status.':'Try a different departure date or exact email lookup.'}</p>{!serverSearch&&(search||status!=='all')&&<AdminButton variant="secondary" onClick={()=>{setSearch('');setStatus('all');}}>Reset loaded filters</AdminButton>}</section>}
   <details className={styles.lookup}><summary>Payment, changes &amp; cancellation help</summary><p>Collect the full balance at the meeting point. Paid cancellations request refund review; they do not issue a refund. Booking changes use the customer’s existing booking management link.</p></details>
  </div>;
 }
