@@ -40,7 +40,7 @@ export function HomepageDetails({ content: c, stops, reviews = {reviews:[],setti
     {showRoute && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
       <div className="p-home-route-heading"><div><p className="p-eyebrow">{c["homeRoute.eyebrow"]}</p>
       <h2>{routeHeading(c["homeRoute.title"],stops?.length)}</h2><p>{c["homeRoute.text"]}</p></div><ActionLink href="/route">{c["homeRoute.action"]}</ActionLink></div>
-      <HomepageJourney stops={stops??[]} places={destinations} learnLabel={c['labels.destination']}/>
+      <HomepageJourney emptyDescription="" stops={stops??[]} places={destinations} learnLabel={c['labels.destination']}/>
     </section>}
     {homepageVisible(c,"reviews") && <GuestReviews labels={c} selection={reviews} eyebrow={c["reviews.eyebrow"]} title={c["reviews.title"]} subtitle={c["reviews.text"]}/>}
     <PartnersSection content={c} partners={partners}/>

@@ -7,7 +7,7 @@ import styles from './stop-selector.module.css';
 
 type Stop=ReturnType<typeof sightseeingStops>[number] & {photoUrl?:string;color?:string;caption?:string};
 /** Editorial selection is independent of tracking state and never follows GPS updates. */
-export function StopSelector({items,onMap,learnLabel='Explore destination',mapLabel='View on map',cards=false}:{cards?:boolean;items:Stop[];onMap?:(id:string)=>void;learnLabel?:string;mapLabel?:string}){
+export function StopSelector({items,onMap,learnLabel='Explore destination',mapLabel='View on map',cards=false,emptyDescription='Destination details are not yet published.'}:{cards?:boolean;emptyDescription?:string;items:Stop[];onMap?:(id:string)=>void;learnLabel?:string;mapLabel?:string}){
  const [selected,setSelected]=useState<string|null>(null);
  const chosen=items.find(item=>item.id===selected)??items[0];
  const rail=useRef<HTMLOListElement>(null),buttons=useRef(new Map<string,HTMLButtonElement>());
@@ -28,7 +28,7 @@ export function StopSelector({items,onMap,learnLabel='Explore destination',mapLa
    <DestinationImage image={chosen.photoUrl??chosen.place?.image} alt={chosen.photoUrl?chosen.name:chosen.place?.alt||chosen.name} unoptimized={!!chosen.photoUrl}/>
    <div className={styles.copy}>
     <p className={styles.count} role="status" aria-live="polite" aria-atomic="true" aria-label={`Stop ${chosen.number} of ${items.length}: ${chosen.name}`}>Stop {chosen.number} of {items.length}</p>
-    <h3 id={titleId}>{chosen.name}</h3><p>{chosen.place?.text||'Destination details are not yet published.'}</p>
+    <h3 id={titleId}>{chosen.name}</h3>{(chosen.place?.text || emptyDescription) && <p>{chosen.place?.text || emptyDescription}</p>}
     <div className={styles.actions}>{chosen.place&&<a className="p-button" href={chosen.place.link}>{learnLabel}</a>}
      {onMap?<button type="button" className={styles.map} onClick={()=>onMap(chosen.id)}><MapPin/>{mapLabel}</button>:<a className={styles.map} href="/route"><MapPin/>{mapLabel}</a>}
     </div>

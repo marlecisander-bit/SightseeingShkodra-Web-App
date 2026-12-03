@@ -9,10 +9,10 @@ import {hasLiveJourneyPosition,type JourneySnapshot} from '@/modules/tracking/jo
 import styles from './live-journey-tracker.module.css';
 
 /** Presentation only: selection never changes the iframe's authoritative journey. */
-export function LiveJourneyTracker({stops, places, journey, stale=false, closed=false, showStatus=true, onMap, learnLabel='Explore destination', mapLabel='View on map',cards=false}: {
+export function LiveJourneyTracker({stops, places, journey, stale=false, closed=false, showStatus=true, onMap, learnLabel='Explore destination', mapLabel='View on map',cards=false,emptyDescription}: {
  cards?:boolean; stops:readonly {id:string;label:string}[]; places:readonly StopPlace[];
  journey?:JourneySnapshot|null; stale?:boolean; closed?:boolean; showStatus?:boolean; onMap?:(id:string)=>void;
- learnLabel?:string; mapLabel?:string;
+ learnLabel?:string; mapLabel?:string; emptyDescription?:string;
 }) {
  const selectorId=useId();
  const live=!stale&&hasLiveJourneyPosition(journey);
@@ -36,6 +36,6 @@ export function LiveJourneyTracker({stops, places, journey, stale=false, closed=
    </div>
    {!!items.length&&<ol className={styles.progress} aria-label="Live stop progression">{items.map(s=><li key={s.id} data-state={s.state} aria-label={`Stop ${s.number}: ${s.name}. ${label(s.state)}`}><button type="button" aria-label={`Browse stop ${s.number}: ${s.name}`} onClick={()=>(document.getElementById(selectorId)?.querySelectorAll<HTMLButtonElement>('ol button')[s.number-1])?.click()}><span>{s.state==='departed'?'✓':s.number}</span></button></li>)}</ol>}
   </section>}
-  <div id={selectorId}><StopSelector cards={cards} items={items} onMap={onMap} learnLabel={learnLabel} mapLabel={mapLabel}/></div>
+  <div id={selectorId}><StopSelector cards={cards} items={items} onMap={onMap} learnLabel={learnLabel} mapLabel={mapLabel} emptyDescription={emptyDescription}/></div>
  </div>;
 }

@@ -7,7 +7,6 @@ import {getBookableProducts} from '@/modules/booking/products-server';
 import {loadPublicPartners} from '@/modules/content/partners-server';
 import {homepageVisible} from '@/modules/content/website-schema';
 import {Suspense} from "react";
-import {getDestinationStops} from "@/modules/content/destination-stops-server";
 import type {WebsiteContent} from "@/modules/content/website-schema";
 import { getPublicDestinations } from "@/modules/content/destinations-server";
 import { getPublicReviews } from "@/modules/content/reviews-server";
@@ -23,17 +22,22 @@ export async function generateMetadata() {
 }
 async function PublishedHomepageDetails({ content, fixedDeparture, productSlug, routeVersion, productTitle }: { content: WebsiteContent; fixedDeparture: boolean; productSlug?: string; routeVersion?: number; productTitle?: string }) {
   const showRoute = !fixedDeparture && homepageVisible(content, "route");
-  const [route, places, reviews, partners, tracking] = await Promise.all([
-    showRoute ? getDestinationStops(process.env.PUBLIC_OPERATOR_ID ?? "") : undefined,
+  const [places, reviews, partners, tracking] = await Promise.all([
     homepageVisible(content, "route") ? getPublicDestinations().catch(() => []) : [],
     homepageVisible(content, "reviews") ? getPublicReviews() : undefined,
     loadPublicPartners(homepageVisible(content, "partners")),
-    productSlug && homepageVisible(content, "route") ? readPublicMap(undefined,false,routeVersion) : undefined,
+    homepageVisible(content, "route") ? readPublicMap(undefined,false,routeVersion,false) : undefined,
   ]);
-  const assigned = fixedDeparture ? routeItinerary(null, mapForPublicOffer(tracking?.map, productSlug, true), places).stops : [];
-  return <HomepageDetails itinerary={fixedDeparture && productTitle ? {title:productTitle,stops:assigned} : undefined}
-    content={content} showRoute={showRoute} stops={route?.available ? route.stops : null}
-    reviews={reviews} places={places.filter(place => place.showOnHomepage)} partners={partners}/>;
+  const guides = places.filter(place => place.showOnPage || place.guidePublished)
+    .map(place => ({...place,text:place.text.trim() || place.detail.trim() || place.story.trim()}));
+  const map = mapForPublicOffer(tracking?.map, productSlug, fixedDeparture);
+  const orderedIds = new Set(map?.routes.flatMap(route => route.stopSequence ?? []));
+  const mapStops = routeItinerary(null,map,guides).stops
+    .filter(stop => !orderedIds.size || orderedIds.has(stop.id));
+  return <HomepageDetails itinerary={fixedDeparture && productTitle ? {title:productTitle,stops:mapStops} : undefined}
+    content={content} showRoute={showRoute && mapStops.length > 0}
+    stops={mapStops.map(stop=>({id:stop.id,label:stop.name}))}
+    reviews={reviews} places={guides} partners={partners}/>;
 }
 
 export default async function Home() {
@@ -45,6 +49,6 @@ export default async function Home() {
   const offer = activePublicOffer(products);
   const assigned = !!offer?.seasonRouteVersion || usesFixedDepartureItinerary(products);
   return <><HomepageView products={products} home={home} content={content}
-    details={<Suspense fallback={null}><PublishedHomepageDetails content={content} fixedDeparture={assigned} productSlug={assigned?offer?.slug:undefined} routeVersion={offer?.seasonRouteVersion??undefined} productTitle={offer?.title}/></Suspense>}/>
+    details={<Suspense fallback={null}><PublishedHomepageDetails content={content} fixedDeparture={assigned} productSlug={offer?.slug} routeVersion={offer?.seasonRouteVersion??undefined} productTitle={offer?.title}/></Suspense>}/>
     {seoConfig().origin&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(businessStructuredData(seoConfig().origin!,content))}}/>}</>;
 }
