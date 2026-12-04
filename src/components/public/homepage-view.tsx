@@ -56,7 +56,7 @@ export function HomepageView({ home, content: c, reviews, places, planner, partn
     'hero.title': active.title,
     'hero.emphasis': '',
     'hero.subtitle': 'Choose a departure and reserve your seats.',
-    'hero.book': 'Book now',
+    'hero.book': /panorama/i.test(active.title)?'Book Panorama Tour':'Book now',
   } : c;
   const fallback = home.product;
   const offers: (BookableProduct & {omitReservationLabel?:boolean})[] = products.length || !fallback ? products : [{

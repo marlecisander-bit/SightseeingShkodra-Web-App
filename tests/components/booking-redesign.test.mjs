@@ -70,7 +70,7 @@ test('When/Who preserve selection and Review footer submits its original require
 });
 
 
-test('mobile navigation booking returns focus to the visible menu toggle after closing',async()=>{
+test('mobile navigation opens the dedicated booking page',async()=>{
  const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost/faq'}),saved=new Map();
  for(const name of ['window','self','document','navigator','HTMLElement','HTMLDialogElement','Node','Event','MouseEvent','KeyboardEvent','sessionStorage','IS_REACT_ACT_ENVIRONMENT']){
   saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{configurable:true,writable:true,value:name==='IS_REACT_ACT_ENVIRONMENT'?true:dom.window[name]});
@@ -82,12 +82,10 @@ test('mobile navigation booking returns focus to the visible menu toggle after c
  try{
   await act(()=>root.render(React.createElement(BookingProvider,{preview:false,product:{id:'paused',title:'Paused tour',active:false},products:[{id:'paused',title:'Paused tour',active:false},{id:'open',title:'Open tour',active:true}]},React.createElement(Header,{previewPathname:'/faq'}))));
   const toggle=document.querySelector('.p-menu-toggle');await act(()=>toggle.click());
-  assert.equal(document.querySelector('.p-menu-book').disabled,false);
-  await act(()=>document.querySelector('.p-menu-book').click());assert.ok(document.querySelector('dialog[open]'));
-  assert.match(document.querySelector('dialog[open]').textContent,/Choose your experience/);
-  const choices=[...document.querySelectorAll('dialog[open] section button')];assert.equal(choices.length,2);assert.equal(choices[0].disabled,true);assert.equal(choices[1].disabled,false);
-  await act(()=>document.querySelector('dialog[open] [aria-label="Close booking"]').click());
-  assert.equal(document.activeElement?.className,toggle.className);
+  const action=document.querySelector('.p-menu-book');
+  assert.equal(action.getAttribute('href'),'/book');
+  assert.equal(action.hasAttribute('aria-haspopup'),false);
+  assert.equal(document.querySelector('dialog[open]'),null);
  }finally{
   await act(()=>root.unmount());delete globalThis.redesignAvailability;dom.window.close();
   for(const [name,value]of saved){if(value)Object.defineProperty(globalThis,name,value);else delete globalThis[name];}

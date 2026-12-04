@@ -9,6 +9,7 @@ import { Footer } from "@/components/public/ui";
 import "./public.css";
 import { getPublishedWebsite } from "@/modules/content/website-server";
 import {whatsappLink} from '@/modules/content/whatsapp';
+import {CheckoutChrome} from "@/components/public/checkout-chrome";
 import {WhatsAppContact} from '@/components/public/whatsapp-contact';
 
 import {getPublicReviewSettings} from "@/modules/content/reviews-server";
@@ -30,8 +31,8 @@ export default async function PublicLayout({
         <SeasonalAnnouncement content={season?{...content,"seasonal.enabled":"false"}:content} initialActive={!season&&seasonalActive(content)}><Header content={content} /></SeasonalAnnouncement>
         {process.env.GA4_ENABLED === "true" && process.env.APP_ENV === "production" && process.env.VERCEL_ENV !== "preview" && process.env.NEXT_PUBLIC_SITE_URL === "https://sightseeingshkodra.app" && <PublicAnalytics />}
         {children}
-        <Footer content={content} googleReviewsUrl={reviews.google_reviews_url} />
-        <WhatsAppContact excludePaths={["/route"]} href={whatsappLink(content)} label={content['whatsapp.label']??''} desktop={content['whatsapp.desktop']==='true'} mobile={content['whatsapp.mobile']==='true'}/>
+        <CheckoutChrome><Footer content={content} googleReviewsUrl={reviews.google_reviews_url} /></CheckoutChrome>
+        <WhatsAppContact excludePaths={["/route","/book","/booking/manage"]} href={whatsappLink(content)} label={content['whatsapp.label']??''} desktop={content['whatsapp.desktop']==='true'} mobile={content['whatsapp.mobile']==='true'}/>
       </BookingProvider>
     </div>
   );

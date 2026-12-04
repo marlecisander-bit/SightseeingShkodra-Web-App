@@ -8,7 +8,7 @@ import { checkoutStorageKey } from "@/modules/booking/checkout-browser-state";
 import { BookingProgress, BookingAction, BookingSummary, BookingPriceBreakdown } from "./booking-controls";
 import { BookingPassCard } from "./booking-pass";
 import { Button } from "@/components/ui/button";
-import { useEffect, useRef, useState, useId } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useId } from "react";
 import { BookingFields, useBooking } from "./booking";
 import { Field } from "./ui";
 import type { Hold, PendingOrder } from "@/modules/booking/contracts";
@@ -48,9 +48,10 @@ const messages: Record<string, string> = {
   INVALID_REQUEST: "Please check your details and try again.",
   CONFLICT:
     "This request was already submitted with different details. Keep your original details when retrying.",
+  RESERVATION_UNCERTAIN: "Retry the seat request before leaving so we can safely release any seats it reserved.",
   SESSION_REQUIRED: "Your booking session has ended. Please start again.",
 };
-export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogStateChange}: {productHeading?:boolean;mobileDialog?:boolean;onDialogStateChange?:(value:{dirty:boolean;busy:boolean})=>void} = {}) {
+export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=false,onDialogStateChange}: {productHeading?:boolean;mobileDialog?:boolean;dedicated?:boolean;onDialogStateChange?:(value:{dirty:boolean;busy:boolean})=>void} = {}) {
   const { selection, setSelection, availability, reset, product,currentMeetingPoint } = useBooking();
   const checkoutFormId = useId();
   const storageKey = product&&!product.primary ? `${checkoutStorageKey}:${product.id}` : checkoutStorageKey;
@@ -75,7 +76,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogSta
   useEffect(()=>()=>onDialogStateChange?.({dirty:false,busy:false}),[onDialogStateChange]);
   const deadline = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const step=order||attempt?.hold?3:selectionStep;
+  const step=dedicated?(order?3:attempt?.hold?2:1):(order||attempt?.hold?3:selectionStep);
   useEffect(()=>{if(!restoring){heading.current?.focus({preventScroll:true});heading.current?.scrollIntoView({block:"start",behavior:"instant"});}},[step,restoring]);
   function save(value: Attempt | null) {
     setAttempt(value);
@@ -241,6 +242,22 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogSta
     setRemaining(0);
     availability.refresh();
   }
+  const leaveCheckout=useEffectEvent((event:MouseEvent)=>{
+    const link=(event.target as Element|null)?.closest<HTMLAnchorElement>("[data-checkout-back]");
+    if(!dedicated||!link||order||(!attempt&&!busyRef.current)||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    void perform(async()=>{
+      if(submitted&&active)throw Error("CONFLICT");
+      if(attempt&&!attempt.hold)throw Error("RESERVATION_UNCERTAIN");
+      await restart();
+      window.location.assign(link.href);
+    });
+  });
+  useEffect(()=>{
+    const handle=(event:MouseEvent)=>leaveCheckout(event);
+    document.addEventListener("click",handle,true);
+    return()=>document.removeEventListener("click",handle,true);
+  },[]);
   const chosen = attempt?.selection ?? selection;
   const phoneHelpId = checkoutFormId + "-phone-help";
   const selectionLabel = [chosen.date ? bookingDate(chosen.date,mobileDialog) : "", (attempt?.time ?? selected?.startTime)?.slice(0,5)].filter(Boolean).join(" · ");
@@ -249,7 +266,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogSta
     <div data-mobile-booking={mobileDialog||undefined} data-step={step} className={`p-flow${order ? " p-flow-complete" : !attempt?.hold ? " p-flow-when" : ""}`}>
       {productHeading && product && <p className="p-booking-product"><strong>{mobileDialog?product.title.replace(/ - /g," · "):product.title}</strong></p>}
       {!order && product && <p>{reservationLabel(product)}</p>}
-      <BookingProgress step={step} complete={Boolean(order)}/>
+      <BookingProgress step={step} complete={Boolean(order)} dedicated={dedicated}/>
       <h2 ref={heading} tabIndex={-1} className={order ? "p-screen-reader-only" : undefined}>
         {order
           ? order.bookingStatus === "confirmed"
@@ -257,6 +274,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogSta
             : order.status === "cancelled"
               ? "Your booking was cancelled."
               : "Your order needs attention."
+          : dedicated ? attempt?.hold ? "Contact & review" : "Choose seats"
           : attempt?.hold
             ? review && !mobileDialog ? "Review and confirm" : "Contact details"
             : selectionStep === 1 ? "Date and departure" : "Passengers"}
@@ -296,6 +314,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogSta
                 : "Seat hold expired. Choose a departure again."}
             </p>
           )}
+          {!order&&dedicated&&<p className="p-ticket-policy"><strong>Pay at the meeting point.</strong> No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</a></p>}
           {!order && attempt.hold.passengerSnapshot && <details className="p-ticket-price-details"><summary>Price breakdown</summary><BookingPriceBreakdown snapshot={attempt.hold.passengerSnapshot} showTotal={false}/></details>}
           {order ? (
             <><BookingPassCard order={order}/><Button className="p-button p-button-booking" onClick={reset}>Book another day</Button></>
@@ -305,7 +324,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogSta
                 event.preventDefault();
                 const phone = normalizeCustomerPhone(customer.phone);
                 if (!phone) { setError("Enter your phone number with + and country code, for example +355 69 123 4567."); setReview(false); return; }
-                if (!review&&!mobileDialog) { setReview(true); requestAnimationFrame(()=>heading.current?.focus()); return; }
+                if (!review&&!mobileDialog&&!dedicated) { setReview(true); requestAnimationFrame(()=>heading.current?.focus()); return; }
                 void perform(async () => {
                   const details = submitted ?? { ...customer, phone };
                   setSubmitted(details);
@@ -318,7 +337,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogSta
                 });
               }}
             >
-              {(!review||mobileDialog) && <div className="p-contact-fields"><Field label="Full name">
+              {(!review||mobileDialog||dedicated) && <div className="p-contact-fields"><Field label="Full name">
                 <input
                   required
                   maxLength={200}
@@ -361,18 +380,18 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogSta
                     setCustomer({ ...customer, phone: e.target.value })
                   }
                 />
-              <small id={phoneHelpId}>Include country code. WhatsApp preferred.</small>
+              <small id={phoneHelpId}>Include your country code. The operator may contact you about your booking or departure. WhatsApp is preferred.</small>
               </Field>
               </div>}
               {mobileDialog&&<p className="p-mobile-confirmation-terms">Pay at the meeting point. Change or cancel online up to 15 minutes before departure.</p>}
               {review && !mobileDialog && <div className="p-review-contact"><h3>Contact details</h3><p>{customer.name}<br/>{customer.email}{customer.phone && <><br/>{customer.phone}</>}</p><Button type="button" className="p-text-button" disabled={busy || Boolean(submitted)} onClick={()=>setReview(false)}>Edit contact details</Button><p>Pay at the meeting point. Change or cancel online up to 15 minutes before departure.</p></div>}
               <BookingAction form={checkoutFormId} total={attempt.total} currency={attempt.hold.passengerSnapshot?.currency??availability.quote?.currency??"EUR"}>
-                <Button type="button" className="p-text-button p-booking-back" disabled={busy || Boolean(submitted)} onClick={() => { if(review&&!mobileDialog) setReview(false); else void perform(restart); }}>Back</Button><Button className={`p-button p-button-booking p-transaction-action`} disabled={busy || !active}>
+                <Button type="button" className="p-text-button p-booking-back" disabled={busy || Boolean(submitted)} onClick={() => { if(review&&!mobileDialog&&!dedicated) setReview(false); else void perform(restart); }}>{dedicated?"Edit seats":"Back"}</Button><Button className={`p-button p-button-booking p-transaction-action`} disabled={busy || !active}>
                 {busy
-                  ? review||mobileDialog ? "Confirming booking…" : "Saving…"
+                  ? review||mobileDialog||dedicated ? "Confirming booking…" : "Saving…"
                   : submitted
                     ? "Retry confirming reservation"
-                    : review||mobileDialog ? "Confirm booking" : "Review booking"}
+                    : review||mobileDialog||dedicated ? "Confirm booking" : "Review booking"}
               </Button></BookingAction>
             </form>
           ) : null}
@@ -382,31 +401,31 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,onDialogSta
               disabled={busy}
               onClick={() => void perform(restart)}
             >
-              Change trip details
+              {dedicated&&!active?"Check departures again":"Change trip details"}
             </Button>
           )}
         </>
       ) : (
         <>
-          {!attempt && <BookingFields mobileDialog={mobileDialog} stage={selectionStep === 1 ? "when" : "who"} />}
-          <BookingAction selectionLabel={selectionLabel} total={attempt?.total??selected?.passengerQuote?.total} currency={availability.quote?.currency??"EUR"}>
-          {!attempt && selectionStep === 1 && selection.passengers && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(2)}>Edit passengers</Button>}
-          {!attempt && selectionStep === 2 && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(1)}>Back</Button>}<Button
+          {!attempt && <BookingFields mobileDialog={mobileDialog} dedicated={dedicated} stage={dedicated?"all":selectionStep===1?"when":"who"}/>}
+          {(!dedicated||selected||attempt)&&<BookingAction selectionLabel={selectionLabel} total={attempt?.total??selected?.passengerQuote?.total} currency={availability.quote?.currency??"EUR"}>
+          {!dedicated && !attempt && selectionStep === 1 && selection.passengers && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(2)}>Edit passengers</Button>}
+          {!dedicated && !attempt && selectionStep === 2 && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(1)}>Back</Button>}<Button
             className="p-button p-button-booking p-transaction-action"
             disabled={busy || (!attempt && (!selected || availability.loading || Boolean(availability.error)))}
-            onClick={() => { if (!attempt && selectionStep === 1) setSelectionStep(2); else void perform(reserve); }}
+            onClick={() => { if (!dedicated && !attempt && selectionStep === 1) setSelectionStep(2); else void perform(reserve); }}
           >
             {busy
               ? "Reserving seats…"
               : attempt
                 ? "Retry reserving these seats"
                 : "Continue"}
-          </Button></BookingAction>
+          </Button></BookingAction>}
         </>
       )}
       </div>
 
-      {!order && <BookingSummary compact meetingPoint={mobileDialog&&step===3?currentMeetingPoint:undefined} date={chosen.date} time={attempt?.time??selected?.startTime} counts={chosen.passengers??{adult:chosen.guests,child:0,infant:0}} total={attempt?.total??selected?.passengerQuote?.total} currency={availability.quote?.currency}/>}
+      {!order && (!dedicated||attempt?.hold) && <BookingSummary compact={!dedicated} experience={dedicated?product?.title:undefined} meetingPoint={dedicated||mobileDialog&&step===3?currentMeetingPoint:undefined} date={chosen.date} time={attempt?.time??selected?.startTime} counts={chosen.passengers??{adult:chosen.guests,child:0,infant:0}} total={attempt?.total??selected?.passengerQuote?.total} currency={availability.quote?.currency}/>}
       </div>
 
     </div>

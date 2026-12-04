@@ -34,8 +34,8 @@ export function CustomerBooking(){
  function edit(){if(!booking)return;setDate(booking.date);setCounts(booking.counts);setDeparture(booking.departureId);setQuote(undefined);setError('');setUpdated(false);setMode('modify');}
  return <section className={styles.card} aria-busy={busy}>
   <h1 ref={heading} tabIndex={-1}>Manage your booking</h1>
-  {error&&<p role="alert">{error}</p>}{updated&&mode==='view'&&<p role="status">Your booking has been updated. Your current details are shown below.</p>}
-  {!booking?<><p>{busy?'Loading booking…':'Use the private link in your confirmation.'}</p><button className="p-button" disabled={busy} onClick={()=>void reload()}>Reload booking</button></>:<>
+  {error&&<p role="alert">{error}</p>}{updated&&mode==='view'&&<p role="status">Your booking has been updated. Use the departure and passenger details shown here.</p>}
+  {!booking?<><p>{busy?'Loading booking…':'Open the private Manage booking link in your confirmation email or saved ticket. If you cannot find it, contact us through Booking help.'}</p><button className="p-button" disabled={busy} onClick={()=>void reload()}>Reload booking</button> <Link href="/faq">Booking help</Link></>:<>
    <p><strong>{booking.reference}</strong> <span className={styles.status} data-status={booking.status}>{booking.status==='confirmed'?'Confirmed':booking.status==='cancelled'?'Booking cancelled':booking.status}</span></p>
    {booking.reservationSnapshot&&<p>{reservationLabel(booking.reservationSnapshot)}</p>}
    {(mode==='view'||mode==='cancel')&&<><BookingSummary date={booking.date} time={booking.time} counts={booking.counts} total={booking.total} currency={booking.currency}/><p><strong>{(booking.meetingPoint??meetingPoint).name}</strong><br/>{(booking.meetingPoint??meetingPoint).directions}<br/><a href={(booking.meetingPoint??meetingPoint).url} target="_blank" rel="noreferrer">Open in Maps</a></p>{booking.canManage&&bookingCutoff(booking.cutoff)&&<p>Changes and cancellation available until {bookingCutoff(booking.cutoff)} (local Shkodra time).</p>}</>}

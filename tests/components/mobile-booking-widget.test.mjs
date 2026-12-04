@@ -30,11 +30,14 @@ test('mobile fare uses authoritative unit prices and hides stale values during l
  globalThis.widgetAvailability={...fixture(),loading:true};await render();assert.match(document.body.textContent,/Checking price/);assert.doesNotMatch(document.body.textContent,/€18/);assert.equal(document.querySelector('button[type="submit"]').disabled,false);
  globalThis.widgetAvailability={...fixture(),error:'Synthetic pricing unavailable'};await render();assert.match(document.body.textContent,/Synthetic pricing unavailable/);assert.doesNotMatch(document.body.textContent,/23\.75/);
 }));
-test('existing adult child infant controls, dismissal and selected values survive opening checkout',async()=>harness(async({click,state})=>{
+test('existing adult child infant controls, dismissal and selected values are submitted to checkout',async()=>harness(async({click,state})=>{
  await click('[aria-label="Add one adult"]');await click('[aria-label="Add one child"]');await click('[aria-label="Add one infant"]');
  assert.deepEqual(state().selection.passengers,{adult:2,child:1,infant:1});
  const input=document.querySelector('input[type="date"]');await act(()=>{Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'2030-11-01');input.dispatchEvent(new window.Event('input',{bubbles:true}));});assert.equal(state().selection.date,'2030-11-01');
  const panel=document.querySelector('details');panel.open=true;await act(()=>panel.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true})));assert.equal(panel.open,false);assert.equal(document.activeElement,panel.querySelector('summary'));
  await act(()=>state().setSelection(s=>({...s,date:'2030-11-01',departureId:'old'})));
- await click('button[type="submit"]');assert.equal(document.querySelector('dialog').open,true);assert.equal(state().selection.date,'2030-11-01');assert.deepEqual(state().selection.passengers,{adult:2,child:1,infant:1});
+ const form=document.querySelector('form');
+ assert.equal(form.getAttribute('action'),'/book');
+ assert.equal(form.getAttribute('method'),'get');
+ assert.deepEqual(Object.fromEntries(new window.FormData(form)),{date:'2030-11-01',adult:'2',child:'1',infant:'1'});
 }));

@@ -1436,3 +1436,43 @@ html:has([data-route-explorer]) { scrollbar-gutter: auto; }
 .public-site .p-action-total:empty { display: none; }
 .public-site .p-ticket-price-details > summary { cursor: pointer; font-size: 14px; }
 .public-site .p-ticket-price-details[open] > summary { margin-bottom: 8px; }
+
+/* The dedicated ticket flow uses the public palette and native form controls. */
+.public-site .p-ticket-header {
+ display:grid;grid-template-columns:1fr minmax(0,1.5fr) 1fr;align-items:center;gap:8px;
+ padding:8px max(16px,env(safe-area-inset-left)) 8px max(16px,env(safe-area-inset-right));
+ background:var(--p-red);color:white;
+}
+.public-site .p-ticket-header a {display:flex;align-items:center;min-height:44px;color:inherit;}
+.public-site .p-ticket-header a:nth-child(2) {justify-content:center;}
+.public-site .p-ticket-header a:last-child {justify-content:flex-end;}
+.public-site .p-ticket-header img {max-width:100%;height:auto;}
+.public-site:has(.p-ticket-header) [data-seasonal-announcement] > :not(.p-ticket-header) {display:none;}
+.public-site .p-ticket-app {padding-top:20px;}
+.public-site .p-ticket-app .p-ticket-intro h1 {position:static;width:auto;height:auto;margin:0;clip-path:none;white-space:normal;overflow:visible;}
+.public-site .p-ticket-intro {display:grid;gap:8px;}
+.public-site .p-ticket-intro p {margin:0;}
+.public-site .p-ticket-app .p-progress {gap:12px;justify-content:space-between;margin-block:0;}
+.public-site .p-ticket-app .p-progress li {flex:1;min-width:0;line-height:1.25;}
+.public-site .p-ticket-app .p-progress li span {flex:0 0 28px;}
+.public-site .p-ticket-quick-dates,.public-site .p-ticket-help {display:flex;gap:12px;flex-wrap:wrap;}
+.public-site .p-ticket-quick-dates [aria-pressed=true] {background:var(--p-red);color:white;}
+.public-site :is(.p-ticket-intro,.p-ticket-other) > details,.public-site .p-ticket-other {margin-top:12px;}
+.public-site .p-ticket-help a,.public-site .p-ticket-app summary {display:inline-flex;align-items:center;min-height:44px;}
+.public-site .p-ticket-policy {padding:12px;border:1px solid var(--p-line);border-radius:12px;background:var(--p-paper);}
+.public-site .p-ticket-app .p-flow-main {min-width:0;}
+.public-site .p-ticket-app .p-flow-layout > aside {order:-1;}
+.public-site .p-ticket-app [data-booking-page-footer][data-keyboard=true] {position:static;box-shadow:none;padding-inline:0;}
+@media(min-width:768px){
+ .public-site .p-ticket-header {padding-inline:max(28px,calc((100vw - 1120px)/2));}
+ .public-site .p-ticket-app .p-flow-layout:has(> aside) {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start;}
+ .public-site .p-ticket-app .p-flow-layout > aside {order:0;}
+}
+@media(max-width:767px){
+ .public-site .p-ticket-app .p-flow .p-progress {font-size:12px;}
+ .public-site .p-ticket-app .p-booking-action {padding-bottom:max(12px,env(safe-area-inset-bottom));}
+}
+@media print {
+ .public-site .p-ticket-header,.public-site .p-ticket-app :is(.p-ticket-intro,.p-progress,.p-ticket-other,.p-ticket-help,button) {display:none;}
+ .public-site .p-ticket-app {padding:0;background:white;}
+}

@@ -1,20 +1,47 @@
-import {getBookableProducts} from '@/modules/booking/products-server';
+import Link from 'next/link';
+import {notFound} from 'next/navigation';
+import {getBookableProducts,resolveBookableProduct} from '@/modules/booking/products-server';
+import {activePublicOffer,reservationLabel} from '@/modules/booking/products';
 import {getCurrentMeetingPoint} from '@/modules/booking/meeting-point-server';
 import {getTourInclusions} from '@/modules/content/tour-details-server';
-import {TourSummary} from '@/components/public/tour-summary';
-import {notFound} from 'next/navigation';
-import {resolveBookableProduct} from '@/modules/booking/products-server';
 import {isPublicTourPublished} from '@/modules/content/sitemap-server';
-import {PageIntro} from '@/components/public/page-intro';
 import {getWebsitePublication,getPublishedWebsite} from '@/modules/content/website-server';
 import {editorialMetadata} from '@/modules/content/seo';
-import {BookingEntry,BookingFlow,BookingProvider} from '@/components/public/booking';
-export async function generateMetadata(){const [{content,published},product]=await Promise.all([getWebsitePublication(),isPublicTourPublished().catch(()=>false)]);return editorialMetadata('/book','bookPage',content,published&&product);}
-export default async function Book({searchParams}:{searchParams:Promise<{productId?:string|string[]}>}){
- const [c,products,meeting,inclusions]=await Promise.all([getPublishedWebsite(),getBookableProducts().catch(()=>[]),getCurrentMeetingPoint(),getTourInclusions()]);
- const {productId}=await searchParams;
+import {BookingFlow,BookingProvider} from '@/components/public/booking';
+import {pausedDailyTicket} from '@/components/public/seasonal-booking-copy';
+import {MeetingPointSummary} from '@/components/public/meeting-point-summary';
+
+type Query = {productId?:string|string[];date?:string|string[];adult?:string;child?:string;infant?:string};
+export async function generateMetadata(){
+ const [{content,published},product]=await Promise.all([getWebsitePublication(),isPublicTourPublished().catch(()=>false)]);
+ return editorialMetadata('/book','bookPage',content,published&&product);
+}
+export default async function Book({searchParams}:{searchParams:Promise<Query>}){
+ const [{productId,date,adult,child,infant},content,products,meeting,inclusions]=await Promise.all([
+  searchParams,getPublishedWebsite(),getBookableProducts().catch(()=>[]),getCurrentMeetingPoint(),getTourInclusions(),
+ ]);
  if(productId!==undefined&&typeof productId!=='string')notFound();
- const product=productId?await resolveBookableProduct(productId,true):null;
+ const product=productId?await resolveBookableProduct(productId,true):activePublicOffer(products);
  if(productId!==undefined&&!product)notFound();
- return <main id="main-content" className="p-subpage p-container p-book-page"><PageIntro content={c} prefix="bookPage"/>{product?<BookingProvider product={product} content={c}><h2>{product.title}</h2><BookingFlow productHeading={false}/></BookingProvider>:<BookingEntry/>}<TourSummary products={products} content={c} meeting={meeting} inclusions={inclusions}/></main>;
+ const validDate=typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date?date:'';
+ const seasonal=product?pausedDailyTicket(product):null;
+ const count=(value:string|undefined,fallback:number)=>value&&/^\d{1,2}$/.test(value)?Number(value):fallback;
+ const passengers={adult:Math.max(1,count(adult,1)),child:count(child,0),infant:count(infant,0)};
+ const guests=passengers.adult+passengers.child+passengers.infant;
+ return <main id="main-content" className="p-subpage p-container p-book-page p-ticket-app">
+  <header className="p-ticket-intro">
+   <h1>{product?.title??'Book your tour'}</h1>
+   {product&&<p>{seasonal?.validity??reservationLabel(product)}</p>}
+   {meeting&&<MeetingPointSummary value={meeting}/>}
+   {product&&<details><summary>Tour details</summary>{!seasonal&&product.card?.description&&<p>{product.card.description}</p>}{!seasonal&&inclusions[product.id]&&<p>{inclusions[product.id]}</p>}</details>}
+  </header>
+  {product&&product.active!==false?<BookingProvider product={product} content={content} currentMeetingPoint={meeting}
+   initialSelection={{productId:product.id,date:validDate,departureId:'',guests:guests<=99?guests:1,passengers:guests<=99?passengers:{adult:1,child:0,infant:0}}}>
+    <BookingFlow productHeading={false}/>
+   </BookingProvider>:<p role="status">{seasonal?.returnLabel||product?.unavailableMessage||'This experience is currently unavailable for booking.'}</p>}
+  <details className="p-ticket-other"><summary>Other experiences</summary><ul>{products.filter(offer=>offer.id!==product?.id).map(offer=><li key={offer.id}>{offer.active===false?
+   <><strong>{offer.title}</strong> · {pausedDailyTicket(offer)?.returnLabel||offer.unavailableMessage||'Currently unavailable'}</>:
+   <Link href={`/book?productId=${offer.id}`}>{offer.title}</Link>}</li>)}</ul></details>
+  <nav aria-label="Booking help" className="p-ticket-help"><Link href="/booking/manage">Find my booking</Link><Link href="/faq">Booking help</Link></nav>
+ </main>;
 }
