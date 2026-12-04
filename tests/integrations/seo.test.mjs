@@ -94,5 +94,11 @@ test("page canonical and private response headers agree with crawl policy", asyn
  for(const path of ['/admin/:path*','/auth/:path*','/api/:path*','/booking/:path*','/dev/:path*','/your-day','/credits']) {
   assert.ok(rules.some(rule=>rule.source===path&&rule.headers.some(header=>header.key==='X-Robots-Tag'&&header.value==='noindex, nofollow')));
  }
- assert.ok(!rules.some(rule=>rule.source==='/:path*'));
+ const globalHeaders=Object.fromEntries(rules.find(rule=>rule.source==='/:path*').headers.map(({key,value})=>[key,value]));
+ assert.equal(globalHeaders['X-Robots-Tag'],undefined);
+ assert.equal(globalHeaders['Content-Security-Policy'],"frame-ancestors 'none'");
+ assert.equal(globalHeaders['X-Frame-Options'],'DENY');
+ assert.equal(globalHeaders['X-Content-Type-Options'],'nosniff');
+ assert.equal(globalHeaders['Referrer-Policy'],'strict-origin-when-cross-origin');
+ assert.equal(rules.find(rule=>rule.source==='/admin/:operatorId/live-map/workspace').headers.find(header=>header.key==='X-Frame-Options').value,'SAMEORIGIN');
 });

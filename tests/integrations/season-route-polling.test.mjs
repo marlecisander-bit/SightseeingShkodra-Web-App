@@ -11,22 +11,33 @@ test('a pinned departure reconnect reads its published version while the season 
   const previous=Object.fromEntries(Object.keys(env).map(name=>[name,process.env[name]]));
   Object.assign(process.env,env);
   const original=globalThis.fetch;
-  const reads=[];
-  globalThis.fetch=async input=>{
+  const versionReads=[];
+  const geometryReads=[];
+  let directoryUnavailable=false;
+  globalThis.fetch=async (input, init)=>{
     const u=new URL(typeof input==='string'?input:input.url??input.href);
     switch(u.pathname.split('/').at(-1)){
       case 'read_departure_route_pin_v1': return Response.json({version:100,slug:'season-a'});
-      case 'read_public_products_v1': return Response.json([{id:operator,title:'Summer',slug:'season-b',active:true,
+      case 'read_public_products_v1': if(directoryUnavailable)return new Response(null,{status:503}); return Response.json([{id:operator,title:'Summer',slug:'season-b',active:true,
         unavailableMessage:'',displayOrder:0,mode:'selected_departure',minutes:120,seasonRouteVersion:200}]);
       case 'projects': return Response.json({id:operator,default_vehicle_id:'fixture'});
       case 'map_versions': {
         assert.equal(u.searchParams.get('status'),'eq.published');
         assert.equal(u.searchParams.get('project_id'),'eq.'+operator);
         const version=Number(u.searchParams.get('id')?.slice(3));
-        reads.push(version);
-        return Response.json([{id:version,map_data:{type:'FeatureCollection',features:[]}}]);
+        if(u.searchParams.get('select')==='map_data'){
+          assert.equal(init.next?.revalidate,600);
+          geometryReads.push(version);
+          return Response.json({map_data:{type:'FeatureCollection',features:[]}});
+        }
+        assert.equal(u.searchParams.get('select'),'id');
+        assert.equal(init.cache,'no-store');
+        versionReads.push(version);
+        return Response.json([{id:version}]);
       }
-      case 'tracking_live_snapshots': return Response.json([{
+      case 'tracking_live_snapshots':
+        assert.equal(init.cache,'no-store');
+        return Response.json([{
         snapshot:{position:{latitude:42,longitude:19,source_recorded_at:new Date(Date.now()-180_000).toISOString()},stop:{map_version_id:200}},
       }]);
       case 'vehicle_service_hours':return Response.json([]);
@@ -47,7 +58,10 @@ test('a pinned departure reconnect reads its published version while the season 
     assert.equal(current.mapVersion,200);
     assert.equal(current.eta,null);
     assert.ok(current.observedAt);
-    assert.deepEqual(reads,[100,100,200]);
+    directoryUnavailable=true;
+    assert.equal((await request('geometry=200&routeVersion=200')).status,503);
+    assert.deepEqual(versionReads,[100,100,200]);
+    assert.deepEqual(geometryReads,[100,100,200]);
   } finally {
     globalThis.fetch=original;
     for(const [name,value] of Object.entries(previous)) {

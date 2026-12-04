@@ -18,6 +18,18 @@ function publicPosition(value: unknown, vehicleId: string): Position | null {
   return { vehicleId, lat: latitude, lng: longitude, updatedAt: observedAt };
 }
 
+async function readPublishedGeometry(url: string, key: string, projectId: string, version: number) {
+  const client = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate: 600 } }) },
+  });
+  const { data, error } = await client.from('map_versions').select('map_data')
+    .eq('project_id', projectId).eq('status', 'published').eq('id', version)
+    .abortSignal(AbortSignal.timeout(8000)).single();
+  if (error || !data) throw new Error('Published geometry unavailable');
+  return data.map_data as unknown;
+}
+
 export async function readPublicMap(requestSignal?: AbortSignal, includeServiceHours = false, version?: number, includeTracking = true, includeSource = false, adminFeed = false) {
   const { LIVE_MAP_SUPABASE_URL, LIVE_MAP_PUBLISHABLE_KEY } = process.env;
   if (!matchesPublicMapProject(process.env.LIVE_MAP_PROJECT_SLUG) ||
@@ -26,17 +38,25 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
     const signal = AbortSignal.any([...(requestSignal ? [requestSignal] : []), AbortSignal.timeout(8000)]);
     const client = createClient(LIVE_MAP_SUPABASE_URL, LIVE_MAP_PUBLISHABLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
     });
     const { data: project, error } = await client.from('projects').select('id,default_vehicle_id')
       .eq('slug', publicMapBinding.project).eq('is_public', true).abortSignal(signal).single();
     if (error || !project) return null;
-    const published = client.from('map_versions').select('id,map_data').eq('project_id', project.id).eq('status', 'published');
+    const published = client.from('map_versions').select(includeSource ? 'id,map_data' : 'id').eq('project_id', project.id).eq('status', 'published');
     if (version !== undefined && (!Number.isSafeInteger(version) || version <= 0)) return null;
     const selection = version === undefined
       ? published.order('published_at', { ascending: false, nullsFirst: false }).limit(1)
       : published.eq('id',version);
     const [map, tracking, hours] = await Promise.all([
-      selection.abortSignal(signal).maybeSingle(),
+      (async () => {
+        const result = await selection.abortSignal(signal).maybeSingle();
+        // Check publication on every read, including explicit season and departure pins.
+        const geometry = result.data && !includeSource
+          ? await readPublishedGeometry(LIVE_MAP_SUPABASE_URL, LIVE_MAP_PUBLISHABLE_KEY, project.id, result.data.id)
+          : (result.data as { map_data?: unknown } | null)?.map_data;
+        return { ...result, geometry };
+      })(),
       includeTracking && project.default_vehicle_id
         ? client.from('tracking_live_snapshots').select('snapshot').eq('vehicle_id', project.default_vehicle_id)
           .abortSignal(signal).maybeSingle()
@@ -64,12 +84,12 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
     const mapVersion = map.data?.id ?? null;
     const reportedVersion: unknown = tracking.data?.snapshot?.stop?.map_version_id;
     const snapshotMapVersion = typeof reportedVersion === 'string' || typeof reportedVersion === 'number' ? reportedVersion : null;
-    const publishedMap = version === undefined ? projectPublishedMap(map.data?.map_data)
-      : projectMapVersion(map.data?.map_data, version);
+    const publishedMap = version === undefined ? projectPublishedMap(map.geometry)
+      : projectMapVersion(map.geometry, version);
     const journey = position ? projectNativeJourney(
       tracking.data?.snapshot, publishedMap, mapVersion, project.id, project.default_vehicle_id,
     ) : null;
-    return { ...(includeSource ? { source: map.data?.map_data as unknown } : {}), mapVersion, snapshotMapVersion, map: publishedMap, snapshot, journey, trackingVehicleConfigured: !!project.default_vehicle_id, ...(includeServiceHours ? {serviceHours:hours.error?null:hours.data} : {}) };
+    return { ...(includeSource ? { source: map.geometry as unknown } : {}), mapVersion, snapshotMapVersion, map: publishedMap, snapshot, journey, trackingVehicleConfigured: !!project.default_vehicle_id, ...(includeServiceHours ? {serviceHours:hours.error?null:hours.data} : {}) };
   } catch {
     return null;
   }

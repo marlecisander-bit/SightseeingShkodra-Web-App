@@ -2,6 +2,8 @@
 
 import { useEffect, useEffectEvent, useRef } from 'react';
 import * as L from 'leaflet';
+import { getImageProps } from 'next/image';
+import { safeWebsiteImage } from '@/modules/content/website-schema';
 import 'leaflet/dist/leaflet.css';
 import '../../../public/live-map-workspace/css/stop-design.css';
 import type { Position } from '@/modules/tracking/positions';
@@ -159,7 +161,13 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
           image.decoding = 'async';
           image.referrerPolicy = 'no-referrer';
           image.addEventListener('error', () => { image.hidden = true; portrait.classList.add('is-photo-missing'); });
-          image.src = design.photoUrl;
+          const { props } = getImageProps({
+            src: design.photoUrl, alt: '', width: 44, height: 44,
+            unoptimized: !safeWebsiteImage(design.photoUrl),
+          });
+          image.loading = 'lazy';
+          if (props.srcSet) image.srcset = props.srcSet;
+          image.src = props.src;
           frame.prepend(image);
         } else portrait.classList.add('is-photo-missing');
         const badge = document.createElement('span');
