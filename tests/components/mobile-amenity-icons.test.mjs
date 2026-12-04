@@ -13,7 +13,7 @@ test('mobile amenity disclosures use published features, a single portal, access
  const features=productFeatureBadges({features:['multilingual_audio_guide','two_hours_ticket','air_conditioning','live_tracking','audio_guide','wifi','van_tour']});
  try{
   await act(()=>root.render(React.createElement(React.Fragment,null,React.createElement(MobileAmenityIcons,{features}),React.createElement(MobileAmenityIcons,{features:features.slice(0,1)}))));
-  const groups=document.querySelectorAll('[data-mobile-amenities]'),buttons=groups[0].querySelectorAll('button');assert.equal(buttons.length,6);assert.equal(groups[1].querySelectorAll('button').length,1);
+  const groups=document.querySelectorAll('[data-mobile-amenities]'),buttons=groups[0].querySelectorAll('button');assert.equal(buttons.length,features.length);assert.equal(groups[1].querySelectorAll('button').length,1);
   assert.equal(document.querySelector('[role=tooltip]'),null);assert.equal(buttons[0].getAttribute('aria-label'),features[0].label);
   await act(()=>buttons[0].click());assert.equal(document.querySelectorAll('[role=tooltip]').length,1);assert.equal(document.querySelector('[role=tooltip]').textContent,features[0].label);assert.equal(buttons[0].getAttribute('aria-expanded'),'true');assert.equal(buttons[0].getAttribute('aria-describedby'),document.querySelector('[role=tooltip]').id);
   await act(()=>buttons[0].click());assert.equal(document.querySelector('[role=tooltip]'),null);

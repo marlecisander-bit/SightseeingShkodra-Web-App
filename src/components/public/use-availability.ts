@@ -30,7 +30,8 @@ export function useAvailability(date: string, guests: number, passengers?:Passen
   }>();
   const counts=JSON.stringify(passengers??{adult:guests,child:0,infant:0});
   let validation="";try{passengerCount(JSON.parse(counts));}catch(e){validation=e instanceof Error?e.message:"Invalid passengers";}
-  const key = `${productId??"default"}/${date}/${counts}/${revision}/${generation}`;
+  const dateKey = `${productId??"default"}/${date}/`;
+  const key = `${dateKey}${counts}/${revision}/${generation}`;
   useEffect(() => {
     if (!date || validation) return;
     const seed=checkedDate.current;
@@ -67,8 +68,14 @@ export function useAvailability(date: string, guests: number, passengers?:Passen
     };
   }, [date,validation]);
   const current = result?.key === key ? result : undefined;
+  const loading = Boolean(date && !validation && !current);
+  const pendingQuote = loading && result?.key.startsWith(dateKey) && result.key.endsWith(`/${generation}`)
+    ? result.quote
+    : undefined;
   return {
     categories,
+    // The previous quote can hold the mobile layout while a new price is pending.
+    pendingQuote,
     // Calendar selection validates one requested date through the same public API.
     // Its exact quote seeds the next selection, avoiding a duplicate request.
     checkDate: async (nextDate:string,signal:AbortSignal) => {
@@ -82,7 +89,7 @@ export function useAvailability(date: string, guests: number, passengers?:Passen
     quote: date && !validation ? current?.quote : undefined,
     timezone: current?.timezone,
     error: validation||current?.error,
-    loading: Boolean(date && !validation && !current),
+    loading,
     refresh: () => setRevision((value) => value + 1),
   };
 }

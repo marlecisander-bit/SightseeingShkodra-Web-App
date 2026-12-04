@@ -9,6 +9,7 @@ import type {HeroFare} from '@/modules/content/hero-fare';
 import {AmenityIcon} from '@/components/ui/amenity-icon';
 import {pausedDailyTicket} from './seasonal-booking-copy';
 import {bookingMoney} from './booking-presentation';
+import {tourCardFacts} from './tour-card-facts';
 import styles from './product-booking-cards.module.css';
 /** A concise offer. Live selection and checkout continue on the dedicated booking page. */
 export function ProductCardBooking({product,fare,bookingLabel,preview=false,compactMobile=false,omitReservationLabel=false}:{product:BookableProduct;fare?:HeroFare;bookingLabel:string;preview?:boolean;compactMobile?:boolean;omitReservationLabel?:boolean}){
@@ -23,9 +24,16 @@ export function ProductCardBooking({product,fare,bookingLabel,preview=false,comp
  const normalize=(value:string)=>value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const status=availabilityPresentation(product);
  const note=seasonal?.returnLabel??(product.active===false?(status.reopening?.replace(/^Expected to reopen (?:in|on) /,'Reopens ')||status.label):(product.mode==='whole_day'?'Choose your date':'Choose your departure'));
+ const quickFacts=compactMobile?tourCardFacts({
+  mode:seasonal?'whole_day':product.mode,minutes:product.minutes,description,
+  returnLabel:product.active===false&&status.reopening?note:undefined,
+ }):[];
  const repeatsTitle=!!description&&normalize(product.title).includes(normalize(description));
  return <div className={styles.body}>
  <h3>{product.title}</h3>
+ {quickFacts.length>0&&<ul data-tour-facts aria-label="Tour at a glance">
+  {quickFacts.map(fact=><li key={fact.label}><AmenityIcon name={fact.icon}/>{fact.label}</li>)}
+ </ul>}
  {description&&<p className={styles.description} data-repeats-title={repeatsTitle||undefined}>{description}</p>}
  {!omitReservationLabel && <p className={styles.duration}>{duration}</p>}
  {compactMobile?<ProductAmenities features={features} title={product.title} summary note={note} detailsAction={product.active===false} details={<>{description&&<p>{description}</p>}{!omitReservationLabel && <p>{duration}</p>}{product.active===false&&<AvailabilityDetails product={product}/>}</>}/>:features.length>0&&<ul className={styles.badges} aria-label={`${product.title} information`}>

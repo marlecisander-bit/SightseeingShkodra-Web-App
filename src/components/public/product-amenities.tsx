@@ -19,7 +19,7 @@ export function ProductAmenities({features,title,summary=false,note,details,deta
   const node=root.current;if(!node)return;
   if(summary){
    const phone=window.matchMedia('(max-width:599px), (max-width:900px) and (max-height:500px) and (orientation:landscape) and (pointer:coarse)');
-   const update=()=>{setCount(phone.matches?Math.min(2,features.length):features.length);if(window.innerWidth>=600&&opener.current?.hasAttribute('data-phone-details'))opener.current=trigger.current;if(!phone.matches)close();};
+   const update=()=>{setCount(phone.matches?Math.min(2,features.length):features.length);if(window.innerWidth>=600&&opener.current?.hasAttribute('data-phone-details'))opener.current=trigger.current;};
    update();phone.addEventListener('change',update);return()=>phone.removeEventListener('change',update);
   }
   const phone=window.matchMedia('(max-width:599px), (max-width:900px) and (max-height:500px) and (orientation:landscape) and (pointer:coarse)');let frame=0,active=true;

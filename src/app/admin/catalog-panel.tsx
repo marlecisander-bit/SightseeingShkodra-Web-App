@@ -27,7 +27,7 @@ export function CatalogRecordEditor({
       className="catalog-form"
     >
       <input type="hidden" name="id" value={row.id ?? ""} />
-      {entity === "product" && <p>Product name, status and inclusions remain managed here. Public page search titles and social images are managed in Website; product booking cards are managed there too; actual passenger prices are managed in Products → Prices. Existing descriptions remain available to booking emails. Historical presentation values are retained and no longer edited here.</p>}
+      {entity === "product" && <p>Public page search titles and social images are managed in Website.</p>}
       {entity === "product" && !row.id && <ProductNameFields />}
       {entity === "product" && row.id && <p>Page address and operational type are developer-controlled bindings.</p>}
       {catalogFields[entity].filter(field => !(entity === "product" && row.id && ["slug","type"].includes(field.key))).filter(field => !(entity === "product" && !row.id &&
@@ -119,48 +119,23 @@ export async function CatalogPanel({
         <p role="status">
           {result === "saved"
             ? "Changes saved."
-            : "Unable to save. Check the required fields, website address and selected supplier."}
+            : "Unable to save. Check the supplier details and try again."}
         </p>
       )}
-      {(["supplier"] as string[]).map((entity) => (
-        <div key={entity} className={styles.group}>
-          <h2>
-            {entity === "product"
-              ? "Products"
-              : "Suppliers"}
-          </h2>
-          <CatalogCreate entity={entity}>
-            <CatalogRecordEditor
-              entity={entity}
-              row={{}}
-              operatorId={operatorId}
-              suppliers={suppliers}
-            />
-          </CatalogCreate>
-          <p className={styles.listLabel}>Existing {entity === "product" ? "products" : "suppliers"}</p>
-          {(entity === "product"
-            ? []
-            : suppliers
-          ).map((row) => (
-            <details key={row.id} className={styles.record}>
-              <summary>{"title" in row ? row.title : row.name}</summary>
-              <div className={styles.recordBody}>
-              <CatalogRecordEditor
-                entity={entity}
-                row={row}
-                operatorId={operatorId}
-                suppliers={suppliers}
-              />
-              {entity === "product" &&
-                "type" in row &&
-                row.type === "van_tour" && (
-                  <p>Manage passenger prices under Products → Prices.</p>
-                )}
-              </div>
-            </details>
-          ))}
-        </div>
-      ))}
+      <div className={styles.group}>
+        <CatalogCreate entity="supplier">
+          <CatalogRecordEditor entity="supplier" row={{}} operatorId={operatorId} suppliers={suppliers}/>
+        </CatalogCreate>
+        <p className={styles.listLabel}>Existing suppliers</p>
+        {suppliers.map(row => (
+          <details key={row.id} className={styles.record}>
+            <summary>{row.name}</summary>
+            <div className={styles.recordBody}>
+              <CatalogRecordEditor entity="supplier" row={row} operatorId={operatorId} suppliers={suppliers}/>
+            </div>
+          </details>
+        ))}
+      </div>
       <p>
         Showing up to 100 suppliers. Suppliers linked to products cannot be
         deleted.

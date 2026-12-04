@@ -44,7 +44,10 @@ test('When/Who preserve selection and Review footer submits its original require
   await click('Continue');assert.equal(calls.length,0);assert.ok(document.querySelector('[aria-label="Add one adult"]'));
   await act(()=>document.querySelector('[aria-label="Add one child"]').click());
   assert.equal(document.querySelector('[aria-label="Remove one adult"]').disabled,true);
+  await act(()=>document.querySelector('[aria-label="Remove one adult"]').click());
+  assert.deepEqual(state.selection.passengers,{adult:1,child:1,infant:0});
   await act(()=>document.querySelector('[aria-label="Remove one child"]').click());
+  assert.equal(document.querySelector('[aria-label="Remove one adult"]').disabled,true);
   globalThis.redesignAvailability.quote.departures[0].available=false;await render();
   await click('Back');assert.equal(button('Continue').disabled,true);
   await click('Edit passengers');assert.ok(document.querySelector('[aria-label="Add one adult"]'));

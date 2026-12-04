@@ -30,8 +30,15 @@ test('calendar availability response is reused exactly once for the matching sel
  const original=globalThis.fetch,calls=[];globalThis.fetch=async url=>{const u=new URL(url,'http://localhost');calls.push(u.searchParams);return Response.json({quote:quote(u.searchParams.get('date'),Number(u.searchParams.get('guests'))),timezone:'Europe/Tirane'});};
  let model,setDate,setGuests;function Probe(){const [date,dateSetter]=React.useState(''),[guests,guestSetter]=React.useState(1);setDate=dateSetter;setGuests=guestSetter;model=useAvailability(date,guests,undefined,0,'10000000-0000-4000-8000-000000000001');return null;}
  try{await act(()=>root.render(React.createElement(Probe)));await act(async()=>{await model.checkDate('2030-06-02',new AbortController().signal);setDate('2030-06-02');});await act(()=>new Promise(r=>setTimeout(r,300)));assert.equal(calls.length,1);assert.equal(model.quote.date,'2030-06-02');assert.equal(model.loading,false);
- await act(()=>setGuests(2));await act(()=>new Promise(r=>setTimeout(r,300)));assert.equal(calls.length,2);assert.equal(model.quote.guests,2);
+ await act(()=>setGuests(2));
+ assert.equal(model.loading,true);
+ assert.equal(model.quote,undefined);
+ assert.equal(model.pendingQuote.guests,1);
+ await act(()=>new Promise(r=>setTimeout(r,300)));
+ assert.equal(calls.length,2);assert.equal(model.quote.guests,2);
+ assert.equal(model.pendingQuote,undefined);
  await act(async()=>{await model.checkDate('2030-06-02',new AbortController().signal);});assert.equal(calls.length,3);assert.equal(model.quote.guests,2);
+ await act(()=>setDate('2030-06-03'));assert.equal(model.pendingQuote,undefined);
  globalThis.fetch=async()=>Response.json({quote:{...quote('2030-06-03'),productId:'wrong'}});await assert.rejects(model.checkDate('2030-06-03',new AbortController().signal),/unavailable/);
  }finally{globalThis.fetch=original;}
 }));

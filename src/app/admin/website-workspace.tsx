@@ -10,11 +10,18 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { SectionCardHeader } from "./website-section-card";
 import type { WebsiteRecord } from "@/modules/content/website-server";
-import { editableWebsiteSections, websiteFields, visibilityScope, websiteEditorGroups, homepageVisible } from "@/modules/content/website-schema";
+import { editableWebsiteSections, visibilityScope, websiteEditorGroups, homepageVisible } from "@/modules/content/website-schema";
+import { omittedNavigationFields } from "@/modules/content/navigation";
 import { WebsiteSectionEditor } from "./website-editor";
 import styles from "./website-editor.module.css";
 import { usePanelHistory } from './use-panel-history';
 
+
+const publicPageBySection: Record<string,string> = {
+  routePage:"route", route:"your-day", bookSeo:"book", faqSeo:"faq", exploreSeo:"explore",
+  legalprivacy:"privacy-policy", legalterms:"terms-and-conditions", faq:"faq",
+  explorePage:"explore", dayPage:"your-day",
+};
 
 export function WebsiteWorkspace({ operatorId, record, destinationManager, footerGoogleEditor, canPublish = false, canSensitive = false, destinationLinks = [] }: { operatorId: string; record: WebsiteRecord; destinationManager: ReactNode; footerGoogleEditor?:ReactNode; canPublish?:boolean; canSensitive?:boolean; destinationLinks?:{value:string;label:string}[] }) {
   const [values, setValues] = useState(record.body.content);
@@ -31,7 +38,14 @@ export function WebsiteWorkspace({ operatorId, record, destinationManager, foote
   if (savedStamp !== record.updated_at) { setSavedStamp(record.updated_at); setValues(record.body.content); setStates({}); }
   const content = record.body.content;
   const publicationSections=editableWebsiteSections.filter(section=>section.fields.some(field=>values[field.key]!==record.published_body?.content[field.key])).map(section=>ownerFieldLabel(section.title));
-  const changed = Object.keys(content).some(key => content[key] !== record.published_body?.content[key]);
+  const omittedNavigation = omittedNavigationFields(content);
+  const editableChanges = editableWebsiteSections
+    .filter(section => canSensitive || !["footer","whatsapp","legalprivacy","legalterms"].includes(section.id))
+    .flatMap(section => section.fields)
+    .filter(field => !omittedNavigation.has(field.key) && values[field.key] !== record.published_body?.content[field.key]);
+  const savedChangeKeys = Object.keys(content).filter(key => content[key] !== record.published_body?.content[key]);
+  const changed = savedChangeKeys.length > 0;
+  const hasUnlistedChanges = savedChangeKeys.some(key => !editableChanges.some(field => field.key === key));
   const dirtySection = websiteSections.find(s => s.fields.some(f => values[f.key] !== content[f.key]));
   const unsaved = !!dirtySection;
   const pending = Object.values(states).some(s => s.pending);
@@ -73,9 +87,6 @@ export function WebsiteWorkspace({ operatorId, record, destinationManager, foote
       window.removeEventListener('admin:before-navigation', guard);
     };
   }, [unsaved, pending, scope, active, home]);
-  const selected = websiteSections.find(s => s.id === active) ?? websiteSections[0];
-  const image = selected.fields.find(f => f.kind === "image");
-  const preview = `/admin/${operatorId}/website-preview?page=${({routePage:"route",homeRoute:"home",bookSeo:"book",faqSeo:"faq",exploreSeo:"explore",legalprivacy:"privacy-policy",legalterms:"terms-and-conditions",faq:"faq",explorePage:"explore",bookPage:"book",dayPage:"your-day"} as Record<string,string>)[selected.id]??"home"}`;
   function select(id: string, jump = false) {
     if (pending || (dirtySection && dirtySection.id !== id)) { setNotice("Save or discard your current edits before opening another section."); return; }
     setNotice("");
@@ -91,6 +102,9 @@ export function WebsiteWorkspace({ operatorId, record, destinationManager, foote
   }
   if(home)return <section className={styles.cms} data-website-workspace><WebsiteHome operatorId={operatorId} content={content} published={record.published_body?.content} canSensitive={canSensitive} onOpen={openHome}/>{notice&&<p role="alert">{notice}</p>}</section>;
   if(scope==="destinations") return <section className={styles.cms} data-editing={!!active}><Button onClick={()=>{if(window.dispatchEvent(new CustomEvent("admin:before-navigation",{cancelable:true}))){setScope("homepage");setHome(true);}}}>Back to Website</Button>{destinationManager}</section>;
+  const selected = websiteSections.find(s => s.id === active) ?? websiteSections[0];
+  const image = selected.fields.find(f => f.kind === "image");
+  const preview = `/admin/${operatorId}/website-preview?page=${publicPageBySection[selected.id]??"home"}`;
   return <section className={styles.cms} data-website-workspace data-editing={!!active}>
     <Button type="button" disabled={pending} onClick={()=>{if(unsaved){setNotice('Save or discard your changes before returning to Website.');return;}if(active){panelHistory.close();}else{setHome(true);}}}>{active?'← Website sections':'← Website'}</Button>
     {active&&<div className={styles.editorContext}><p>Website / {({homepage:'Homepage',pages:'Public pages',global:'Shared website',destinations:'Destinations'})[scope]}</p><h1>{ownerFieldLabel(selected.title)}</h1></div>}
@@ -106,7 +120,11 @@ export function WebsiteWorkspace({ operatorId, record, destinationManager, foote
     </header>
     <div className={styles.sectionNavigation} aria-label="Content area">{(Object.keys(websiteEditorGroups) as Array<keyof typeof websiteEditorGroups>).map(area => <Button key={area} aria-pressed={scope === area} onClick={() => { if (unsaved || pending) { setNotice("Save or discard your edits before switching content areas."); return; } setScope(area); setActive(null); setNotice(""); }}>{({homepage:"Homepage",destinations:"Destinations",pages:"Public pages",global:"Global: contact, navigation & footer"})[area]}</Button>)}</div>
     {notice && <p className={styles.notice} role="alert">{notice}</p>}
-    <details><summary>Review all pending Website changes</summary><p>Publish includes the selected form and every saved Website draft listed here. Unsaved changes in other forms are not included.</p><ul>{Object.keys(content).filter(key=>values[key]!==record.published_body?.content[key]).map(key=><li key={key} style={{overflowWrap:"anywhere"}}><strong>{websiteFields.find(f=>f.key===key)?.label??"Retained content"}</strong><div>Published: {record.published_body?.content[key] ?? "Not published"}</div><div>Next publication: {values[key]}</div></li>)}</ul></details>
+    <details><summary>Review pending Website changes</summary>
+      <p>Publishing includes the selected form and all saved Website changes.</p>
+      {hasUnlistedChanges && <p>There are also saved changes to fields outside this editor.</p>}
+      {editableChanges.length > 0 && <ul>{editableChanges.map(({key,label})=><li key={key} style={{overflowWrap:"anywhere"}}><strong>{label}</strong><div>Published: {record.published_body?.content[key] ?? "Not published"}</div><div>Next publication: {values[key]}</div></li>)}</ul>}
+    </details>
     <div className={styles.columns}>
       <div className={styles.cards}>
         <div className={styles.listHeading}><h2>{scope === "homepage" ? "Homepage sections" : "Website sections"}</h2><span>{websiteSections.length} sections · {scope === "homepage" ? "Homepage order" : "Website content"}</span></div>
@@ -123,7 +141,7 @@ export function WebsiteWorkspace({ operatorId, record, destinationManager, foote
               {dirtySection?.id === section.id && section.fields.some(f => f.kind === "visibility" && values[f.key] !== content[f.key]) && <small className={styles.helper}>Unsaved visibility. Last saved: {homepageVisible(content, section.id) ? "Visible" : "Hidden"}. Save draft keeps changes private until you publish.</small>}
               {active !== section.id && feedback[section.id] && <span className={styles.notice} role="status">{feedback[section.id]}</span>}
             </summary>
-            {(active===section.id || dirtySection?.id===section.id || (!active&&index===0))&&<WebsiteSectionEditor key={record.updated_at} publicationSections={publicationSections} previewHref={preview} liveHref={['hero','route','live','departures','reviews','partners','seo','navigation','footer','whatsapp'].includes(section.id)?'/':({routePage:'/route',explorePage:'/explore',bookPage:'/book',dayPage:'/your-day',faq:'/faq',legalprivacy:'/privacy-policy',legalterms:'/terms-and-conditions'} as Record<string,string>)[section.id]??'/tour'} canPublish={canPublish} destinationLinks={destinationLinks} onFeedback={onFeedback} values={values} setValues={setValues} operatorId={operatorId} sectionId={section.id} content={content} stamp={record.updated_at} onStateChange={onStateChange} />}
+            {(active===section.id || dirtySection?.id===section.id || (!active&&index===0))&&<WebsiteSectionEditor key={record.updated_at} publicationSections={publicationSections} previewHref={preview} liveHref={publicPageBySection[section.id] ? `/${publicPageBySection[section.id]}` : "/"} canPublish={canPublish} destinationLinks={destinationLinks} onFeedback={onFeedback} values={values} setValues={setValues} operatorId={operatorId} sectionId={section.id} content={content} stamp={record.updated_at} onStateChange={onStateChange} />}
             {active===section.id&&section.id==="footer"&&footerGoogleEditor}
           </details>;
         })}

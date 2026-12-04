@@ -1247,7 +1247,6 @@ body:has(.p-booking-dialog[open]) {
 
 
 /* Connected published route: flexible columns; vertical timeline below tablet. */
-.public-site .p-home-route-actions{display:flex;flex-wrap:wrap;gap:8px}
 .public-site .p-home-stops{border-top:1px solid var(--ss-border)}
 /* The divider needs its own inset despite adjacent sections sharing spacing. */
 .public-site .p-home>.p-section.p-home-stops{padding-top:32px}
@@ -1566,4 +1565,402 @@ body:has(.p-checkout-overlay[open]) {overflow:hidden;}
  }
  .public-site .p-checkout-overlay [data-ticket-action] .p-action-total {gap:0;}
  .public-site .p-checkout-overlay [data-ticket-action] .p-transaction-action {width:100%;min-width:0;}
+}
+
+/* Keep the page visible around the mobile booking dialog. */
+@media screen and (max-width:767px), screen and (max-width:950px) and (max-height:500px) and (pointer:coarse) {
+ .public-site .p-checkout-overlay {
+  --checkout-left: max(14px,env(safe-area-inset-left));
+  --checkout-right: max(14px,env(safe-area-inset-right));
+  --checkout-gap: max(10px,calc(var(--checkout-viewport) * .06));
+  inset: var(--checkout-viewport-top,0px) var(--checkout-right) max(0px,calc(100dvh - var(--checkout-viewport) - var(--checkout-viewport-top,0px))) var(--checkout-left);
+  width: min(calc(100% - var(--checkout-left) - var(--checkout-right)), 440px);
+  height: fit-content;
+  max-height: min(590px, calc(var(--checkout-viewport) - var(--checkout-gap)*2));
+  margin: auto;
+  border-radius: 18px;
+  overflow: hidden;
+ }
+ .public-site .p-checkout-overlay[open] {display:flex;flex-direction:column;}
+ .public-site .p-checkout-overlay:has([data-ticket-selection]) {height:510px;}
+ .public-site .p-checkout-overlay::backdrop {background:rgb(18 23 37 / 44%);}
+ .public-site .p-checkout-overlay-bar {
+  position:static;
+  flex:none;
+  padding:4px 12px;
+  gap:8px;
+  font-size:15px;
+  line-height:1.3;
+  background:var(--p-red);
+  color:white;
+ }
+ .public-site .p-checkout-overlay-bar img,
+ .public-site .p-checkout-close-label {display:none;}
+ .public-site .p-checkout-overlay-bar button {
+  min-width:44px;
+  font-size:22px;
+  color:inherit;
+  background:transparent;
+  border-color:rgb(255 255 255 / 40%);
+ }
+ .public-site .p-checkout-overlay .p-ticket-app {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  padding:0;
+  overflow:hidden;
+ }
+ .public-site .p-checkout-overlay .p-ticket-app:has([data-ticket-selection]) {flex:1; padding:0;}
+ .public-site .p-checkout-overlay .p-ticket-app [data-ticket-selection] {flex:1;}
+ .public-site .p-checkout-overlay .p-ticket-app:has(.p-flow) .p-ticket-intro,
+ .public-site .p-checkout-overlay :is(.p-ticket-intro > details,.p-ticket-other,.p-ticket-help) {display:none;}
+ .public-site .p-checkout-overlay .p-ticket-app > :is(header,p[role=status]) {padding:10px 14px;}
+ .public-site .p-checkout-overlay .p-ticket-app .p-flow {
+  min-height:0;
+  margin:0;
+  padding:10px clamp(12px,3vw,16px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scroll-padding-block:10px;
+ }
+ .public-site .p-checkout-overlay .p-ticket-app .p-flow-layout {grid-template-columns:minmax(0,1fr);}
+ .public-site .p-checkout-overlay .p-ticket-app .p-flow-layout > aside {position:static;}
+ .public-site .p-checkout-overlay fieldset > div:has(> [role=group]) {
+  min-height:44px;
+  padding-block:0;
+  flex-wrap:nowrap;
+ }
+ .public-site .p-checkout-overlay fieldset > div:has(> [role=group]) > span {
+  position:relative;
+  min-width:0;
+  padding-inline-start:23px;
+ }
+ .public-site .p-checkout-overlay fieldset > div:has(> [role=group]) > span::before {
+  content:"";
+  position:absolute;
+  inset-block-start:2px;
+  inset-inline-start:0;
+  width:17px;
+  height:17px;
+  background:var(--p-red);
+  -webkit-mask:var(--passenger-icon) center / contain no-repeat;
+  mask:var(--passenger-icon) center / contain no-repeat;
+ }
+ .public-site .p-checkout-overlay div:has(> [role=group] > button[aria-label="Add one adult"]) {
+  --passenger-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='6' r='3'/%3E%3Cpath d='M5 21v-2a7 7 0 0 1 14 0v2'/%3E%3C/svg%3E");
+ }
+ .public-site .p-checkout-overlay div:has(> [role=group] > button[aria-label="Add one child"]) {
+  --passenger-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='5' r='2.5'/%3E%3Cpath d='m5 9 7 2 7-2m-7 2v5m0 0-4 5m4-5 4 5'/%3E%3C/svg%3E");
+ }
+ .public-site .p-checkout-overlay div:has(> [role=group] > button[aria-label="Add one infant"]) {
+  --passenger-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M10 4c0 2 1 3 3 3m-4 5h.01M15 12h.01m-5 3a3 3 0 0 0 4 0'/%3E%3C/svg%3E");
+ }
+ .public-site .p-checkout-overlay [data-ticket-selection] .p-ticket-price-details > summary {min-height:40px;}
+ .public-site .p-checkout-overlay [data-ticket-selection] .p-availability-status[data-updating-in-place] {margin-block-start:-8px;}
+ .public-site .p-checkout-overlay [data-price-refresh] {visibility:hidden;}
+ .public-site .p-checkout-overlay .p-ticket-app [data-booking-page-footer] {
+  position:static;
+  flex:none;
+  order:5;
+  padding-inline:clamp(12px,3vw,16px);
+  background:var(--p-paper);
+  box-shadow:0 -5px 18px #172b4212;
+ }
+ .public-site .p-checkout-overlay .p-ticket-app .p-booking-action {position:static;padding-block:6px 8px;}
+ .public-site .p-checkout-overlay .p-booking-action:has(.p-booking-back) {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:stretch;
+ }
+ .public-site .p-checkout-overlay .p-booking-action:has(.p-booking-back) .p-action-total {grid-column:1/-1;}
+ .public-site .p-checkout-overlay .p-booking-action:has(.p-booking-back) .p-transaction-action {width:100%;}
+ .public-site .p-checkout-overlay .p-booking-action .p-booking-back {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  flex:none;
+  min-height:48px;
+  padding:0 14px;
+  border:1px solid var(--ss-input-border);
+  border-radius:12px;
+  background:var(--p-paper);
+  color:var(--p-red);
+  font-size:14px;
+  font-weight:700;
+  text-decoration:none;
+ }
+ .public-site .p-checkout-overlay .p-booking-back::before {
+  content:"";
+  width:7px;
+  height:7px;
+  border-inline-start:2px solid currentColor;
+  border-block-end:2px solid currentColor;
+  transform:rotate(45deg);
+ }
+ .public-site .p-checkout-overlay .p-booking-back:active {background:var(--brand-red-soft);}
+ .public-site .p-checkout-overlay [data-ticket-action] .p-action-total {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  min-width:0;
+ }
+}
+
+/* Compact checkout summary keeps the icons beside their text labels. */
+.public-site .p-mobile-booking-review {display:grid;gap:8px;}
+.public-site .p-mobile-review-list {display:grid;gap:10px;list-style:none;margin:0;padding:0;}
+.public-site .p-mobile-review-list li {display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:8px;min-width:0;}
+.public-site .p-mobile-review-list svg {color:var(--p-red);}
+.public-site .p-mobile-review-list li a {display:block;width:fit-content;margin-top:2px;font-size:13px;}
+.public-site .p-mobile-review-terms {font-size:13px;width:fit-content;}
+
+/* Keep the driver-facing ticket together on screen and in print. */
+.public-site .p-compact-boarding-pass {
+ width:100%;max-width:400px;min-width:0;margin-inline:auto;
+ display:grid;gap:6px;color:var(--p-ink);background:var(--p-paper);break-inside:avoid;
+}
+.public-site .p-compact-boarding-pass header {text-align:center;}
+.public-site .p-compact-boarding-pass :is(h3,p,dl,dd) {margin:0;}
+.public-site .p-compact-boarding-pass h3 {font-size:20px;line-height:1.25;}
+.public-site .p-compact-boarding-pass h3 span {color:var(--ss-green-ink);}
+.public-site .p-compact-boarding-pass header p {font-size:13px;}
+.public-site .p-compact-boarding-pass .p-boarding-pass-success {
+ display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:center;text-align:start;
+}
+.public-site .p-boarding-pass-check {
+ display:grid;place-items:center;width:48px;height:48px;border-radius:50%;
+ background:var(--ss-green-ink);color:white;
+}
+.public-site .p-compact-boarding-pass .p-boarding-pass-name {
+ font-size:19px;font-weight:800;line-height:1.2;overflow-wrap:anywhere;
+}
+.public-site .p-boarding-pass-departure {
+ display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:10px;align-items:center;
+ background:var(--ss-cream);color:var(--p-ink);padding:7px 10px;border-radius:10px;
+}
+.public-site .p-boarding-pass-departure > div {display:grid;gap:2px;}
+.public-site .p-boarding-pass-departure span {font-size:11px;line-height:1.15;}
+.public-site .p-boarding-pass-departure strong {font-size:16px;line-height:1.15;}
+.public-site .p-boarding-pass-departure .p-boarding-pass-time {font-size:27px;font-variant-numeric:tabular-nums;}
+@media print {
+ .public-site .p-boarding-pass-check {color:var(--ss-green-ink);background:transparent;border:2px solid currentColor;}
+ .public-site .p-boarding-pass-departure {border:1px solid #999;}
+}
+.public-site .p-compact-boarding-pass > svg {
+ display:block;width:clamp(126px,37vw,164px);height:auto;margin:0 auto;aspect-ratio:1;
+}
+.public-site .p-boarding-pass-reference {
+ display:grid;gap:1px;justify-items:center;text-align:center;font-size:12px;line-height:1.25;
+}
+.public-site .p-boarding-pass-reference strong {font-size:16px;overflow-wrap:anywhere;}
+.public-site .p-boarding-pass-facts {display:grid;gap:5px;font-size:13px;line-height:1.3;}
+.public-site .p-boarding-pass-facts > div {
+ display:grid;grid-template-columns:minmax(70px,.65fr) minmax(0,1.35fr);gap:8px;
+}
+.public-site .p-boarding-pass-facts dd {font-weight:650;overflow-wrap:anywhere;}
+.public-site .p-boarding-pass-facts dd :is(a,small) {display:block;font-size:12px;}
+.public-site .p-boarding-pass-total {border-top:1px solid var(--p-line);padding-top:6px;}
+.public-site .p-boarding-pass-total dd {font-size:17px;}
+.public-site .p-boarding-pass-total small {font-weight:500;}
+.public-site .p-boarding-pass-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.public-site .p-boarding-pass-actions > :is(button,a) {min-height:44px;font-size:13px;}
+.public-site .p-boarding-pass-actions a {display:inline-flex;align-items:center;}
+@media print {
+ .public-site:has(.p-compact-boarding-pass) .p-checkout-overlay {margin:0;border:none;}
+ .public-site:has(.p-compact-boarding-pass) .p-checkout-overlay::backdrop {background:transparent;}
+ .public-site .p-compact-boarding-pass {color:#000;background:#fff;}
+ .public-site .p-compact-boarding-pass > svg {width:150px;}
+ .public-site .p-boarding-pass-actions {display:none;}
+}
+
+/* Give the hero content more room below the phone header. */
+@media (max-width:599px) and (orientation:portrait) {
+ .public-site #home-hero > :first-child:has(h1) {
+  padding-block-start:calc(var(--hero-header-offset,calc(68px + env(safe-area-inset-top))) + 28px);
+ }
+}
+
+/* The hero uses quick facts; the original descriptions stay in Tour details. */
+.public-site #home-hero #experiences [data-count] > div:has(> article) {
+ grid-template-rows:repeat(5,auto);
+ row-gap:0;
+}
+.public-site #home-hero #experiences [data-count] article {
+ display:grid;
+ grid-row:span 5;
+ grid-template-rows:subgrid;
+ container-type:inline-size;
+ --tour-photo-height:80cqw;
+}
+.public-site #home-hero #experiences article > div:not(:has(> h3)) {
+ grid-row:1;
+ height:var(--tour-photo-height);
+ min-height:0;
+ aspect-ratio:auto;
+}
+.public-site #home-hero #experiences article > div:has(> h3) {
+ display:grid;
+ grid-row:2/span 4;
+ grid-template-rows:subgrid;
+ grid-template-columns:repeat(12,minmax(0,1fr));
+ gap:0 3px;
+ padding:18px 12px 17px;
+}
+.public-site #home-hero #experiences article h3 {
+ grid-row:1;
+ grid-column:1/-1;
+ align-self:start;
+ font-size:clamp(17px,2.5vw,22px);
+ line-height:1.18;
+ margin:0 0 13px;
+}
+.public-site #home-hero #experiences article > div:has(> h3) > p,
+.public-site #home-hero #experiences article [data-summary] > ul,
+.public-site #home-hero #experiences article [data-mobile-amenities] > p,
+.public-site #home-hero #experiences article [data-summary] > div:has(> [data-all-amenities]) > span,
+.public-site #home-hero #experiences article[data-inactive] > div:has(> h3) > div:last-child:not([data-summary]) {
+ display:none;
+}
+.public-site #home-hero #experiences article [data-summary] {display:contents;}
+.public-site #home-hero #experiences article [data-mobile-amenities] {
+ display:block;
+ grid-row:3;
+ grid-column:1/-1;
+ align-self:center;
+}
+.public-site #home-hero #experiences article [data-mobile-amenities] [role="group"] {
+ display:grid;
+ grid-auto-flow:column;
+ grid-auto-columns:minmax(0,44px);
+ gap:clamp(2px,1cqw,4px);
+}
+.public-site #home-hero #experiences article [data-mobile-amenities] button,
+.public-site #home-hero #experiences article [data-all-amenities] {
+ display:grid;
+ place-items:center;
+ width:44px;
+ min-width:44px;
+ min-height:44px;
+ padding:0;
+ border:0;
+ border-radius:11px;
+ background:var(--ss-cream);
+ color:var(--p-red);
+}
+.public-site #home-hero #experiences article [data-mobile-amenities] button {
+  width:100%;
+  min-width:0;
+  min-height:42px;
+ }
+.public-site #home-hero #experiences article [data-mobile-amenities] button[aria-expanded="true"] {
+ background:var(--p-red);
+ color:white;
+}
+.public-site #home-hero #experiences article [data-mobile-amenities] svg {width:21px;height:21px;}
+.public-site #home-hero #experiences article [data-summary] > div:has(> [data-all-amenities]) {
+ display:flex;
+ position:absolute;
+ grid-area:auto;
+ inset-block-start:calc(var(--tour-photo-height) - 54px);
+ inset-inline-end:10px;
+ z-index:2;
+ min-height:0;
+}
+.public-site #home-hero #experiences article [data-all-amenities]:not([hidden]) {
+ position:relative;
+ box-sizing:border-box;
+ height:44px;
+ font-size:0;
+ text-decoration:none;
+ background:var(--p-paper);
+ box-shadow:0 2px 8px rgb(0 0 0 / 24%);
+}
+.public-site #home-hero #experiences article [data-all-amenities]::before {
+ content:"";
+ position:absolute;
+ inset:0;
+ margin:auto;
+ pointer-events:none;
+ width:20px;
+ height:20px;
+ background:currentColor;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5m0-8h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.public-site #home-hero #experiences article > div:has(> h3) > div:has(> [data-product-booking]) {
+ display:flex;
+ grid-row:4;
+ grid-column:1/6;
+ align-items:center;
+ padding:14px 0 0;
+ border:0;
+}
+.public-site #home-hero #experiences article div[data-product-booking] {
+ margin:0;
+ padding:0;
+ gap:0;
+}
+.public-site #home-hero #experiences article div[data-product-booking] strong {
+ font-size:clamp(19px,3vw,24px);
+}
+.public-site #home-hero #experiences article div[data-product-booking] span {font-size:11px;}
+.public-site #home-hero #experiences article :is(a[data-product-booking],button.p-button-booking,[data-phone-details]) {
+ grid-row:4;
+ grid-column:6/-1;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ align-self:center;
+ width:100%;
+ min-height:44px;
+ margin:14px 0 0;
+ padding:7px 8px;
+ white-space:normal;
+ font-size:14px;
+ text-align:center;
+}
+.public-site #home-hero #experiences article[data-inactive] [data-phone-details] {display:none;}
+@media(max-width:599px) and (orientation:portrait) {
+ .public-site #home-hero #experiences [data-count]:not([data-count="1"]) > div:has(> article) {
+  grid-auto-columns:83vw;
+  padding-inline-end:max(0px,calc(17vw - max(16px,env(safe-area-inset-left))));
+ }
+ .public-site #home-hero #experiences [data-count] article {
+  --tour-photo-height:clamp(172px,calc(27svh + 32px),252px);
+ }
+}
+
+.public-site #home-hero #experiences [data-tour-facts] {
+ grid-row:2;
+ grid-column:1/-1;
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:4px 6px;
+ margin:0 0 13px;
+ padding:0;
+ list-style:none;
+}
+.public-site #home-hero #experiences [data-tour-facts] li {
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ border-radius:6px;
+ padding:3px 6px;
+ color:var(--ss-charcoal);
+ background:var(--ss-cream);
+ font-size:11px;
+ font-weight:650;
+ line-height:1.25;
+}
+.public-site #home-hero #experiences [data-tour-facts] svg {
+ width:15px;height:15px;flex:none;color:var(--p-red);
+}
+.public-site #home-hero #experiences article:has([data-tour-facts]) [data-mobile-amenities]
+ :is(button[aria-label="2-hour ticket"],button[aria-label="Full-day ticket"]) {display:none;}
+
+/* The walking pin reaches the top of its SVG view box. */
+.public-site #home-hero #experiences [data-mobile-amenities] button[aria-label="Walking included"] svg {
+ overflow:visible;
 }

@@ -29,10 +29,11 @@ const {ReviewEditor}=await import('../../src/app/admin/reviews-editor.tsx');
 const h=React.createElement, render=element=>renderToStaticMarkup(element);
 const id='00000000-0000-4000-8000-000000000001';
 
-test('every website section retains every submitted field and draft/publish actions',()=>{
+test('website forms submit current fields and omit default navigation duplicates',()=>{
+  const hiddenNavigationFields = new Set(['nav.0.label','nav.0.link','nav.3.label','nav.3.link']);
   for(const section of editableWebsiteSections){
     const html=render(h(WebsiteSectionEditor,{operatorId:id,sectionId:section.id,content:initialWebsiteContent,values:initialWebsiteContent,stamp:'fixture',setValues(){}}));
-    for(const field of section.fields)assert.ok(html.includes(`name="${field.key}"`),`${section.id}: ${field.key}`);
+    for(const field of section.fields)assert.equal(html.includes(`name="${field.key}"`),!hiddenNavigationFields.has(field.key),`${section.id}: ${field.key}`);
     assert.match(html,/<button(?=[^>]*name="operation")(?=[^>]*value="draft")[^>]*>/);assert.match(html,/<button(?=[^>]*name="operation")(?=[^>]*value="publish")[^>]*>/);
   }
 });

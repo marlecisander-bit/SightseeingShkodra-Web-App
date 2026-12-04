@@ -6,7 +6,8 @@ import { bookingDate } from "./booking-presentation";
 import { checkoutStorageKey } from "@/modules/booking/checkout-browser-state";
 
 import { BookingProgress, BookingAction, BookingSummary, BookingPriceBreakdown } from "./booking-controls";
-import { BookingPassCard } from "./booking-pass";
+import { MobileBookingReview } from "./mobile-booking-review";
+import { BookingPassCard, CompactBookingPass } from "./booking-pass";
 import { Button } from "@/components/ui/button";
 import { useEffect, useEffectEvent, useRef, useState, useId } from "react";
 import { BookingFields, useBooking } from "./booking";
@@ -78,8 +79,9 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
   const heading = useRef<HTMLHeadingElement>(null);
   const flow = useRef<HTMLDivElement>(null);
   const selectingTickets = compactTickets && !attempt?.hold;
+  const reviewingTickets = compactTickets && review;
   const step=dedicated?(order?3:attempt?.hold?2:1):(order||attempt?.hold?3:selectionStep);
-  useEffect(()=>{if(!restoring){heading.current?.focus({preventScroll:true});if(!selectingTickets)heading.current?.scrollIntoView({block:"start",behavior:"instant"});}},[step,restoring,selectingTickets]);
+  useEffect(()=>{if(!restoring){heading.current?.focus({preventScroll:true});if(!selectingTickets)heading.current?.scrollIntoView({block:"start",behavior:"instant"});}},[step,restoring,selectingTickets,reviewingTickets]);
   function save(value: Attempt | null) {
     setAttempt(value);
     try {
@@ -181,13 +183,17 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
     }
   }
   const departures = availability.quote?.departures ?? [];
-  const dailyDeparture = compactTickets && product?.mode === "whole_day" && departures.length === 1
-    ? departures[0]
+  const displayDepartures = availability.pendingQuote?.departures ?? departures;
+  const dailyDeparture = compactTickets && product?.mode === "whole_day" && displayDepartures.length === 1
+    ? displayDepartures[0]
     : undefined;
-  const selected = dailyDeparture?.available ? dailyDeparture : departures.find(
-    (departure) => departure.id === selection.departureId && departure.available,
+  const selected = departures.find(
+    (departure) => departure.id === (dailyDeparture?.id ?? selection.departureId) && departure.available,
   );
   const selectedTotal = selected?.passengerQuote?.total ?? (compactTickets && selected ? availability.quote?.total : undefined);
+  const priceSnapshot = selected?.passengerQuote ?? availability.pendingQuote?.departures.find(
+    (departure) => departure.id === (dailyDeparture?.id ?? selection.departureId),
+  )?.passengerQuote;
   const active = attempt?.hold?.status === "active" && remaining > 0;
   async function reserve() {
     const value =
@@ -284,7 +290,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
             : order.status === "cancelled"
               ? "Your booking was cancelled."
               : "Your order needs attention."
-          : dedicated ? attempt?.hold ? "Contact & review" : "Choose seats"
+          : dedicated ? attempt?.hold ? compactTickets ? reviewingTickets ? "Review booking" : "Contact details" : "Contact & review" : "Choose seats"
           : attempt?.hold
             ? review && !mobileDialog ? "Review and confirm" : "Contact details"
             : selectionStep === 1 ? "Date and departure" : "Passengers"}
@@ -317,24 +323,34 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
       )}
       {attempt?.hold ? (
         <>
-          {!order && (
+          {!order && (!compactTickets || !active) && (
             <p role="timer" aria-label="Time remaining">
               {active
                 ? `Seats held for ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`
                 : "Seat hold expired. Choose a departure again."}
             </p>
           )}
-          {!order&&dedicated&&<p className="p-ticket-policy"><strong>Pay at the van by cash or card.</strong> No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</a></p>}
-          {!order && attempt.hold.passengerSnapshot && <details className="p-ticket-price-details"><summary>Price breakdown</summary><BookingPriceBreakdown snapshot={attempt.hold.passengerSnapshot} showTotal={false}/></details>}
+          {!order&&dedicated&&!compactTickets&&<p className="p-ticket-policy"><strong>Pay at the van by cash or card.</strong> No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</a></p>}
+          {!order && !compactTickets && attempt.hold.passengerSnapshot && <details className="p-ticket-price-details"><summary>Price breakdown</summary><BookingPriceBreakdown snapshot={attempt.hold.passengerSnapshot} showTotal={false}/></details>}
           {order ? (
-            <><BookingPassCard order={order}/><Button className="p-button p-button-booking" onClick={reset}>Book another day</Button></>
+            <>
+              {order.bookingStatus === "confirmed"
+                ? <CompactBookingPass order={order} title={product?.title} customerName={submitted?.name??customer.name}/>
+                : <BookingPassCard order={order}/>}
+              {(!compactTickets || order.bookingStatus !== "confirmed") && <Button className="p-button p-button-booking" onClick={reset}>Book another day</Button>}
+            </>
           ) : active ? (
             <form id={checkoutFormId}
               onSubmit={(event) => {
                 event.preventDefault();
                 const phone = normalizeCustomerPhone(customer.phone);
                 if (!phone) { setError("Enter your phone number with + and country code, for example +355 69 123 4567."); setReview(false); return; }
-                if (!review&&!mobileDialog&&!dedicated) { setReview(true); requestAnimationFrame(()=>heading.current?.focus()); return; }
+                if (!review && (compactTickets || (!mobileDialog && !dedicated))) {
+                  setError("");
+                  setReview(true);
+                  if (!compactTickets) requestAnimationFrame(()=>heading.current?.focus());
+                  return;
+                }
                 void perform(async () => {
                   const details = submitted ?? { ...customer, phone };
                   setSubmitted(details);
@@ -347,7 +363,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
                 });
               }}
             >
-              {(!review||mobileDialog||dedicated) && <div className="p-contact-fields"><Field label="Full name">
+              {(compactTickets ? !review : !review||mobileDialog||dedicated) && <div className="p-contact-fields"><Field label="Full name">
                 <input
                   required
                   maxLength={200}
@@ -390,22 +406,26 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
                     setCustomer({ ...customer, phone: e.target.value })
                   }
                 />
-              <small id={phoneHelpId}>Include your country code. The operator may contact you about your booking or departure. WhatsApp is preferred.</small>
+              <small id={phoneHelpId}>{compactTickets ? "Include your country code. A number with WhatsApp is preferred." : "Include your country code. The operator may contact you about your booking or departure. WhatsApp is preferred."}</small>
               </Field>
               </div>}
               {mobileDialog&&<p className="p-mobile-confirmation-terms">Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure.</p>}
-              {review && !mobileDialog && <div className="p-review-contact"><h3>Contact details</h3><p>{customer.name}<br/>{customer.email}{customer.phone && <><br/>{customer.phone}</>}</p><Button type="button" className="p-text-button" disabled={busy || Boolean(submitted)} onClick={()=>setReview(false)}>Edit contact details</Button><p>Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure.</p></div>}
-              <BookingAction form={checkoutFormId} total={attempt.total} currency={attempt.hold.passengerSnapshot?.currency??availability.quote?.currency??"EUR"}>
-                <Button type="button" className="p-text-button p-booking-back" disabled={busy || Boolean(submitted)} onClick={() => { if(review&&!mobileDialog&&!dedicated) setReview(false); else void perform(restart); }}>{dedicated?"Edit seats":"Back"}</Button><Button className={`p-button p-button-booking p-transaction-action`} disabled={busy || !active}>
+              {review && !mobileDialog && !compactTickets && <div className="p-review-contact"><h3>Contact details</h3><p>{customer.name}<br/>{customer.email}{customer.phone && <><br/>{customer.phone}</>}</p><Button type="button" className="p-text-button" disabled={busy || Boolean(submitted)} onClick={()=>setReview(false)}>Edit contact details</Button><p>Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure.</p></div>}
+              {reviewingTickets && <MobileBookingReview
+                date={chosen.date} time={attempt.time}
+                counts={chosen.passengers??{adult:chosen.guests,child:0,infant:0}}
+                meetingPoint={currentMeetingPoint} snapshot={attempt.hold.passengerSnapshot}/>}
+              <BookingAction form={checkoutFormId} total={compactTickets && !reviewingTickets ? undefined : attempt.total} currency={attempt.hold.passengerSnapshot?.currency??availability.quote?.currency??"EUR"}>
+                <Button type="button" className="p-text-button p-booking-back" disabled={busy || Boolean(submitted)} onClick={() => { if(review&&(compactTickets||(!mobileDialog&&!dedicated))) setReview(false); else void perform(restart); }}>{dedicated&&!compactTickets?"Edit seats":"Back"}</Button><Button className={`p-button p-button-booking p-transaction-action`} disabled={busy || !active}>
                 {busy
                   ? review||mobileDialog||dedicated ? "Confirming booking…" : "Saving…"
                   : submitted
                     ? "Retry confirming reservation"
-                    : review||mobileDialog||dedicated ? "Confirm booking" : "Review booking"}
+                    : compactTickets && !reviewingTickets ? "Continue" : review||mobileDialog||dedicated ? "Confirm booking" : "Review booking"}
               </Button></BookingAction>
             </form>
           ) : null}
-          {!order && (!active || (review && !mobileDialog)) && (
+          {!order && (!active || (review && !mobileDialog && !compactTickets)) && (
             <Button
               className="p-text-button"
               disabled={busy}
@@ -418,10 +438,12 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
       ) : (
         <>
           {!attempt && <BookingFields mobileDialog={mobileDialog} dedicated={dedicated} compactTickets={compactTickets} hideDeparture={Boolean(dailyDeparture)} stage={dedicated?"all":selectionStep===1?"when":"who"}/>}
-          {selectingTickets && !attempt && selected?.passengerQuote && (
+          {selectingTickets && !attempt && priceSnapshot && (
             <details className="p-ticket-price-details">
               <summary>Price details</summary>
-              <BookingPriceBreakdown snapshot={selected.passengerQuote} showTotal={false}/>
+              <div data-price-refresh={!selected || undefined} aria-hidden={!selected || undefined}>
+                <BookingPriceBreakdown snapshot={priceSnapshot} showTotal={false}/>
+              </div>
             </details>
           )}
           {(selectingTickets||!dedicated||selected||attempt)&&<BookingAction compact={selectingTickets} selectionLabel={selectingTickets ? undefined : selectionLabel} total={attempt?.total??selectedTotal} currency={availability.quote?.currency??"EUR"}>
@@ -441,7 +463,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
       )}
       </div>
 
-      {!order && (!dedicated||attempt?.hold) && <BookingSummary compact={!dedicated} experience={dedicated?product?.title:undefined} meetingPoint={dedicated||mobileDialog&&step===3?currentMeetingPoint:undefined} date={chosen.date} time={attempt?.time??selected?.startTime} counts={chosen.passengers??{adult:chosen.guests,child:0,infant:0}} total={attempt?.total??selected?.passengerQuote?.total} currency={availability.quote?.currency}/>}
+      {!order && !compactTickets && (!dedicated||attempt?.hold) && <BookingSummary compact={!dedicated} experience={dedicated?product?.title:undefined} meetingPoint={dedicated||mobileDialog&&step===3?currentMeetingPoint:undefined} date={chosen.date} time={attempt?.time??selected?.startTime} counts={chosen.passengers??{adult:chosen.guests,child:0,infant:0}} total={attempt?.total??selected?.passengerQuote?.total} currency={availability.quote?.currency}/>}
       </div>
 
     </div>

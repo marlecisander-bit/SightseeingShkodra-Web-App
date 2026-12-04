@@ -35,3 +35,16 @@
 .toggle strong{text-align:right;line-height:1.3;}
 .toggle:focus-visible{outline:2px solid var(--brand-focus);outline-offset:2px;}
 .toggle + div:not([hidden]){margin-block-start:8px;}
+
+.nativeDate{position:relative;cursor:pointer;}
+.nativeDate:focus-within{outline:2px solid var(--brand-focus);outline-offset:2px;}
+.nativeDate input{
+ position:absolute;
+ inset:0;
+ inline-size:100%;
+ block-size:100%;
+ margin:0;
+ padding:0;
+ opacity:0;
+ cursor:pointer;
+}
