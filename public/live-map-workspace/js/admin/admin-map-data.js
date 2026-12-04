@@ -377,14 +377,21 @@ function adminRenderStopSequence(sequence) {
         const p = adminFeatureProperties(layer);
         const option = document.createElement('option');
         option.value = p.objectId;
-        option.textContent = (p.stopNumber || '?') + '. ' + (p.name || 'Unnamed stop');
+        option.textContent = p.stopNumber ? p.stopNumber + '. ' + (p.name || 'Unnamed stop') : p.name || 'Unnamed stop';
         if (select) select.appendChild(option);
     });
     (sequence || []).forEach(function(id, index) {
         const stop = stops.find(function(layer) { return adminFeatureProperties(layer).objectId === id; });
-        const row = document.createElement('div');
+        const row = document.createElement('li');
         row.className = 'sequence-item';
-        row.textContent = (index + 1) + '. ' + (stop ? adminFeatureProperties(stop).name : id);
+        const number = document.createElement('span');
+        number.className = 'sequence-number';
+        number.setAttribute('aria-hidden', 'true');
+        number.textContent = (index + 1) + '.';
+        const name = document.createElement('span');
+        name.className = 'sequence-name';
+        name.textContent = stop ? adminFeatureProperties(stop).name || 'Unnamed stop' : 'Unavailable stop';
+        row.append(number, name);
         if (list) list.appendChild(row);
     });
 }

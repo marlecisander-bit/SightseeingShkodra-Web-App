@@ -347,11 +347,6 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
             </h2>
 
 
-                <div class="editor-subtitle">
-                Stop / POI information
-            </div>
-
-
             <div class="form-group">
 
                 <label>
@@ -421,16 +416,16 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
                     data-event="change">
 
                 <div class="poi-sticker-help">
-                    Choose a PNG, JPEG, or WebP. The background is removed and the object is fitted automatically.
+                    PNG, JPEG, or WebP. Background removed automatically.
                 </div>
 
             </div>
 
 
             <div class="form-group" id="stop-appearance-group">
-                <label for="stop-photo-url">Stop photograph URL</label>
+                <label for="stop-photo-url">Stop photo URL</label>
                 <input id="stop-photo-url" type="url" placeholder="https://…" aria-describedby="stop-photo-help">
-                <small id="stop-photo-help">Use an existing HTTPS photo URL. Saving an empty URL removes the photograph. Save to draft, then Publish to update the public map.</small>
+                <small id="stop-photo-help">Use HTTPS. Clear the URL to remove the photo.</small>
                 <label for="stop-color">Stop color</label>
                 <input id="stop-color" type="color">
             </div>
@@ -589,11 +584,6 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
             </h2>
 
 
-                <div class="editor-subtitle">
-                Route appearance, direction and stop sequence
-            </div>
-
-
             <div class="form-group">
 
                 <label>
@@ -693,20 +683,18 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
             <div id="auto-route-builder">
 
                 <div class="auto-route-heading">
-                    Auto Route / Road Snap
+                    Road routing
                 </div>
 
 
                 <div class="auto-route-help">
 
-                    Generate a closed road route from the Stop Order. Edit route vertices manually for adjustments.
+                    Build a road trace from the stop order.
 
                 </div>
 
 
-                <div id="auto-route-status">
-                    Ready. Build a Stop Order first.
-                </div>
+                <div id="auto-route-status" role="status"></div>
 
 
 
@@ -728,7 +716,7 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
                 <div class="auto-route-toggle">
 
                     <span>
-                        Close route back to first stop
+                        Return to the first stop
                     </span>
 
                     <input
@@ -746,7 +734,7 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
                     id="auto-route-generate-button"
                             data-action="generateAutoRouteFromStopOrder">
 
-                    Generate Route on Roads
+                    Generate road trace
 
                 </button>
 
@@ -756,10 +744,7 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
 
                 <div class="auto-route-map-hint">
 
-                    Manual fine editing remains available with
-                    Leaflet-Geoman. Route lines are excluded from
-                    snapping targets, so nearby outbound/return lines
-                    will not pull vertices into each other.
+                    You can still adjust vertices on the map.
 
                 </div>
 
@@ -777,24 +762,17 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
 
                 <div class="sequence-help">
 
-                    Define the real operational order of
-                    the stops. The same stop can appear
-                    more than once for outbound and return.
+                    Stops can repeat for the return trip.
 
                 </div>
 
 
-                <div id="sequence-status">
-                    Checking Stop Order...
-                </div>
-
-
-                <div id="stop-sequence-list"></div>
+                <ol id="stop-sequence-list" aria-label="Stop order" role="list"></ol>
 
 
                 <div class="sequence-add-row">
 
-                    <select id="sequence-stop-select"></select>
+                    <select id="sequence-stop-select" aria-label="Stop to add"></select>
 
 
                     <button
@@ -812,7 +790,7 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
                 <button
                     class="btn-light btn-full"
                     type="button"
-                            data-action="autoBuildSequence">Build order 1–5–1</button>
+                            data-action="autoBuildSequence">Build order from stops</button>
 
             </div>
 
