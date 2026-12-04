@@ -19,6 +19,11 @@
         adminRenderMapData(clone(this.savedData));window.adminMapData.changeRevision++;window.adminMapData.hasChanges=false;window.app.state.unpublishedChanges=0;this.formDirty=false;
         const count=document.getElementById('unpublished-count');if(count){count.textContent='0';count.hidden=true;}
         for(const id of ['point-editor','route-editor']){const el=document.getElementById(id);if(el)el.style.display='none';}document.getElementById('workspace')?.classList.remove('editor-open');
+        if (this.scopedRoute?.recoveredDraft) {
+            this.scopedRoute.recoveredDraft = null;
+            document.getElementById('restore-browser-route-draft').hidden = !this.scopedRoute.browserDraft;
+            document.getElementById('publish-button').disabled = !!this.scopedRoute.publishedVersion;
+        }
         window.app.helpers.showToast('Unsaved changes discarded. The saved draft and public map were not changed.');return true;
     };
     workflow.checkHead=async function(client,projectId){

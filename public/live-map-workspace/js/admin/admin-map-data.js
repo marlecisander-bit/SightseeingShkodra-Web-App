@@ -216,24 +216,69 @@ function adminRouteDraftKey() {
         window.liveMapWorkspace.editorUserId + ':' + window.liveMapWorkspace.routeVersion;
 }
 
-async function adminReadSelectedRoute() {
-    const result = await adminRouteDraftRequest();
-    const version = window.liveMapWorkspace.routeVersion;
-    let local = null;
-    if (!result.sharedAvailable) {
-        try { local = JSON.parse(localStorage.getItem(adminRouteDraftKey())); } catch {}
+function adminReadBrowserDraft() {
+    try {
+        const raw = localStorage.getItem(adminRouteDraftKey());
+        const data = JSON.parse(raw);
+        return data?.type === 'FeatureCollection' && Array.isArray(data.features) ? { raw, data } : null;
+    } catch {
+        return null;
     }
-    const data = local || result.shared?.map_data || result.source;
-    if (version === 121) {
-        for (const feature of data.features) {
-            if (feature.geometry.type === 'LineString' && feature.properties?.active !== false && !feature.properties?.productSlug) {
-                feature.properties = { ...feature.properties, productSlug: 'hop-on-hop-off-daily-ticket' };
-            }
+}
+
+function adminAssignRouteProduct(data, version) {
+    if (version !== 121) return;
+    for (const feature of data.features) {
+        if (feature.geometry.type === 'LineString' && feature.properties?.active !== false && !feature.properties?.productSlug) {
+            feature.properties = { ...feature.properties, productSlug: 'hop-on-hop-off-daily-ticket' };
         }
     }
-    return { data, sharedAvailable: result.sharedAvailable, revision: result.shared?.revision ?? null,
-        draft: !!(local || result.shared), publishedVersion: result.shared?.published_version ?? null };
 }
+
+function adminOpenSelectedRoute() {
+    const layer = adminGetAllLayers().find(item => item.feature?.geometry?.type === 'LineString' && item.feature.properties.active !== false);
+    if (!layer) return;
+    window.adminShell?.select('routes');
+    adminSelectLayer(layer);
+    requestAnimationFrame(() => {
+        adminGetMap().invalidateSize();
+        adminGetMap().fitBounds(window.adminMapData.layerGroup.getBounds(), { padding: [40, 40] });
+    });
+}
+
+async function adminReadSelectedRoute() {
+    const result = await adminRouteDraftRequest();
+    const local = adminReadBrowserDraft();
+    const data = (!result.sharedAvailable && local?.data) || result.shared?.map_data || result.source;
+    adminAssignRouteProduct(data, window.liveMapWorkspace.routeVersion);
+    return { data, sharedAvailable: result.sharedAvailable, revision: result.shared?.revision ?? null,
+        draft: !!((!result.sharedAvailable && local) || result.shared), publishedVersion: result.shared?.published_version ?? null,
+        browserDraft: result.sharedAvailable ? local : null, recoveredDraft: null };
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('restore-browser-route-draft')?.addEventListener('click', function() {
+        const state = window.app.state;
+        const workflow = window.adminWorkflow;
+        const route = workflow.scopedRoute;
+        if (!route?.browserDraft || state.mapLoadInFlight || state.mapSaveInFlight || !state.loadedMapProjectId) return;
+        const prompt = workflow.hasUnsaved()
+            ? 'Replace unsaved edits in this editor with the browser draft? The shared draft stays unchanged until you save.'
+            : 'Load the browser draft for review? The shared draft stays unchanged until you save.';
+        if (!window.confirm(prompt)) return;
+        const recovery = adminReadBrowserDraft();
+        if (!recovery) return window.app.helpers.showToast('The browser draft is no longer available.');
+        adminAssignRouteProduct(recovery.data, window.liveMapWorkspace.routeVersion);
+        adminRenderMapData(recovery.data);
+        workflow.applied();
+        route.recoveredDraft = recovery;
+        this.hidden = true;
+        document.getElementById('publish-button').disabled = true;
+        adminMarkChanged();
+        adminOpenSelectedRoute();
+        window.app.helpers.showToast('Browser draft restored for review. Save Draft to update the shared draft.');
+    });
+});
 
 let adminMapRequest = 0;
 async function adminLoadLatestMap() {
@@ -262,14 +307,12 @@ async function adminLoadLatestMap() {
             document.getElementById('publish-button').disabled = !scoped.sharedAvailable || !!scoped.publishedVersion;
             if (scoped.publishedVersion) adminSeasonRouteLink(scoped.publishedVersion);
             if (!scoped.sharedAvailable) document.getElementById('editor-feedback').textContent = 'Shared drafts are unavailable. Save Draft keeps changes in this browser.';
-            const layer = adminGetAllLayers().find(item => item.feature?.geometry?.type === 'LineString' && item.feature.properties.active !== false);
-            if (layer) {
+            document.getElementById('restore-browser-route-draft').hidden = !scoped.browserDraft;
+            if (scoped.browserDraft) {
+                document.getElementById('editor-feedback').textContent = 'A browser draft is available to restore.';
                 window.adminShell?.select('routes');
-                adminSelectLayer(layer);
-                requestAnimationFrame(() => {
-                    adminGetMap().invalidateSize();
-                    adminGetMap().fitBounds(window.adminMapData.layerGroup.getBounds(), { padding: [40, 40] });
-                });
+            } else {
+                adminOpenSelectedRoute();
             }
             return;
         }

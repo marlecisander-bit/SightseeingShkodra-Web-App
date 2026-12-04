@@ -56,6 +56,16 @@
                 if (route.sharedAvailable) {
                     const result = await adminRouteDraftRequest({ status, revision: route.revision, map });
                     route.revision = result.revision;
+                    if (route.recoveredDraft) {
+                        try {
+                            if (localStorage.getItem(adminRouteDraftKey()) === route.recoveredDraft.raw) {
+                                localStorage.removeItem(adminRouteDraftKey());
+                            }
+                        } catch {}
+                        route.recoveredDraft = null;
+                        route.browserDraft = adminReadBrowserDraft();
+                        document.getElementById('restore-browser-route-draft').hidden = !route.browserDraft;
+                    }
                     route.publishedVersion = null;
                     document.getElementById('publish-button').disabled = false;
                     adminSeasonRouteLink(window.liveMapWorkspace.routeVersion);
