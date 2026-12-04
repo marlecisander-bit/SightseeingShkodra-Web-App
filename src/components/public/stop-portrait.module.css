@@ -28,3 +28,7 @@ button[aria-pressed=true] .compact .frame{box-shadow:0 0 0 3px white,0 0 0 5px c
 .card .number{top:10px;left:10px;width:30px;height:30px;border:0;border-radius:8px;font-size:15px;}
 .card .name{padding:14px 12px 4px;text-align:left;font-size:15px;}
 button:hover .card .frame,button[aria-pressed=true] .card .frame{transform:none;box-shadow:none;}
+
+@media (min-width: 1024px) {
+ :global(.p-home-stops) .card .name {padding:14px 16px 4px;}
+}

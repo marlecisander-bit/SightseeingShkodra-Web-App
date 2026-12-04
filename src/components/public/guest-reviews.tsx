@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { GuestReview, ReviewSelection } from '@/modules/content/reviews';
 import { ExpandableText } from './expandable-text';
 import styles from './guest-reviews.module.css';
@@ -14,13 +14,13 @@ export function ReviewCard({review:r,label="View original"}:{review:GuestReview;
  </article>;
 }
 export function GuestReviews({selection,labels={},eyebrow='LOVED BY OUR GUESTS',title='Your stories belong here.',subtitle='Real experiences from people who explored Shkodra with us.'}:{labels?:Record<string,string>;selection:ReviewSelection;eyebrow?:string;title?:string;subtitle?:string}) {
- const rail=useRef<HTMLDivElement>(null),[active,setActive]=useState(0);
+ const rail=useRef<HTMLDivElement>(null),railId=useId(),[active,setActive]=useState(0);
  if(!selection.reviews.length)return null;
  return <section className={`${styles.section} p-section`} aria-label="Guest reviews"><div className="p-container">
  <p className="p-eyebrow">{eyebrow}</p><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}<p className={styles.curated}>A curated selection of guest reviews from the sources shown.</p>
- <div className={styles.rail} ref={rail} onScroll={()=>{const el=rail.current;if(el){const cards=Array.from(el.children) as HTMLElement[];let closest=0;cards.forEach((card,i)=>{if(Math.abs(card.offsetLeft-el.scrollLeft)<Math.abs(cards[closest].offsetLeft-el.scrollLeft))closest=i;});setActive(closest);}}}>
+ <div className={styles.rail} ref={rail} id={railId} tabIndex={0} role="region" aria-label="Browse guest reviews" onScroll={()=>{const el=rail.current;if(el){const cards=Array.from(el.children) as HTMLElement[];let closest=0;cards.forEach((card,i)=>{if(Math.abs(card.offsetLeft-el.scrollLeft)<Math.abs(cards[closest].offsetLeft-el.scrollLeft))closest=i;});setActive(closest);}}}>
  {selection.reviews.map(r=><ReviewCard key={r.id} review={r} label={labels["labels.originalReview"]}/>)}</div>
- <div className={styles.dots} aria-label="Choose review">{selection.reviews.map((r,i)=><button key={r.id} type="button" aria-label={`Show review ${i+1}`} aria-pressed={active===i} onClick={()=>{const el=rail.current,card=el?.children[i] as HTMLElement|undefined;if(el&&card)el.scrollTo({left:card.offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}}><span/></button>)}</div>
+ <div className={styles.dots} role="group" aria-label="Choose review">{selection.reviews.map((r,i)=><button key={r.id} type="button" aria-controls={railId} aria-label={`Show reviews starting at ${i+1}`} aria-pressed={active===i} onClick={()=>{const el=rail.current,card=el?.children[i] as HTMLElement|undefined;if(el&&card)el.scrollTo({left:card.offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}}><span/></button>)}</div>
  <div className={styles.actions}>{selection.settings.google_reviews_url&&<a className="ss-button" href={selection.settings.google_reviews_url} target="_blank" rel="noopener noreferrer">{labels["labels.reviews"]??"See all reviews on Google Maps"}</a>}{selection.settings.leave_review_url&&<a className="ss-button" href={selection.settings.leave_review_url} target="_blank" rel="noopener noreferrer">{labels["labels.leaveReview"]??"Leave a review"}</a>}</div>
  </div></section>;
 }
