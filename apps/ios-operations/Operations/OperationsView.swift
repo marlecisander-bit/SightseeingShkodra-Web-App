@@ -306,9 +306,10 @@ private struct BookingContactSection: View {
                     }
                     if let phone = contact.phone, !phone.isEmpty {
                         Text(phone).textSelection(.enabled)
-                        if let call = phoneURL(phone, scheme: "tel"),
-                           let message = phoneURL(phone, scheme: "sms") {
-                            Link(destination: call) { Label("Call customer", systemImage: "phone") }
+                        if let whatsapp = whatsappURL(phone) {
+                            Link(destination: whatsapp) { Label("Message on WhatsApp", systemImage: "message.fill") }
+                        }
+                        if let message = phoneURL(phone, scheme: "sms") {
                             Link(destination: message) { Label("Text customer", systemImage: "message") }
                         }
                     }
@@ -349,6 +350,20 @@ private struct BookingContactSection: View {
         let number = phone.filter { !" ().-".contains($0) }
         guard number.range(of: #"^\+?[0-9]{3,20}$"#, options: .regularExpression) != nil else { return nil }
         return URL(string: "\(scheme):\(number)")
+    }
+
+    private func whatsappURL(_ phone: String) -> URL? {
+        let number = phone.filter { !$0.isWhitespace && !"().-".contains($0) }
+        let digits: Substring
+        if number.hasPrefix("+") {
+            digits = number.dropFirst()
+        } else if number.hasPrefix("00") {
+            digits = number.dropFirst(2)
+        } else {
+            return nil
+        }
+        guard digits.range(of: #"^[1-9][0-9]{6,14}$"#, options: .regularExpression) != nil else { return nil }
+        return URL(string: "https://wa.me/\(digits)")
     }
 
     private func emailURL(_ email: String) -> URL? {
