@@ -6,7 +6,7 @@ import styles from './route-stops.module.css';
 export function RouteStopsEditor({records,stops,stopsAvailable}:{records:DestinationRecord[];stops:DestinationStop[];stopsAvailable:boolean}) {
  return <section className={styles.panel} aria-label="Route stop presentation">
   <p>Review the published Live Map stops and their linked website destinations. Use All destinations to edit or link a destination.</p>
-  <p className={styles.note}>Manage map pin names, map photos, locations, route order and GPS in Calendar → Live Map admin.</p>
+  <p className={styles.note}>Publish the linked destination’s main image to update its photo on the homepage and Live Map. Manage stop locations, route order and GPS in Live Map admin.</p>
   {!stopsAvailable&&<p role="status">Published Live Map stops are temporarily unavailable. Existing links are preserved. Destination content remains available in All destinations.</p>}
   {stopsAvailable&&!stops.length&&<p>No published route stops are available yet.</p>}
   <ol className={styles.list}>{stops.map((stop,index)=>{

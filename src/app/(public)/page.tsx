@@ -8,6 +8,7 @@ import {loadPublicPartners} from '@/modules/content/partners-server';
 import {homepageVisible} from '@/modules/content/website-schema';
 import {Suspense} from "react";
 import type {WebsiteContent} from "@/modules/content/website-schema";
+import { publishedStopPhotos } from '@/modules/content/stop-photos';
 import { getPublicDestinations } from "@/modules/content/destinations-server";
 import { getPublicReviews } from "@/modules/content/reviews-server";
 import { getHomepage } from "@/modules/content/homepage-server";
@@ -32,12 +33,13 @@ async function PublishedHomepageDetails({ content, fixedDeparture, productSlug, 
     .map(place => ({...place,text:place.text.trim() || place.detail.trim() || place.story.trim()}));
   const map = mapForPublicOffer(tracking?.map, productSlug, fixedDeparture);
   const orderedIds = new Set(map?.routes.flatMap(route => route.stopSequence ?? []));
-  const mapStops = routeItinerary(null,map,guides).stops
+  const stopPhotos = publishedStopPhotos(places);
+  const mapStops = routeItinerary(null,map,guides,stopPhotos).stops
     .filter(stop => !orderedIds.size || orderedIds.has(stop.id));
   return <HomepageDetails itinerary={fixedDeparture && productTitle ? {title:productTitle,stops:mapStops} : undefined}
     content={content} showRoute={showRoute && mapStops.length > 0}
     stops={mapStops.map(stop=>({id:stop.id,label:stop.name}))}
-    reviews={reviews} places={guides} partners={partners}/>;
+    reviews={reviews} places={guides} partners={partners} stopPhotos={stopPhotos}/>;
 }
 
 export default async function Home() {
