@@ -21,7 +21,8 @@ export function safeAdminReturn(value:unknown):string {
   if(seen.has(key))return '/admin';
   seen.add(key);
   if(key==='product'&&match[2]==='products'&&uuid.test(item))continue;
-  if(key==='tab'&&match[2]==='products'&&['details','prices','schedule','website'].includes(item))continue;
+  if(key==='tab'&&match[2]==='products'&&['details','prices','schedule','website','tracking-hours'].includes(item))continue;
+  if(match[2]==='products'&&query.get('tab')==='schedule'&&key==='schedule'&&uuid.test(item))continue;
   if(key==='editDraft'&&match[2]==='live-map'&&item==='1'&&query.has('mapVersion'))continue;
   if(key==='mapVersion'&&match[2]==='live-map'&&/^[1-9]\d*$/.test(item)&&Number.isSafeInteger(Number(item)))continue;
   if(key==='booking'&&match[2]==='bookings'&&uuid.test(item))continue;
@@ -32,7 +33,7 @@ export function safeAdminReturn(value:unknown):string {
    if(key==='walkIn'&&item==='1')continue;
   }
   if(key==='create'&&match[2]==='bookings'&&item==='1')continue;
-  if(key==='date'&&['bookings','departures'].includes(match[2])&&/^\d{4}-\d{2}-\d{2}$/.test(item)&&!Number.isNaN(Date.parse(item))&&new Date(item).toISOString().slice(0,10)===item)continue;
+  if(key==='date'&&(['bookings','departures'].includes(match[2])||match[2]==='products'&&query.get('tab')==='schedule')&&/^\d{4}-\d{2}-\d{2}$/.test(item)&&!Number.isNaN(Date.parse(item))&&new Date(item).toISOString().slice(0,10)===item)continue;
   return '/admin';
  }
  return value;

@@ -10,7 +10,6 @@ export function MorePanel({operatorId,role,meetingPoint}:{operatorId:string;role
  return <div className={styles.more} data-more-panel><header><p className={styles.eyebrow}>Your business workspace</p><h1>Settings</h1><p>Settings, communications and your account.</p></header>
  {hasPermission(role,'operator.manage')&&<section className={styles.group}><h2>Booking settings</h2>{meetingPoint}</section>}
  {hasPermission(role,'tracking.manage')&&<section className={styles.group}><h2>Tracking</h2><ul>{row('Companion account and map tools','Manage the existing companion connection.',`${root}/live-map#tracking-tools`,'map-pin')}</ul></section>}
- {hasPermission(role,'bookings.read')&&<section className={styles.group}><h2>Notifications</h2><ul>{row('Booking alerts','Turn on alerts for this device.',`${root}/notifications`,'bell')}</ul></section>}
  {hasPermission(role,'integrations.manage')&&<section className={styles.group}><h2>Communications</h2><ul>{row('Booking email delivery','Delivery history, sender settings and troubleshooting.',`${root}/email`,'mail')}</ul></section>}
  <section className={styles.group}><h2>Account</h2><p>Current workspace role: {role.replaceAll('_',' ')}.</p><ul>{row('Switch workspace','Choose an existing workspace you can access.','/admin','users')}</ul><form action={signOut}><button type="submit"><AdminIcon name="log-out" size={18}/>Sign out</button></form></section>
  </div>;

@@ -3,7 +3,9 @@
  'use strict';
  const workspace=document.getElementById('workspace'),nav=document.getElementById('app-nav'),sidebar=document.getElementById('sidebar'),editor=document.getElementById('editor');
  if(!workspace||!window.adminIcon)return;
+ const embedded=window.self!==window.top;
  const pages={map:['Live map','map'],stops:['Stops','map-pin'],routes:['Route','bus-front'],more:['More','settings-2'],pois:['Places','images'],hours:['Operating hours','clock-3'],export:['Files & backup','file-text']};
+ if(embedded)delete pages.hours;
  function element(tag,className,text){const e=document.createElement(tag);if(className)e.className=className;if(text)e.textContent=text;return e;}
  function icon(name){return window.adminIcon(name);}
  function button(page,label,description){const b=element('button','admin-shortcut');b.type='button';b.dataset.adminPage=page;b.append(icon(pages[page][1]));const content=element('span');content.append(element('strong','',label||pages[page][0]));if(description)content.append(element('small','',description));b.append(content,icon('chevron-right'));return b;}
@@ -13,7 +15,7 @@
  const navNote=element('div','admin-nav-note');navNote.append(icon('shield-check'),element('span','','Apply edits, save a draft, then publish when ready.'));nav.append(navNote);
  const content=element('div','admin-content');layout.append(content);
  const more=element('main','admin-more');more.id='admin-more';more.tabIndex=-1;const moreHeading=element('div','admin-page-heading');moreHeading.append(element('p','admin-eyebrow','WORKSPACE'),element('h1','','More tools'),element('p','','Service settings, places and map backups.'));more.append(moreHeading);
- const moreTools=element('section','admin-surface admin-more-tools');for(const page of ['hours','pois','export'])moreTools.append(button(page,null,{hours:'Weekly hours and closed days',pois:'Manage points of interest',export:'Export a map or import a backup'}[page]));more.append(moreTools);
+ const moreTools=element('section','admin-surface admin-more-tools');for(const page of ['hours','pois','export'].filter(page=>pages[page]))moreTools.append(button(page,null,{hours:'Weekly hours and closed days',pois:'Manage points of interest',export:'Export a map or import a backup'}[page]));more.append(moreTools);
  const hoursSlot=element('section','admin-surface admin-hours-slot');more.append(hoursSlot);const hours=document.getElementById('service-hours-panel');if(hours)hoursSlot.append(hours);
  content.append(workspace,more);workspace.setAttribute('role','main');workspace.setAttribute('aria-label','Map editing workspace');sidebar.setAttribute('aria-label','Map tools');editor.setAttribute('aria-label','Edit selected map item');
  const close=element('button','admin-context-close');close.type='button';close.setAttribute('aria-label','Close map tools');close.append(icon('x'));document.getElementById('context-panel-title').append(close);
@@ -22,7 +24,7 @@
  const brand=document.getElementById('brand');const identity=element('div','admin-workspace-identity');identity.append(element('strong','','Live map'),element('span','','Sightseeing Shkodra'));brand.append(identity);
  const logout=document.querySelector('#header-right [data-action="adminLogout"]');if(logout){logout.prepend(icon('log-out'));logout.setAttribute('aria-label','Sign out');}
  const preview=document.querySelector('#header-right [data-action="previewPublicMap"]');if(preview)preview.prepend(icon('external-link'));
- if(window.self!==window.top){
+ if(embedded){
   const actions=document.getElementById('header-right');
   actions.classList.add('admin-workspace-actions');
   actions.setAttribute('role','group');

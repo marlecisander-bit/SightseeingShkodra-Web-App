@@ -14,9 +14,7 @@ for(const role of ['owner','admin','operations','content_editor'])test(`${role}:
  assert.ok(!groups.some(g=>g.id==='reports'));
  assert.equal(items.find(i=>i.id==='live-map')?.href,
   role==='content_editor'?undefined:'/admin/operator-fixture/live-map');
- const schedule=groups.find(group=>group.id==='tours');
- assert.deepEqual(schedule?.items.map(item=>item.href),
-  role==='content_editor'?undefined:['/admin/operator-fixture/departures']);
+ assert(!items.some(item=>item.section==='departures'));
 });
 test('dedicated Live Map area and active contextual views',()=>{
  assert.equal(Object.keys(adminAreaLabels).length,6);
@@ -24,7 +22,7 @@ test('dedicated Live Map area and active contextual views',()=>{
  assert.equal(activeAdminItem(g,'products','').id,'products');
  assert.equal(activeAdminItem(g,'live-map','').id,'live-map');
  assert.equal(g.find(group=>group.id==='live-map')?.items[0]?.href,'/admin/fixture/live-map');
- assert.equal(activeAdminItem(g,'departures','availability').id,'availability');
+ assert.equal(activeAdminItem(g,'departures','availability'),undefined);
  assert.equal(activeAdminItem(g,'content','faq').id,'faq');
  assert.equal(activeAdminItem(g,'content','').id,'content');
  assert.equal(g.flatMap(g=>g.items).find(i=>i.id==='live-map').href,'/admin/fixture/live-map');
@@ -46,5 +44,5 @@ test('public contact editors belong only to Website, including active legacy con
  const groups=adminNavigationGroups('fixture','owner');
  const website=groups.find(g=>g.id==='website'),more=groups.find(g=>g.id==='more');
  for(const id of ['business','whatsapp']){assert(website.items.some(i=>i.id===id));assert(!more.items.some(i=>i.id===id));assert.equal(activeAdminItem(groups,'content',id).id,id);}
- assert(more.items.every(i=>['more','notifications','email'].includes(i.section)));
+ assert(more.items.every(i=>['more','email'].includes(i.section)));
 });
