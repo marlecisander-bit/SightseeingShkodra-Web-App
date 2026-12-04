@@ -10,7 +10,7 @@ import { plannerClock, type DayPlannerData } from '@/modules/content/day-planner
 import type { StopPhotos } from '@/modules/content/stop-photos';
 import { nearbyBoardingAccuracy, routeBoarding, routeItinerary, walkingBoarding, walkingToNearestStop, type RoutePlace } from '@/modules/tracking/route-itinerary';
 import { expireRouteStatus, routeStatusDeadline, type RouteStatus } from '@/modules/tracking/route-status';
-import { sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
+import { safeWebsiteImage, sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
 import type { MeetingPoint } from '@/modules/booking/meeting-point';
 import { mapForPublicOffer, type Coordinate, type PublishedMap } from '@/modules/tracking/published-map';
 import styles from './route-explorer.module.css';
@@ -257,7 +257,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
         <div className={styles.panelBody} data-panel-scroll>
           {panel === 'stop' && selected && <>
             <div className={styles.stopDetail}>
-              {selectedPhoto && <Image unoptimized src={selectedPhoto} alt={selected.photo?.alt ?? selected.place?.alt ?? ''} width={88} height={68} />}
+              {selectedPhoto && <Image unoptimized={!safeWebsiteImage(selectedPhoto)} src={selectedPhoto} alt={selected.photo?.alt ?? selected.place?.alt ?? ''} width={88} height={68} />}
               <div><p className={styles.kicker}>{selected.stopType ? stopLabels[selected.stopType] : `Stop ${selectedIndex + 1} of ${stops.length}`}</p><h2>{selected.place?.name ?? selected.name}</h2>
                 {(selected.place?.text || selected.description) && <p>{selected.place?.text || selected.description}</p>}
                 {selected.place?.link?.startsWith('/explore/') && <a href={selected.place.link}>Visitor guide</a>}

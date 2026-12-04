@@ -50,6 +50,8 @@ const messages: Record<string, string> = {
   CONFLICT:
     "This request was already submitted with different details. Keep your original details when retrying.",
   RESERVATION_UNCERTAIN: "Retry the seat request before leaving so we can safely release any seats it reserved.",
+  RATE_LIMITED: "Too many booking attempts. Please wait a few minutes and try again.",
+  HOLD_EXISTS: "You already have seats on hold. Return to that booking or wait for the hold to expire.",
   SESSION_REQUIRED: "Your booking session has ended. Please start again.",
 };
 export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=false,compactTickets=false,onDialogStateChange}: {productHeading?:boolean;mobileDialog?:boolean;dedicated?:boolean;compactTickets?:boolean;onDialogStateChange?:(value:{dirty:boolean;busy:boolean})=>void} = {}) {

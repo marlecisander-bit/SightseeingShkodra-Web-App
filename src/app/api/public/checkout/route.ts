@@ -1,3 +1,4 @@
+import { checkoutNetworkKey } from "@/modules/booking/checkout-limits";
 import { normalizeCustomerPhone } from "@/modules/booking/customer-phone";
 import { passengerCount, type PassengerCounts } from "@/modules/booking/passengers";
 import { cookies } from "next/headers";
@@ -6,7 +7,8 @@ import {validProductId} from "@/modules/booking/products";
 import { getAvailability } from "@/modules/booking/availability-server";
 import { AvailabilityError } from "@/modules/booking/availability";
 import {
-  createHold,
+  allowCheckoutSession,
+  createCheckoutHold,
   readHold,
   releaseHold,
   HoldError,
@@ -25,7 +27,7 @@ import {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const headers = { "Cache-Control": "no-store" };
 const fail = (error: string, status = 400) =>
-  Response.json({ error }, { status, headers });
+  Response.json({ error }, { status, headers: status === 429 ? { ...headers, "Retry-After": "600" } : headers });
 export async function POST(request: Request) {
   // Next may normalize request.url to its listening hostname. Compare the browser
   // Origin against the actual Host header, never a visitor-supplied tenant value.
@@ -72,8 +74,12 @@ export async function POST(request: Request) {
       jar.get(checkoutCookie)?.value,
       secret,
     );
+    const operatorId = process.env.PUBLIC_OPERATOR_ID;
     if (body.action === "session" && Object.keys(body).length === 1) {
       if (!sessionKey) {
+        if (!operatorId || !uuid.test(operatorId)) return fail("UNAVAILABLE", 503);
+        const allowed = await allowCheckoutSession(operatorId, checkoutNetworkKey(request, secret));
+        if (!allowed) return fail("RATE_LIMITED", 429);
         const token = issueCheckoutSession(secret);
         jar.set(checkoutCookie, token, {
           httpOnly: true,
@@ -89,7 +95,6 @@ export async function POST(request: Request) {
       return Response.json({ ready: Boolean(sessionKey) }, { headers });
     }
     if (!sessionKey) return fail("SESSION_REQUIRED", 401);
-    const operatorId = process.env.PUBLIC_OPERATOR_ID;
     if (!operatorId || !uuid.test(operatorId)) return fail("UNAVAILABLE", 503);
     if (body.action === "hold") {
       if (
@@ -118,14 +123,14 @@ export async function POST(request: Request) {
       // Domain allocation checks capacity atomically. Do not reject a retry based on seats already held by this session.
       if (!quote.departures.some((d) => d.id === body.departureId))
         return fail("NOT_FOUND", 404);
-      const hold = await createHold({
+      const hold = await createCheckoutHold({
         operatorId,
         productId: product.id,
         departureId: body.departureId,
         quantity: body.guests,passengers,
         requestId: body.requestId,
         sessionKey,
-      });
+      }, checkoutNetworkKey(request, secret));
       return Response.json(
         { hold, serverNow: new Date().toISOString() },
         { headers },
@@ -203,7 +208,9 @@ export async function POST(request: Request) {
     if (error instanceof HoldError || error instanceof CheckoutError)
       return fail(
         error.code,
-        error.code === "UNAVAILABLE"
+        error.code === "RATE_LIMITED"
+          ? 429
+          : error.code === "UNAVAILABLE"
           ? 503
           : error.code === "NOT_FOUND"
             ? 404

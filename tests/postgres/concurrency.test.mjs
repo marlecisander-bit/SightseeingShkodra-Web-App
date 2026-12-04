@@ -644,3 +644,57 @@ test('permanent deletion serializes seat release with a replacement and retry is
  assert.equal((await observer.query("select count(*)::int n from audit_logs where entity_id=$1 and action='booking.deleted'",[b.id])).rows[0].n,1);
  assert.equal((await observer.query('select count(*)::int n from orders where id=$1',[order.orderId])).rows[0].n,1);
 });
+
+
+test('public checkout limits serialize across tabs and preserve release and idempotent retries', async () => {
+  const operator = '10000000-0000-4000-8000-000000000001';
+  const network = 'a'.repeat(64);
+  const session = 'b'.repeat(64);
+  const product = (await observer.query(`insert into products(operator_id,type,title,slug,status,pricing_rules,capacity_rules)
+    values($1,'van_tour','Public checkout limits',gen_random_uuid()::text,'published',
+      '{"version":1,"model":"per_guest","currency":"EUR","unit_price":1000}',
+      '{"version":1,"model":"departure_seats"}') returning id`, [operator])).rows[0].id;
+  const departures = (await observer.query(`insert into departures(operator_id,product_id,service_date,start_time,capacity,status)
+    values($1,$2,'2031-05-10','10:00',8,'scheduled'),($1,$2,'2031-05-10','11:00',8,'scheduled') returning id`, [operator, product])).rows;
+  const [firstRequest, secondRequest] = (await observer.query('select gen_random_uuid() id from generate_series(1,2)')).rows.map(row => row.id);
+  const hold = 'select id from create_public_checkout_hold_v1($1,$2,$3,$4,2,\'{"adult":2,"child":0,"infant":0}\',$5,$6)';
+  const a = [operator, departures[0].id, session, firstRequest, product, network];
+  const b = [operator, departures[1].id, session, secondRequest, product, network];
+  await first.query('begin');
+  let pending;
+  let held;
+  try {
+    held = (await first.query(hold, a)).rows[0].id;
+    pending = second.query(hold, b).then(() => null, error => error);
+    await waitForLock();
+    await first.query('commit');
+    assert.equal((await pending)?.code, 'PT409');
+  } finally {
+    await first.query('rollback');
+    if (pending) await pending;
+  }
+  const counter = "select request_count from private.checkout_rate_windows where operator_id=$1 and action='hold' and network_key=$2";
+  assert.equal((await observer.query(hold, a)).rows[0].id, held);
+  assert.equal((await observer.query(counter, [operator, network])).rows[0].request_count, 1);
+  await observer.query('select manage_hold_v1($1,$2,$3,true)', [operator, held, session]);
+  assert.ok((await observer.query(hold, b)).rows[0].id);
+  await observer.query(`update private.checkout_rate_windows set request_count=12
+    where operator_id=$1 and action='hold' and network_key=$2`, [operator, network]);
+  assert.equal((await observer.query(hold, b)).rows.length, 1);
+  await assert.rejects(observer.query(hold, [...a.slice(0, 2), 'c'.repeat(64), secondRequest, product, network]), { code: 'PT429' });
+
+  const issue = 'select throttle_checkout_session_v1($1,$2) as allowed';
+  for (let index = 0; index < 30; index++)
+    assert.equal((await observer.query(issue, [operator, network])).rows[0].allowed, true);
+  assert.equal((await observer.query(issue, [operator, network])).rows[0].allowed, false);
+  await observer.query(`update private.checkout_rate_windows set expires_at=clock_timestamp()-interval '1 second'
+    where operator_id=$1 and action='session' and network_key=$2`, [operator, network]);
+  assert.equal((await observer.query(issue, [operator, network])).rows[0].allowed, true);
+  await observer.query('set role anon');
+  try {
+    await assert.rejects(observer.query(issue, [operator, network]), { code: '42501' });
+    await assert.rejects(observer.query(hold, a), { code: '42501' });
+  } finally {
+    await observer.query('reset role');
+  }
+});

@@ -22,7 +22,39 @@ const nextConfig: NextConfig = {
       { source: "/:path*", destination: "https://sightseeingshkodra.app/:path*", permanent: false, has: [{type: "host", value: "www\\.sightseeingshkodra\\.app"}] },
     ];
   },
-  async headers() { return [...['/admin/:path*', '/auth/:path*', '/api/:path*', '/booking/:path*', '/dev/:path*', '/your-day', '/credits'].map(source => ({source, headers: [{key: 'X-Robots-Tag', value: 'noindex, nofollow'}]})), {source:'/admin/:operatorId/website-preview',headers:[{key:'Content-Security-Policy',value:"connect-src 'none'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'self'"}]},{ source: '/admin/sw.js', headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }, { key: 'Content-Type', value: 'application/javascript; charset=utf-8' }, { key: 'X-Content-Type-Options', value: 'nosniff' }] }]; },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
+      },
+      ...['/admin/:path*', '/auth/:path*', '/api/:path*', '/booking/:path*', '/dev/:path*', '/your-day', '/credits']
+        .map(source => ({ source, headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] })),
+      {
+        source: '/admin/:operatorId/website-preview',
+        headers: [{ key: 'Content-Security-Policy', value: "connect-src 'none'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" }],
+      },
+      {
+        source: '/admin/:operatorId/live-map/workspace',
+        headers: [
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        ],
+      },
+      {
+        source: '/admin/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store, max-age=0' },
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+        ],
+      },
+    ];
+  },
   images: { formats: ["image/avif", "image/webp"], remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/website-media/**", search: "" }] },
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
 };
