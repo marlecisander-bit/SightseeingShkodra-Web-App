@@ -36,3 +36,11 @@ The five-second target is measured from a successful booking commit to a visible
 ## Live iPhone build
 
 The production owner build uses the canonical HTTPS admin origin and separate session storage. Build with the live bundle variant and push disabled. Activity records changes from the journal migration onward. Existing bookings and email, Web Push, and scheduler settings are preserved.
+
+### Native push for the private live build
+
+The paid-team Xcode build uses bundle ID `com.sightseeingshkodra.operations.live`, the canonical HTTPS origin and the Apple development entitlement. The production Vercel worker therefore sends to Apple's Sandbox endpoint using a topic-specific key for the live bundle. This key and endpoint are for the Xcode-installed build. A distribution build requires its own APNs configuration.
+
+The production Vercel project uses `OPERATIONS_LIVE_APNS_KEY_ID`, the sensitive PEM value `OPERATIONS_LIVE_APNS_PRIVATE_KEY` and the explicit `OPERATIONS_LIVE_PUSH_ENABLED=true` switch. The existing authenticated admin notification invocation drains the native queue alongside Web Push. This uses the existing minute scheduler, so live alerts may take a minute or longer even when Apple responds promptly. Existing Activity catch-up continues independently.
+
+To pause native delivery and new registrations, remove the live push switch or set it to `false` and redeploy. Signed-in owners can still unregister while sending is paused. Revoke only the live topic key if Apple access must be withdrawn.
