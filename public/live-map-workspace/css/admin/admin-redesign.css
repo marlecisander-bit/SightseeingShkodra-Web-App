@@ -133,3 +133,45 @@ html.live-map-admin-document { height: auto; min-height: 100%; overflow: auto; }
 .native-route-picker a {display:flex;align-items:center;min-height:44px;color:var(--admin-primary);}
 
 .admin-redesign #editor :is(#point-editor,#route-editor) > h2 {margin-bottom:12px;}
+
+/* The website shell supplies the header for embedded Live Map tools. */
+body.admin-redesign.admin-embedded-workspace {
+ --ss-header-height:0px;
+ --embedded-dock-height:calc(130px + env(safe-area-inset-bottom));
+}
+.admin-embedded-workspace #app-nav .admin-workspace-actions {
+ grid-column:1 / -1;
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:6px;
+ padding:6px 0 0;
+ border-top:1px solid var(--admin-border);
+}
+.admin-embedded-workspace #app-nav .admin-workspace-actions .admin-project-switcher {grid-column:1 / -1;}
+.admin-embedded-workspace #app-nav .admin-workspace-actions button {
+ display:inline-flex;
+ width:100%;
+ min-width:0;
+ padding-inline:6px;
+ white-space:normal;
+}
+.admin-embedded-workspace .admin-workspace-actions svg {flex:none;width:16px;height:16px;}
+@media(max-width:1023px){
+ .admin-embedded-workspace .admin-layout {padding-bottom:var(--embedded-dock-height);}
+ .admin-redesign.admin-embedded-workspace :is(#workspace,#workspace.context-open,#workspace.editor-open,#workspace.context-open.editor-open) {
+  height:calc(100dvh - var(--embedded-dock-height));
+ }
+ .admin-embedded-workspace #toast {bottom:var(--embedded-dock-height);}
+}
+@media(min-width:1024px){
+ .admin-redesign.admin-embedded-workspace #app-nav {top:0;height:100dvh;}
+ .admin-embedded-workspace #app-nav .admin-workspace-actions {
+  grid-template-columns:1fr;
+  flex:none;
+  margin-top:10px;
+  padding-top:12px;
+ }
+ .admin-redesign.admin-embedded-workspace :is(#workspace,#workspace.context-open,#workspace.editor-open,#workspace.context-open.editor-open) {
+  height:100dvh;
+ }
+}
