@@ -22,6 +22,15 @@
  const brand=document.getElementById('brand');const identity=element('div','admin-workspace-identity');identity.append(element('strong','','Live map'),element('span','','Sightseeing Shkodra'));brand.append(identity);
  const logout=document.querySelector('#header-right [data-action="adminLogout"]');if(logout){logout.prepend(icon('log-out'));logout.setAttribute('aria-label','Sign out');}
  const preview=document.querySelector('#header-right [data-action="previewPublicMap"]');if(preview)preview.prepend(icon('external-link'));
+ if(window.self!==window.top){
+  const actions=document.getElementById('header-right');
+  actions.classList.add('admin-workspace-actions');
+  actions.setAttribute('role','group');
+  actions.setAttribute('aria-label','Map publishing');
+  nav.append(actions);
+  document.getElementById('header').remove();
+  document.body.classList.add('admin-embedded-workspace');
+ }
  const findVan=document.querySelector('#gps-card .van-find');if(findVan){findVan.setAttribute('aria-label','Find van');const artwork=findVan.firstElementChild;artwork.removeAttribute('data-vehicle-icon');artwork.className='admin-control-icon';artwork.replaceChildren(icon('bus-front'));}
  const projectSelect=document.getElementById('admin-project-select');projectSelect.setAttribute('aria-label','Live map project');
  let current='map';
@@ -32,9 +41,9 @@
   if(!workspace.hidden){if(page==='map')clearContext();else window.app?.actions?.setAdminSection?.(page);}
   moreTools.hidden=page==='hours';hoursSlot.hidden=page!=='hours';if(hours)hours.open=page==='hours';
   moreHeading.querySelector('h1').textContent=page==='hours'?'Operating hours':'More tools';moreHeading.querySelector('p:last-child').textContent=page==='hours'?'Keep the public status in step with your service. All times are Shkodra local time.':'Service settings, places and map backups.';
-  nav.querySelectorAll('button').forEach(b=>{const active=b.dataset.adminPage===page||b.dataset.adminPage==='more'&&['hours','pois','export'].includes(page);b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  nav.querySelectorAll('.app-nav-button').forEach(b=>{const active=b.dataset.adminPage===page||b.dataset.adminPage==='more'&&['hours','pois','export'].includes(page);b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   skip.href=workspace.hidden?'#admin-more':'#workspace';workspace.tabIndex=-1;
-  document.querySelector('.admin-workspace-identity strong').textContent=pages[page][0];resizeMap();if(focus){const target=workspace.hidden?more:page==='map'?workspace:sidebar;if(!target.hasAttribute('tabindex'))target.tabIndex=-1;target.focus({preventScroll:true});window.scrollTo(0,0);}
+  identity.firstElementChild.textContent=pages[page][0];resizeMap();if(focus){const target=workspace.hidden?more:page==='map'?workspace:sidebar;if(!target.hasAttribute('tabindex'))target.tabIndex=-1;target.focus({preventScroll:true});window.scrollTo(0,0);}
  }
  document.addEventListener('click',event=>{const b=event.target.closest('button[data-admin-page]');if(b){event.preventDefault();if(b.classList.contains('app-nav-button')&&b.dataset.adminPage===current&&!workspace.hidden&&workspace.classList.contains('context-open')){clearContext();resizeMap();}else select(b.dataset.adminPage,true);}});
  close.addEventListener('click',()=>{clearContext();resizeMap();nav.querySelector('[data-admin-page="map"]').focus();});
