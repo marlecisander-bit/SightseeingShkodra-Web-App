@@ -6,6 +6,3 @@
 }
 .group[data-align=end] {justify-content:flex-end}
 .group[data-align=fill] > * {flex:1 1 max-content}
-@media(max-width:600px) {
- .group[data-align=end] > * {flex:1 1 max-content}
-}

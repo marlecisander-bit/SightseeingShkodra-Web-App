@@ -86,7 +86,7 @@ export function DepartureAgenda({operatorId,role,view,projection,error,selectedS
       <Link className={styles.meeting} href={`${scheduleUrl}?view=calendar#booking-meeting-point`}>Set meeting point</Link>:<p>Meeting point unavailable</p>)}
     {next.id&&<ul>{checkInProgress?.(next.id)}</ul>}
    </div>
-   <AdminButtonGroup align="fill">
+   <AdminButtonGroup>
     <AdminActionLink href={passengerUrl(next)}>{canRead?'Passenger list':'Departure details'}</AdminActionLink>
     {canCreate&&sellable(next)>0&&<AdminActionLink variant="primary" href={walkInUrl(next)}>Add walk-in</AdminActionLink>}
    </AdminButtonGroup>

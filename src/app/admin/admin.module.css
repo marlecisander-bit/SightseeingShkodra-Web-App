@@ -617,3 +617,24 @@
  }
  .shell .compactNavigation .taskItems a {padding-inline:10px;}
 }
+
+/* Compact label disclosures. Booking, departure and Website section summaries
+   carry aligned row data or inline controls, so they retain their row layout. */
+.shell .panel details:where(:not([id^="booking-"], [id^="departure-"], [data-section])):not([open]),
+.shell .compactNavigation:not([open]) {
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  justify-self: start;
+}
+
+.shell .panel details:where(:not([id^="booking-"], [id^="departure-"], [data-section])) > summary,
+.shell .compactNavigation > summary {
+  box-sizing: border-box;
+  inline-size: fit-content;
+  min-inline-size: min(44px, 100%);
+  max-inline-size: 100%;
+  min-block-size: 44px;
+}
+
+.shell .compactNavigation > summary { gap: 8px; }
