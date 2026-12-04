@@ -333,11 +333,12 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
           {!order&&dedicated&&!compactTickets&&<p className="p-ticket-policy"><strong>Pay at the van by cash or card.</strong> No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</a></p>}
           {!order && !compactTickets && attempt.hold.passengerSnapshot && <details className="p-ticket-price-details"><summary>Price breakdown</summary><BookingPriceBreakdown snapshot={attempt.hold.passengerSnapshot} showTotal={false}/></details>}
           {order ? (
-            compactTickets && order.bookingStatus === "confirmed" ? (
-              <CompactBookingPass order={order} title={product?.title} customerName={submitted?.name??customer.name}/>
-            ) : (
-              <><BookingPassCard order={order}/><Button className="p-button p-button-booking" onClick={reset}>Book another day</Button></>
-            )
+            <>
+              {order.bookingStatus === "confirmed"
+                ? <CompactBookingPass order={order} title={product?.title} customerName={submitted?.name??customer.name}/>
+                : <BookingPassCard order={order}/>}
+              {(!compactTickets || order.bookingStatus !== "confirmed") && <Button className="p-button p-button-booking" onClick={reset}>Book another day</Button>}
+            </>
           ) : active ? (
             <form id={checkoutFormId}
               onSubmit={(event) => {

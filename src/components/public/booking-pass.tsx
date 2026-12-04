@@ -4,7 +4,6 @@ import { passengerCaption, bookingMoney, bookingDate } from "./booking-presentat
 import type { PendingOrder } from '@/modules/booking/contracts';
 import { bookingQrMatrix } from '@/modules/booking/qr-matrix';
 import {DownloadBookingPass} from "./download-booking-pass";
-import {PrintBookingPass} from "./print-booking-pass";
 import styles from './booking-pass.module.css';
 export function BookingQr({token}:{token:string}) {
   const matrix=bookingQrMatrix(token),quiet=4,size=matrix.size+quiet*2;
@@ -28,7 +27,6 @@ export function BookingPassCard({order}:{order:PendingOrder}) {
     {order.pass?.checkedInAt&&<p>Checked in: {new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Tirane'}).format(new Date(order.pass.checkedInAt))}</p>}
     <p className={styles.payment}>{order.status==='cancelled'?'Reservation cancelled.':order.paymentStatus==='paid'?'Payment received.':'Pay at the van by cash or card.'}</p>
     {confirmed&&<p>{(order.meetingPoint??meetingPoint).directions}</p>}
-    {confirmed&&order.pass&&<PrintBookingPass/>}
     {order.managementToken&&<a className="p-button p-button-booking" href={"/booking/manage#token="+order.managementToken}>Manage booking</a>}
     <p className={styles.instructions}>Keep your booking pass and private management link. Online changes close 15 minutes before departure.</p>
   </section>;
