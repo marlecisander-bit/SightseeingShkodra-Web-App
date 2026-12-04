@@ -11,7 +11,8 @@ const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const tables = ['email_provider_events','partners','meeting_point_versions','operators', 'staff_profiles', 'suppliers', 'products', 'stops',
   'departures', 'departure_operations', 'season_plans', 'customers', 'orders', 'booking_items', 'bookings', 'booking_record_registry', 'payments',
   'payment_events', 'refunds', 'vehicles', 'vehicle_positions', 'reviews', 'review_settings',
-  'content_pages', 'redirects', 'api_keys', 'domain_events', 'audit_logs', 'inventory_holds', 'notification_deliveries', 'service_schedules', 'schedule_exceptions', 'email_worker_status','admin_push_worker_status','admin_notifications','admin_notification_receipts','admin_notification_preferences','admin_push_subscriptions','admin_push_deliveries','admin_notification_sources'];
+  'content_pages', 'redirects', 'api_keys', 'domain_events', 'audit_logs', 'inventory_holds', 'notification_deliveries', 'service_schedules', 'schedule_exceptions', 'email_worker_status','admin_push_worker_status','admin_notifications','admin_notification_receipts','admin_notification_preferences','admin_push_subscriptions','admin_push_deliveries','admin_notification_sources',
+  'operations_booking_events','operations_devices','operations_push_jobs'];
 
 before(async () => {
   // Only the Supabase platform prerequisites are stubbed. Application SQL is unmodified.
@@ -166,7 +167,7 @@ test('all tables enable RLS, deny client writes and grant only intended authenti
       const privileges = await db.query(`select has_table_privilege($1, $2, 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') as allowed`, [role, `public.${table}`]);
       assert.equal(privileges.rows[0].allowed, false, `${role}: ${table}`);
       const reads = await db.query(`select has_table_privilege($1, $2, 'SELECT') as allowed`, [role, `public.${table}`]);
-      assert.equal(reads.rows[0].allowed, (table === 'partners' || role === 'authenticated') && !['admin_push_worker_status','api_keys','domain_events','payment_events','review_settings','admin_push_subscriptions','admin_push_deliveries','admin_notification_sources','meeting_point_versions','booking_record_registry','departure_operations','season_plans'].includes(table));
+      assert.equal(reads.rows[0].allowed, (table === 'partners' || role === 'authenticated') && !['admin_push_worker_status','api_keys','domain_events','payment_events','review_settings','admin_push_subscriptions','admin_push_deliveries','admin_notification_sources','meeting_point_versions','booking_record_registry','departure_operations','season_plans','operations_booking_events','operations_devices','operations_push_jobs'].includes(table));
     }
     await db.exec(`set role ${role}`);
     try {

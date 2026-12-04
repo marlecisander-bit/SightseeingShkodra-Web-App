@@ -1,0 +1,126 @@
+import {createClient} from '@supabase/supabase-js';
+import {authorizeStaff, AuthorizationError, type Membership} from '@/modules/identity/authorization';
+import {canonicalAdminOrigin} from '@/modules/identity/admin-origin';
+import {readDailyDepartureBoard} from '@/modules/dashboard/daily-departures-server';
+
+export const runtime = 'nodejs';
+const headers = {'Cache-Control':'private, no-store'};
+const respond = (data:unknown,status=200) => Response.json(data,{status,headers});
+
+function clients(request:Request) {
+  const {OPERATIONS_TEST_ENABLED, NEXT_PUBLIC_SUPABASE_URL:url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:publicKey, SUPABASE_SECRET_KEY:secret} = process.env;
+  if (!url || !publicKey || !secret) return null;
+  const isolated = OPERATIONS_TEST_ENABLED==='true' && !process.env.VERCEL_ENV &&
+    ['127.0.0.1','localhost','[::1]'].includes(new URL(url).hostname);
+  const live = process.env.VERCEL_ENV==='production' && process.env.APP_ENV==='production' &&
+    new URL(request.url).origin===canonicalAdminOrigin && new URL(url).origin==='https://ybngoppqqiohcduojfyg.supabase.co';
+  if (!isolated && !live) return null;
+  const options={auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input:RequestInfo|URL,init?:RequestInit)=>fetch(input,{...init,cache:'no-store'})}};
+  return {url,publicKey,options,isolated,service:createClient(url,secret,options)};
+}
+
+async function readInput(request:Request) {
+  const reader=request.body?.getReader();
+  if(!reader) return null;
+  const decoder=new TextDecoder();
+  let size=0,text='';
+  try {
+    for(;;) {
+      const {done,value}=await reader.read();
+      if(done) return JSON.parse(text+decoder.decode());
+      size+=value.length;
+      if(size>4096){void reader.cancel().catch(()=>{});return null;}
+      text+=decoder.decode(value,{stream:true});
+    }
+  } catch {return null;} finally {reader.releaseLock();}
+}
+
+async function owner(config:NonNullable<ReturnType<typeof clients>>,token:string) {
+  const operator=process.env.PUBLIC_OPERATOR_ID??'';
+  if (!token || token.length>8192) throw new AuthorizationError('UNAUTHENTICATED');
+  const userClient=createClient(config.url,config.publicKey,{
+    ...config.options,accessToken:async()=>token,
+  });
+  // The verified user JWT and existing staff row use the same authorization rules as the website.
+  const authClient=createClient(config.url,config.publicKey,config.options);
+  const context=await authorizeStaff({
+    async getVerifiedUser(){const {data,error}=await authClient.auth.getUser(token);return error?null:data.user;},
+    async getMembership(user,op){
+      const {data,error}=await userClient.from('staff_profiles').select('id,operator_id,auth_user_id,role,is_active')
+        .eq('auth_user_id',user).eq('operator_id',op).maybeSingle();
+      if(error)throw error;
+      return data as Membership|null;
+    },
+  },operator,'bookings.read');
+  if(context.role!=='owner')throw new AuthorizationError('FORBIDDEN');
+  return context;
+}
+
+function errorResponse(error:unknown) {
+  return error instanceof AuthorizationError
+    ? respond({message:'Owner access is required.'},error.code==='UNAUTHENTICATED'?401:error.code==='FORBIDDEN'?403:503)
+    : respond({message:'Operations is temporarily unavailable.'},503);
+}
+
+export async function GET(request:Request) {
+  const config=clients(request);
+  if(!config)return respond({message:'Unavailable'},404);
+  try {
+    const context=await owner(config,request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]??'');
+    const query=new URL(request.url).searchParams;
+    if(query.get('view')==='today') {
+      const board=await readDailyDepartureBoard(config.service,context,new Date());
+      return board?respond({date:board.date,timezone:board.timezone,departures:board.departures}):respond({message:'Departures are unavailable.'},503);
+    }
+    const before=query.get('before');
+    const id=query.get('event');
+    let events=config.service.from('operations_booking_events').select('id,sequence,booking_id,kind,occurred_at,changes')
+      .eq('operator_id',context.operatorId);
+    if(id) {
+      if(!/^[0-9a-f-]{36}$/i.test(id))return respond({message:'Invalid event.'},400);
+      events=events.eq('id',id);
+    } else if(before) {
+      if(!/^[1-9]\d{0,14}$/.test(before))return respond({message:'Invalid page.'},400);
+      events=events.lt('sequence',Number(before));
+    }
+    const {data,error}=await events.order('sequence',{ascending:false}).limit(id?1:101);
+    if(error)throw error;
+    const items=data.slice(0,100).map(item=>({...item,adminPath:`/admin/${context.operatorId}/bookings?booking=${item.booking_id}`}));
+    return respond({items,next:data.length>100?String(items.at(-1)?.sequence):null});
+  } catch(error) {return errorResponse(error);}
+}
+
+export async function POST(request:Request) {
+  const config=clients(request);
+  if(!config)return respond({message:'Unavailable'},404);
+  try {
+    const input=await readInput(request);
+    if(input?.action==='signin'||input?.action==='refresh') {
+      const client=createClient(config.url,config.publicKey,config.options);
+      const result=input.action==='signin'&&typeof input.email==='string'&&typeof input.password==='string'
+        ? await client.auth.signInWithPassword({email:input.email,password:input.password})
+        : input.action==='refresh'&&typeof input.refreshToken==='string'
+          ? await client.auth.refreshSession({refresh_token:input.refreshToken}) : null;
+      if(!result?.data.session||result.error)return respond({message:'Sign in with your staff account.'},401);
+      const session=result.data.session;
+      await owner(config,session.access_token);
+      return respond({accessToken:session.access_token,refreshToken:session.refresh_token,userId:session.user.id});
+    }
+    if (!config.isolated) return respond({message:'Device registration is unavailable.'},404);
+    const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]??'';
+    const context=await owner(config,token);
+    if(!['register','unregister'].includes(input?.action)||typeof input.token!=='string'||!/^[a-f0-9]{32,256}$/.test(input.token)) {
+      return respond({message:'Invalid device.'},400);
+    }
+    const devices=()=>config.service.from('operations_devices');
+    const scope={operator_id:context.operatorId,staff_id:context.staffProfileId,token:input.token};
+    const update=()=>devices().update({enabled:input.action==='register'}).match(scope).select('id').maybeSingle();
+    const existing=await update();
+    if(existing.error)throw existing.error;
+    if(input.action==='register'&&!existing.data) {
+      const inserted=await devices().insert(scope);
+      if(inserted.error && !(inserted.error.code==='23505'&&(await update()).data))return respond({message:'Device registration was refused.'},409);
+    }
+    return respond({ok:true});
+  } catch(error) {return errorResponse(error);}
+}
