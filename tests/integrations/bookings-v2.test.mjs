@@ -98,7 +98,7 @@ test('Bookings calendar handoff omits materializing inventory subtree and preser
  const contains=(node,name)=>Array.isArray(node)?node.some(n=>contains(n,name)):!!node&&typeof node==='object'&&(node.type?.name===name||contains(node.props?.children,name));
  let f=fixture({allowRpc:true});const safe=await CalendarPanel({operatorId:op,date:'2026-10-24',fromBookings:'1'});
  assert(!contains(safe,'InventoryHistoryPanel'));assert(contains(safe,'OperatingCalendarWorkspace'));assert(f.calls.some(c=>c.table==='read_operations_calendar_v1'));assert(!f.calls.some(c=>c.table==='ensure_schedule_date_v1'));
- f=fixture({allowRpc:true});assert(!contains(await CalendarPanel({operatorId:op,date:'2026-10-24'}),'InventoryHistoryPanel'));assert(contains(await CalendarPanel({operatorId:op,date:'2026-10-24',history:'1'}),'InventoryHistoryPanel'));
+ f=fixture({allowRpc:true});assert(!contains(await CalendarPanel({operatorId:op,date:'2026-10-24'}),'InventoryHistoryPanel'));await assert.rejects(CalendarPanel({operatorId:op,date:'2026-10-24',history:'1'}),e=>e.destination===`/admin/${op}/departures?date=2026-10-24`);
  const source=readFileSync(new URL('../../src/app/admin/operations-calendar.tsx',import.meta.url),'utf8');
  assert.match(source,/if\(fromBookings\)query.set\('fromBookings','1'\)/);assert(!source.includes('ensure_schedule'));
 });
@@ -118,15 +118,16 @@ test('Legacy Calendar map links redirect without operational reads and keep the 
  for(const view of ['route','live']){const f=fixture();await assert.rejects(CalendarPanel({operatorId:op,view}),e=>e.destination===`/admin/${op}/live-map`);assert.equal(f.calls.length,0);assert.deepEqual(f.checks,['departures.manage']);}
  const f=fixture({role:'content_editor'});await assert.rejects(CalendarPanel({operatorId:op,view:'today'}),/FORBIDDEN/);assert.equal(f.calls.length,0);
 });
-test('Tours Today uses a pure month projection and former product settings redirect without inventory preparation',async()=>{
+test('Schedule opens the month directly and legacy views redirect without inventory preparation',async()=>{
  const {CalendarPanel}=await import('../../src/app/admin/calendar-panel.tsx');
- const f=fixture({allowRpc:true});const result=await CalendarPanel({operatorId:op,view:'today',date:'2026-10-24'});assert.equal(result.props.view,'today');assert(f.calls.some(c=>c.table==='read_operations_calendar_v1'));assert(!f.calls.some(c=>c.table==='ensure_schedule_date_v1'));assert(!f.calls.some(c=>['orders','bookings','inventory_holds'].includes(c.table)));
+ const f=fixture({allowRpc:true});const result=await CalendarPanel({operatorId:op,date:'2026-10-24'});assert.equal(result.props.children[0].props.children,'Schedule');assert(f.calls.some(c=>c.table==='read_operations_calendar_v1'));assert(!f.calls.some(c=>c.table==='ensure_schedule_date_v1'));assert(!f.calls.some(c=>['orders','bookings','inventory_holds'].includes(c.table)));
+ for(const view of ['today','agenda','week']){const f=fixture();await assert.rejects(CalendarPanel({operatorId:op,view,date:'2026-10-24',schedule:'existing',time:'13:00'}),e=>e.destination===`/admin/${op}/departures?date=2026-10-24&schedule=existing#departure-13:00`);assert.equal(f.calls.length,0);}
  for(const view of ['prices','tickets']){const f=fixture();await assert.rejects(CalendarPanel({operatorId:op,view}),e=>e.destination===`/admin/${op}/products`);assert.equal(f.calls.length,0);}
 
 });
 test('Tours incomplete schedule enumeration fails closed instead of presenting a partial total',async()=>{
  const {CalendarPanel}=await import('../../src/app/admin/calendar-panel.tsx');
- for(const capTable of ['service_schedules','products','vehicles']){fixture({allowRpc:true,capTable});const result=await CalendarPanel({operatorId:op,view:'today'});assert.match(result.props.error,/unavailable/i);assert.equal(result.props.projection,undefined);}
+ for(const capTable of ['service_schedules','products']){fixture({allowRpc:true,capTable});const result=await CalendarPanel({operatorId:op});assert.equal(result.props.children[1].props.role,'alert');assert.match(result.props.children[1].props.children,/unavailable/i);}
 });
 test('departure history reads never prepare service dates and navigation preserves query-based views',()=>{
  const history=readFileSync(new URL('../../src/app/admin/departures-panel.tsx',import.meta.url),'utf8');assert.doesNotMatch(history,/await prepareServiceDate|ensure_schedule_date/);assert.doesNotMatch(history,/loadDepartureDate/);assert.match(history,/bookings\?create=1/);

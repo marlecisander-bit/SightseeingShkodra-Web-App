@@ -14,6 +14,9 @@ for(const role of ['owner','admin','operations','content_editor'])test(`${role}:
  assert.ok(!groups.some(g=>g.id==='reports'));
  assert.equal(items.find(i=>i.id==='live-map')?.href,
   role==='content_editor'?undefined:'/admin/operator-fixture/live-map');
+ const schedule=groups.find(group=>group.id==='tours');
+ assert.deepEqual(schedule?.items.map(item=>item.href),
+  role==='content_editor'?undefined:['/admin/operator-fixture/departures']);
 });
 test('dedicated Live Map area and active contextual views',()=>{
  assert.equal(Object.keys(adminAreaLabels).length,6);

@@ -10,7 +10,7 @@ const {AdminNavigation}=await import('../../src/app/admin/admin-navigation.tsx')
 const props={groups:adminNavigationGroups('fixture','owner'),section:'content',account:React.createElement('a',{href:'/admin'},'Switch workspace')};
 test('mobile task links and More preserve role-filtered desktop groups; canonical URLs and external behavior survive',()=>{
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(AdminNavigation,props))),d=dom.window.document;
- assert.equal(d.querySelectorAll('aside details.taskGroup').length,4);
+ assert.equal(d.querySelectorAll('aside details.taskGroup').length,3);
  const home=d.querySelector('aside nav > a');
  assert.equal(home.textContent,'Bookings');
  assert.equal(home.getAttribute('href'),'/admin/fixture/bookings');
@@ -19,10 +19,12 @@ test('mobile task links and More preserve role-filtered desktop groups; canonica
  assert.equal(d.querySelector('.taskGroup[open] summary').textContent.trim(),'Website');
  const links=[...d.querySelectorAll('nav[aria-label="Primary admin navigation"] > a')];
  assert.deepEqual(links.map(x=>x.textContent),['Bookings','Schedule','Live Map']);
- assert.deepEqual(links.map(x=>x.getAttribute('href')),['/admin/fixture/bookings','/admin/fixture/departures?view=agenda#admin-nav=availability','/admin/fixture/live-map']);
+ assert.deepEqual(links.map(x=>x.getAttribute('href')),['/admin/fixture/bookings','/admin/fixture/departures','/admin/fixture/live-map']);
  assert.equal(d.querySelectorAll('aside [aria-current=page]').length,1);
  const mapAdmin=d.querySelector('a[href="/admin/fixture/live-map"]');
  assert.equal(mapAdmin.target,'');
+ assert.equal(d.querySelector('aside nav > a[href="/admin/fixture/departures"]').textContent,'Schedule');
+ assert.doesNotMatch(d.body.textContent,/Day agenda|Schedule tools/);
  assert.equal(mapAdmin.textContent,'Live Map');
  assert.equal(d.querySelector('a[href="/route"]'),null);
  assert.equal(d.querySelector('a[href*="departures?view=route"]'),null);

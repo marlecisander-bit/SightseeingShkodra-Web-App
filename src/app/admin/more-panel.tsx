@@ -1,13 +1,14 @@
 import Link from 'next/link';
+import type {ReactNode} from 'react';
 import {hasPermission,type StaffRole} from '@/modules/identity/roles';
 import {signOut} from '../auth/actions';
 import {AdminIcon,type AdminIconName} from './admin-icon';
 import styles from './more.module.css';
-export function MorePanel({operatorId,role}:{operatorId:string;role:StaffRole}){
+export function MorePanel({operatorId,role,meetingPoint}:{operatorId:string;role:StaffRole;meetingPoint?:ReactNode}){
  const root=`/admin/${encodeURIComponent(operatorId)}`;
  function row(label:string,description:string,href:string,icon:AdminIconName,external=false){const copy=<><span className={styles.icon}><AdminIcon name={icon} size={20}/></span><span className={styles.copy}><strong>{label}</strong><small>{description}</small></span><AdminIcon name={external?'external-link':'chevron-right'} size={18}/></>;return <li key={label}>{external?<a href={href} target="_blank" rel="noopener noreferrer">{copy}</a>:<Link prefetch={false} href={href}>{copy}</Link>}</li>;}
  return <div className={styles.more} data-more-panel><header><p className={styles.eyebrow}>Your business workspace</p><h1>Settings</h1><p>Settings, communications and your account.</p></header>
- {hasPermission(role,'operator.manage')&&<section className={styles.group}><h2>Booking settings</h2><ul>{row('Booking pickup','Passenger boarding address and instructions.',`${root}/departures?view=calendar#booking-meeting-point`,'map-pin')}</ul></section>}
+ {hasPermission(role,'operator.manage')&&<section className={styles.group}><h2>Booking settings</h2>{meetingPoint}</section>}
  {hasPermission(role,'tracking.manage')&&<section className={styles.group}><h2>Tracking</h2><ul>{row('Companion account and map tools','Manage the existing companion connection.',`${root}/live-map#tracking-tools`,'map-pin')}</ul></section>}
  {hasPermission(role,'bookings.read')&&<section className={styles.group}><h2>Notifications</h2><ul>{row('Booking alerts','Turn on alerts for this device.',`${root}/notifications`,'bell')}</ul></section>}
  {hasPermission(role,'integrations.manage')&&<section className={styles.group}><h2>Communications</h2><ul>{row('Booking email delivery','Delivery history, sender settings and troubleshooting.',`${root}/email`,'mail')}</ul></section>}
