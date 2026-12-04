@@ -1,5 +1,5 @@
 'use client';
-import Link,{useLinkStatus} from 'next/link';
+import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import {useEffect,useState,type ReactNode,type MouseEvent} from 'react';
 import {AdminIcon,adminPrimaryIcons} from './admin-icon';
@@ -27,14 +27,14 @@ function useContextHash(section:string){
  return context;
 }
 function TaskItems({items,activeId}:{items:AdminNavItem[];activeId?:string}){
- return <ul className={styles.taskItems}>{items.map(item=><li key={item.id}><Link prefetch={false} href={item.href} onClick={navigateAdminContext} target={item.external?'_blank':undefined} rel={item.external?'noopener noreferrer':undefined} aria-current={activeId===item.id?'page':undefined}><span>{item.label}{item.external&&<span aria-label=" (opens in a new tab)" className={styles.externalIcon}><AdminIcon name="external-link" size={16}/></span>}</span>{item.note&&<small>{item.note}</small>}<NavigationHint/></Link></li>)}</ul>;
+ return <ul className={styles.taskItems}>{items.map(item=><li key={item.id}><Link prefetch={false} href={item.href} onClick={navigateAdminContext} target={item.external?'_blank':undefined} rel={item.external?'noopener noreferrer':undefined} aria-current={activeId===item.id?'page':undefined}><span>{item.label}{item.external&&<span aria-label=" (opens in a new tab)" className={styles.externalIcon}><AdminIcon name="external-link" size={16}/></span>}</span>{item.note&&<small>{item.note}</small>}</Link></li>)}</ul>;
 }
 export function AdminNavigation({groups,section,account}:{groups:AdminNavGroup[];section:string;account:ReactNode}){
  const context=useContextHash(section),active=activeAdminItem(groups,section,context);
  const area=groups.find(group=>group.items.some(item=>item.id===active?.id))?.id;
  return <>
   <aside className={styles.desktopNavigation}>
-   <nav aria-label="Admin navigation" className={styles.taskNavigation}>{groups.map(group=>(['bookings','tours','live-map'].includes(group.id))?<Link key={group.id} className={styles.homeLink} prefetch={false} href={group.items[0].href} onClick={navigateAdminContext} aria-current={area===group.id?'page':undefined}><AdminIcon name={adminPrimaryIcons[group.id]}/><span>{group.label}</span><NavigationHint/></Link>:<div key={group.id}><details className={styles.taskGroup} key={group.id+':'+(area===group.id)} open={area===group.id}>
+   <nav aria-label="Admin navigation" className={styles.taskNavigation}>{groups.map(group=>(['bookings','tours','live-map'].includes(group.id))?<Link key={group.id} className={styles.homeLink} prefetch={false} href={group.items[0].href} onClick={navigateAdminContext} aria-current={area===group.id?'page':undefined}><AdminIcon name={adminPrimaryIcons[group.id]}/><span>{group.label}</span></Link>:<div key={group.id}><details className={styles.taskGroup} key={group.id+':'+(area===group.id)} open={area===group.id}>
     <summary><AdminIcon name={adminPrimaryIcons[group.id]}/><span>{group.label}</span><span className={styles.chevron}><AdminIcon name="chevron-down" size={16}/></span></summary>
     <TaskItems items={group.items} activeId={active?.id}/>
    </details></div>)}</nav>
@@ -63,4 +63,3 @@ export function AdminPageTrail({groups,section}:{groups:AdminNavGroup[];section:
   {group&&group.items.length>1&&section!=='more'&&<details className={styles.sectionMenu} key={section}><summary>{group.label} tools <AdminIcon name="chevron-down" size={16}/></summary><nav aria-label={`${group.label} tools`}><TaskItems items={group.items} activeId={item?.id}/></nav></details>}
  </>;
 }
-function NavigationHint(){const {pending}=useLinkStatus();return <span className={styles.navigationHint} data-pending={pending} aria-hidden="true"/>;}

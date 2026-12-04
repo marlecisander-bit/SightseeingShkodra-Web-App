@@ -23,6 +23,7 @@ test('desktop sidebar and compact menu preserve the same role-filtered destinati
  assert.deepEqual([...compact.querySelectorAll('a')].map(link=>link.getAttribute('href')),
   [...d.querySelectorAll('aside nav a')].map(link=>link.getAttribute('href')));
  assert.equal(d.querySelectorAll('aside [aria-current=page]').length,1);
+ assert.equal(d.querySelector('[data-pending], .navigationHint'),null,'navigation should not render a transient link indicator');
  const mapAdmin=d.querySelector('a[href="/admin/fixture/live-map"]');
  assert.equal(mapAdmin.target,'');
  assert.equal(d.querySelector('aside nav > a[href="/admin/fixture/departures"]'),null);

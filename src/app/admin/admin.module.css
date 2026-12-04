@@ -346,9 +346,6 @@
 .shell button[data-admin-action=primary] {background:var(--admin-primary);color:#fff;border-color:transparent;}
 .shell button[data-admin-action=primary]:not(:disabled):hover {background:var(--admin-primary-hover);color:#fff;}
 
-.shell :is(.homeLink,.taskItems a){position:relative}
-.shell .navigationHint{position:absolute;inset-inline-end:8px;inset-block-end:8px;width:10px;height:2px;border-radius:2px;pointer-events:none;background:currentColor;opacity:0}
-.shell .navigationHint[data-pending=true]{opacity:.75}
 .panelLoading{min-height:320px;padding:16px 0}.panelLoading>div{height:48px;max-width:680px;margin:16px 0;background:#f1f1ee;border-radius:10px}.panelLoading>div:last-child{max-width:460px}
 
 
