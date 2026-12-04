@@ -16,8 +16,10 @@ import {getPublicReviewSettings} from "@/modules/content/reviews-server";
 
 export default async function PublicLayout({
   children,
+  booking,
 }: {
   children: React.ReactNode;
+  booking: React.ReactNode;
 }) {
   const [content,reviews,currentMeetingPoint,products] = await Promise.all([getPublishedWebsite(),getPublicReviewSettings(),getCurrentMeetingPoint(),getBookableProducts().catch(()=>[])]);
   const season = products.some(product=>product.seasonRouteVersion);
@@ -31,6 +33,7 @@ export default async function PublicLayout({
         <SeasonalAnnouncement content={season?{...content,"seasonal.enabled":"false"}:content} initialActive={!season&&seasonalActive(content)}><Header content={content} /></SeasonalAnnouncement>
         {process.env.GA4_ENABLED === "true" && process.env.APP_ENV === "production" && process.env.VERCEL_ENV !== "preview" && process.env.NEXT_PUBLIC_SITE_URL === "https://sightseeingshkodra.app" && <PublicAnalytics />}
         {children}
+        {booking}
         <CheckoutChrome><Footer content={content} googleReviewsUrl={reviews.google_reviews_url} /></CheckoutChrome>
         <WhatsAppContact excludePaths={["/route","/book","/booking/manage"]} href={whatsappLink(content)} label={content['whatsapp.label']??''} desktop={content['whatsapp.desktop']==='true'} mobile={content['whatsapp.mobile']==='true'}/>
       </BookingProvider>

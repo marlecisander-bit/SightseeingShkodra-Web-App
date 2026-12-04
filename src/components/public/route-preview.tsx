@@ -1,4 +1,5 @@
 "use client";
+import Link from 'next/link';
 import { useState } from "react";
 import { Media } from "./ui";
 import { ExpandableText } from "./expandable-text";
@@ -42,7 +43,7 @@ export function RoutePreview({ places, actionLabel = "Explore destination", show
       {showNote && <div className="p-route-note">
         <span aria-hidden="true">◎</span>
         <p>
-          <a href="/route">Open the connected live map</a> for the published route,
+          <Link href="/route">Open the connected live map</Link> for the published route,
           stops and van location. Select a destination above to explore these
           illustrative visitor guides.
         </p>

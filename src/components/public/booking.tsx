@@ -251,7 +251,7 @@ export function BookButton({
   const label=children??(product?.mode==="selected_departure"&&/panorama/i.test(product.title)?"Book Panorama Tour":"Book your day");
   if(preview)return <button type="button" aria-haspopup="dialog" aria-label={ariaLabel}
     className={`p-button p-button-booking ${className}`} onClick={event=>{onClick?.();open(event.currentTarget,true);}}>{label}</button>;
-  return <Link href={product?`/book?productId=${product.id}`:"/book"} aria-label={ariaLabel}
+  return <Link scroll={false} href={product?`/book?productId=${product.id}`:"/book"} aria-label={ariaLabel}
     className={`p-button p-button-booking ${className}`} onClick={onClick}>
     {label}
   </Link>;
@@ -492,10 +492,10 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
           aria-label="Main navigation"
         >
           {links.map((href,i)=>visibleWebsiteLink(href,c) ? <PublicBookingLink key={i} href={href} aria-current={active===i ? (href.includes("#") ? "location" : "page") : undefined} onClick={()=>{if(menu)menuToggle.current?.focus();setMenu(false);setHash(href.includes("#")?"#"+href.split("#")[1]:"");}}><span className="p-nav-label">{items[i].label}</span></PublicBookingLink> : null)}
-          {inBooking ? <Link className="p-menu-back" href="/" onClick={() => setMenu(false)}>Back to website</Link> : <Link href="/book" className="p-button p-button-booking p-menu-book" onClick={()=>setMenu(false)}>{bookingLabel}</Link>}
+          {inBooking ? <Link className="p-menu-back" href="/" onClick={() => setMenu(false)}>Back to website</Link> : <Link href="/book" scroll={false} className="p-button p-button-booking p-menu-book" onClick={()=>setMenu(false)}>{bookingLabel}</Link>}
         </nav>
         <span className="p-language" title="More languages coming soon" aria-label="English; more languages coming soon">EN</span>
-        {inBooking ? <Link className="p-header-back" href="/">Back to website</Link> : <Link href="/book" className="p-button p-button-booking p-header-book" aria-label={bookingLabel}><span className="p-header-book-full">{bookingLabel}</span><span className="p-header-book-compact" aria-hidden="true">Book</span></Link>}
+        {inBooking ? <Link className="p-header-back" href="/">Back to website</Link> : <Link href="/book" scroll={false} className="p-button p-button-booking p-header-book" aria-label={bookingLabel}><span className="p-header-book-full">{bookingLabel}</span><span className="p-header-book-compact" aria-hidden="true">Book</span></Link>}
         <button
           ref={menuToggle}
           className="p-menu-toggle"

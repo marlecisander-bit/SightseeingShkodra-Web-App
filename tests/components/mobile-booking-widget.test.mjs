@@ -38,6 +38,6 @@ test('existing adult child infant controls, dismissal and selected values are su
  await act(()=>state().setSelection(s=>({...s,date:'2030-11-01',departureId:'old'})));
  const form=document.querySelector('form');
  assert.equal(form.getAttribute('action'),'/book');
- assert.equal(form.getAttribute('method'),'get');
+ assert.equal(form.method,'get');
  assert.deepEqual(Object.fromEntries(new window.FormData(form)),{date:'2030-11-01',adult:'2',child:'1',infant:'1'});
 }));

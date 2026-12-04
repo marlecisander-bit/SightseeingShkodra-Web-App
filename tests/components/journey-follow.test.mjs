@@ -9,7 +9,7 @@ const {HomepageJourney,HomepageJourneyProvider}=await import('../../src/componen
 test('selection survives tracking advances and expired transport; keyboard and map actions use the selected stop',async()=>{
  const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost'});
  const saved=new Map();
- for(const name of ['window','document','navigator','HTMLElement','Element','Event','Node','IS_REACT_ACT_ENVIRONMENT']){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{configurable:true,writable:true,value:name==='IS_REACT_ACT_ENVIRONMENT'?true:dom.window[name]});}
+ for(const name of ['window','self','document','navigator','HTMLElement','Element','Event','Node','IS_REACT_ACT_ENVIRONMENT']){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{configurable:true,writable:true,value:name==='IS_REACT_ACT_ENVIRONMENT'?true:dom.window[name]});}
  dom.window.matchMedia=query=>({matches:query.includes('prefers-reduced-motion'),addEventListener(){},removeEventListener(){}});
  const scrolls=[];dom.window.HTMLElement.prototype.scrollTo=function(options){scrolls.push(options);};
  Object.defineProperty(dom.window.HTMLElement.prototype,'scrollWidth',{configurable:true,get(){return this.tagName==='OL'?1000:0;}});

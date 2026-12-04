@@ -8,5 +8,5 @@ type Props = Omit<ComponentProps<typeof Link>, "href"> & {product:BookableProduc
 
 export function ProductBookingLink({product,...props}: Props) {
   if(product.active===false)return <span className={props.className} aria-disabled="true">Booking unavailable</span>;
-  return <Link {...props} href={`/book?productId=${encodeURIComponent(product.id)}`}/>;
+  return <Link scroll={false} {...props} href={`/book?productId=${encodeURIComponent(product.id)}`}/>;
 }

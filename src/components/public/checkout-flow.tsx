@@ -76,6 +76,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
   useEffect(()=>()=>onDialogStateChange?.({dirty:false,busy:false}),[onDialogStateChange]);
   const deadline = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const flow = useRef<HTMLDivElement>(null);
   const step=dedicated?(order?3:attempt?.hold?2:1):(order||attempt?.hold?3:selectionStep);
   useEffect(()=>{if(!restoring){heading.current?.focus({preventScroll:true});heading.current?.scrollIntoView({block:"start",behavior:"instant"});}},[step,restoring]);
   function save(value: Attempt | null) {
@@ -243,14 +244,17 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
     availability.refresh();
   }
   const leaveCheckout=useEffectEvent((event:MouseEvent)=>{
-    const link=(event.target as Element|null)?.closest<HTMLAnchorElement>("[data-checkout-back]");
-    if(!dedicated||!link||order||(!attempt&&!busyRef.current)||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const target=(event.target as Element|null)?.closest<HTMLElement>("[data-checkout-back], [data-checkout-close], [data-checkout-switch]");
+    if(!dedicated||!target||order||(!attempt&&!busyRef.current)||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const dialog=target.closest("dialog");
+    if(dialog!==flow.current?.closest("dialog"))return;
     event.preventDefault();
     void perform(async()=>{
       if(submitted&&active)throw Error("CONFLICT");
       if(attempt&&!attempt.hold)throw Error("RESERVATION_UNCERTAIN");
       await restart();
-      window.location.assign(link.href);
+      if(dialog) dialog.dispatchEvent(new CustomEvent("booking:released",{detail:target instanceof HTMLAnchorElement ? target.getAttribute("href") : null}));
+      else if(target instanceof HTMLAnchorElement) window.location.assign(target.href);
     });
   });
   useEffect(()=>{
@@ -263,7 +267,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
   const selectionLabel = [chosen.date ? bookingDate(chosen.date,mobileDialog) : "", (attempt?.time ?? selected?.startTime)?.slice(0,5)].filter(Boolean).join(" · ");
   if (restoring) return <p role="status">Restoring your selection…</p>;
   return (
-    <div data-mobile-booking={mobileDialog||undefined} data-step={step} className={`p-flow${order ? " p-flow-complete" : !attempt?.hold ? " p-flow-when" : ""}`}>
+    <div ref={flow} data-mobile-booking={mobileDialog||undefined} data-step={step} className={`p-flow${order ? " p-flow-complete" : !attempt?.hold ? " p-flow-when" : ""}`}>
       {productHeading && product && <p className="p-booking-product"><strong>{mobileDialog?product.title.replace(/ - /g," · "):product.title}</strong></p>}
       {!order && product && <p>{reservationLabel(product)}</p>}
       <BookingProgress step={step} complete={Boolean(order)} dedicated={dedicated}/>
