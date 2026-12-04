@@ -11,10 +11,9 @@ export function adminNavigationGroups(operatorId:string,role:StaffRole):AdminNav
  const root=`/admin/${encodeURIComponent(operatorId)}`;
  const allowed=new Set(navigationFor(role).map(item=>item.slug));
  const link=(id:string,label:string,section:string,context?:string,note?:string):AdminNavItem=>({id,label,section,context,href:`${root}/${section}${context?'#admin-nav='+context:''}`,note});
- const tour=(id:string,label:string,view:string,context=id):AdminNavItem=>({...link(id,label,'departures',context),href:`${root}/departures?view=${view}#admin-nav=${context}`});
  const groups:AdminNavGroup[]=[
   {id:'bookings',label:'Bookings',icon:'ticket',items:[link('bookings','Bookings','bookings')]},
-  {id:'tours',label:'Schedule',icon:'van',items:[tour('availability','Day agenda','agenda','availability')]},
+  {id:'tours',label:'Schedule',icon:'van',items:[link('availability','Schedule','departures')]},
   {id:'live-map',label:'Live Map',icon:'van',items:[link('live-map','Live Map','live-map')]},
   {id:'products',label:'Products',icon:'ticket',items:[link('products','All products','products'),link('catalog','Suppliers','catalog')]},
   {id:'website',label:'Website',icon:'camera',items:[
