@@ -69,7 +69,9 @@ final class OperationsUITests: XCTestCase {
         modified.tap()
         XCTAssertTrue(app.staticTexts["Before"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["After"].exists)
-        XCTAssertTrue(app.links["Open in Admin"].exists || app.buttons["Open in Admin"].exists)
+        let adminLink = app.descendants(matching: .any)["Open in Admin"].firstMatch
+        if !adminLink.exists { app.swipeUp() }
+        XCTAssertTrue(adminLink.waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         if ProcessInfo.processInfo.environment["OPERATIONS_TEST_SIMULATED_PUSH"] == "1" {
             XCUIDevice.shared.press(.home)

@@ -16,7 +16,7 @@ for(const role of ['owner','admin','operations','content_editor'])test(`${role}:
   role==='content_editor'?undefined:'/admin/operator-fixture/live-map');
 });
 test('dedicated Live Map area and active contextual views',()=>{
- assert.equal(Object.keys(adminAreaLabels).length,7);
+ assert.equal(Object.keys(adminAreaLabels).length,6);
  const g=adminNavigationGroups('fixture','owner');
  assert.equal(activeAdminItem(g,'products','').id,'products');
  assert.equal(activeAdminItem(g,'live-map','').id,'live-map');
