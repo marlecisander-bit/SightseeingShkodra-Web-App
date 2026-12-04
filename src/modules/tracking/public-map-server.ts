@@ -50,11 +50,12 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
       : published.eq('id',version);
     const [map, tracking, hours] = await Promise.all([
       (async () => {
-        const result = await selection.abortSignal(signal).maybeSingle();
+        const result = await selection.abortSignal(signal).maybeSingle()
+          .overrideTypes<{ id: number; map_data?: unknown }, { merge: false }>();
         // Check publication on every read, including explicit season and departure pins.
         const geometry = result.data && !includeSource
           ? await readPublishedGeometry(LIVE_MAP_SUPABASE_URL, LIVE_MAP_PUBLISHABLE_KEY, project.id, result.data.id)
-          : (result.data as { map_data?: unknown } | null)?.map_data;
+          : result.data?.map_data;
         return { ...result, geometry };
       })(),
       includeTracking && project.default_vehicle_id
