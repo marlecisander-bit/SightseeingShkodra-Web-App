@@ -115,7 +115,7 @@
 .editorFooter > div{margin-top:var(--admin-space-2,8px);}
 .monthActions{gap:10px;flex-wrap:wrap;}
 .operatingWorkspace .workspace{margin-bottom:20px;}
-@media(max-width:767px){.editorFooter{bottom:70px;}.editorFooter button{flex:1;min-width:120px;}.serviceToolbar{align-items:stretch;}.serviceToolbar label{flex-basis:100%;}.operatingWorkspace .editor{border-radius:12px;padding:14px;}.departureCard summary{grid-template-columns:1fr 1fr;}}
+@media(max-width:767px){.editorFooter{bottom:70px;}.editorFooter button{flex:0 1 auto;max-inline-size:100%;}.serviceToolbar{align-items:stretch;}.serviceToolbar label{flex-basis:100%;}.operatingWorkspace .editor{border-radius:12px;padding:14px;}.departureCard summary{grid-template-columns:1fr 1fr;}}
 
 
 .editorFooter[data-active=true]{position:static;}

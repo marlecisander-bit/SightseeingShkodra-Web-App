@@ -160,9 +160,9 @@
  .cms .sectionHeading .visibilityRow { grid-column:2/4; max-width:none; }
  .cms .sectionHeading .editLabel { grid-column:4; }
  .editor { padding:12px; }
- .editorActions { position:sticky; bottom:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; background:var(--ss-white); z-index:4; border-top:1px solid var(--ss-border); padding:10px 0 max(10px,env(safe-area-inset-bottom)); }
+ .editorActions { position:sticky; bottom:0; display:flex; justify-content:flex-start; gap:8px; background:var(--ss-white); z-index:4; border-top:1px solid var(--ss-border); padding:10px 0 max(10px,env(safe-area-inset-bottom)); }
  .editorActions > .helper { align-self:center; }
- .editorActions button { width:100%; margin:0!important; }
+ .editorActions button { max-inline-size:100%; margin:0!important; }
  .fieldGrid { grid-template-columns:minmax(0,1fr); }
  .heroPreviewMobile { max-height:440px; }
 }
@@ -219,7 +219,6 @@
  .cms .toolbarActions>*{width:auto;max-width:100%;margin:0;}
  .cms .sectionNavigation{display:flex;flex-wrap:wrap;gap:8px;}
  .cms .sectionNavigation>button{width:auto;flex:0 1 auto;margin:0;}
- .cms .editorActions>span{grid-column:1/-1;margin:0;}
- .cms .editorActions>button{align-self:stretch;justify-self:stretch;}
+ .cms .editorActions>span{flex-basis:100%;margin:0;}
  .cms .publishReview button{margin:4px 8px 4px 0;}
 }

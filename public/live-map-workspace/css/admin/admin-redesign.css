@@ -175,3 +175,14 @@ body.admin-redesign.admin-embedded-workspace {
   height:100dvh;
  }
 }
+
+/* Keep map actions and named object entries compact within their own panel. */
+.admin-redesign :is(button.btn-full, button.admin-object-list-item),
+.admin-redesign #service-hours-panel button,
+.admin-redesign .poi-manager-grid .poi-search-button-wrap button {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
