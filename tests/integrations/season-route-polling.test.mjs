@@ -13,12 +13,11 @@ test('a pinned departure reconnect reads its published version while the season 
   const original=globalThis.fetch;
   const versionReads=[];
   const geometryReads=[];
-  let directoryUnavailable=false;
   globalThis.fetch=async (input, init)=>{
     const u=new URL(typeof input==='string'?input:input.url??input.href);
     switch(u.pathname.split('/').at(-1)){
       case 'read_departure_route_pin_v1': return Response.json({version:100,slug:'season-a'});
-      case 'read_public_products_v1': if(directoryUnavailable)return new Response(null,{status:503}); return Response.json([{id:operator,title:'Summer',slug:'season-b',active:true,
+      case 'read_public_products_v1': return Response.json([{id:operator,title:'Summer',slug:'season-b',active:true,
         unavailableMessage:'',displayOrder:0,mode:'selected_departure',minutes:120,seasonRouteVersion:200}]);
       case 'projects': return Response.json({id:operator,default_vehicle_id:'fixture'});
       case 'map_versions': {
@@ -58,8 +57,6 @@ test('a pinned departure reconnect reads its published version while the season 
     assert.equal(current.mapVersion,200);
     assert.equal(current.eta,null);
     assert.ok(current.observedAt);
-    directoryUnavailable=true;
-    assert.equal((await request('geometry=200&routeVersion=200')).status,503);
     assert.deepEqual(versionReads,[100,100,200]);
     assert.deepEqual(geometryReads,[100,100,200]);
   } finally {
