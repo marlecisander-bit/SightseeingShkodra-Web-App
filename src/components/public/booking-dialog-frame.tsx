@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { BrandLogo } from './brand-logo';
 
-export function BookingDialogFrame({ children }: { children: ReactNode }) {
+export function BookingDialogFrame({ children, title }: { children: ReactNode; title: string }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -42,10 +42,10 @@ export function BookingDialogFrame({ children }: { children: ReactNode }) {
       onCancel={event => { event.preventDefault(); closeButton.current?.click(); }}>
       <div className="p-checkout-overlay-bar">
         <BrandLogo light />
-        <span id={titleId}>Book your tour</span>
-        <button ref={closeButton} type="button" data-checkout-close
+        <span id={titleId}>{title}</span>
+        <button ref={closeButton} type="button" aria-label="Close booking" data-checkout-close
           onClick={event => { if (!event.defaultPrevented) router.back(); }}>
-          Close <span aria-hidden="true">×</span>
+          <span className="p-checkout-close-label">Close</span> <span aria-hidden="true">×</span>
         </button>
       </div>
       {children}

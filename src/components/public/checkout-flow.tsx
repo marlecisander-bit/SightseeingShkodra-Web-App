@@ -51,7 +51,7 @@ const messages: Record<string, string> = {
   RESERVATION_UNCERTAIN: "Retry the seat request before leaving so we can safely release any seats it reserved.",
   SESSION_REQUIRED: "Your booking session has ended. Please start again.",
 };
-export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=false,onDialogStateChange}: {productHeading?:boolean;mobileDialog?:boolean;dedicated?:boolean;onDialogStateChange?:(value:{dirty:boolean;busy:boolean})=>void} = {}) {
+export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=false,compactTickets=false,onDialogStateChange}: {productHeading?:boolean;mobileDialog?:boolean;dedicated?:boolean;compactTickets?:boolean;onDialogStateChange?:(value:{dirty:boolean;busy:boolean})=>void} = {}) {
   const { selection, setSelection, availability, reset, product,currentMeetingPoint } = useBooking();
   const checkoutFormId = useId();
   const storageKey = product&&!product.primary ? `${checkoutStorageKey}:${product.id}` : checkoutStorageKey;
@@ -77,8 +77,9 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
   const deadline = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const flow = useRef<HTMLDivElement>(null);
+  const selectingTickets = compactTickets && !attempt?.hold;
   const step=dedicated?(order?3:attempt?.hold?2:1):(order||attempt?.hold?3:selectionStep);
-  useEffect(()=>{if(!restoring){heading.current?.focus({preventScroll:true});heading.current?.scrollIntoView({block:"start",behavior:"instant"});}},[step,restoring]);
+  useEffect(()=>{if(!restoring){heading.current?.focus({preventScroll:true});if(!selectingTickets)heading.current?.scrollIntoView({block:"start",behavior:"instant"});}},[step,restoring,selectingTickets]);
   function save(value: Attempt | null) {
     setAttempt(value);
     try {
@@ -179,9 +180,14 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
       setBusy(false);
     }
   }
-  const selected = availability.quote?.departures.find(
-    (d) => d.id === selection.departureId && d.available,
+  const departures = availability.quote?.departures ?? [];
+  const dailyDeparture = compactTickets && product?.mode === "whole_day" && departures.length === 1
+    ? departures[0]
+    : undefined;
+  const selected = dailyDeparture?.available ? dailyDeparture : departures.find(
+    (departure) => departure.id === selection.departureId && departure.available,
   );
+  const selectedTotal = selected?.passengerQuote?.total ?? (compactTickets && selected ? availability.quote?.total : undefined);
   const active = attempt?.hold?.status === "active" && remaining > 0;
   async function reserve() {
     const value =
@@ -189,7 +195,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
       (selected && availability.quote
         ? {
             requestId: crypto.randomUUID(),
-            selection: { ...selection },
+            selection: { ...selection, departureId: selected.id },
             time: selected.startTime.slice(0, 5),
             total: selected.passengerQuote?.total??availability.quote.total,
           }
@@ -267,11 +273,11 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
   const selectionLabel = [chosen.date ? bookingDate(chosen.date,mobileDialog) : "", (attempt?.time ?? selected?.startTime)?.slice(0,5)].filter(Boolean).join(" · ");
   if (restoring) return <p role="status">Restoring your selection…</p>;
   return (
-    <div ref={flow} data-mobile-booking={mobileDialog||undefined} data-step={step} className={`p-flow${order ? " p-flow-complete" : !attempt?.hold ? " p-flow-when" : ""}`}>
+    <div ref={flow} data-mobile-booking={mobileDialog||undefined} data-step={step} data-ticket-selection={selectingTickets || undefined} className={`p-flow${order ? " p-flow-complete" : !attempt?.hold ? " p-flow-when" : ""}`}>
       {productHeading && product && <p className="p-booking-product"><strong>{mobileDialog?product.title.replace(/ - /g," · "):product.title}</strong></p>}
-      {!order && product && <p>{reservationLabel(product)}</p>}
-      <BookingProgress step={step} complete={Boolean(order)} dedicated={dedicated}/>
-      <h2 ref={heading} tabIndex={-1} className={order ? "p-screen-reader-only" : undefined}>
+      {!compactTickets && !order && product && <p>{reservationLabel(product)}</p>}
+      {!compactTickets && <BookingProgress step={step} complete={Boolean(order)} dedicated={dedicated}/>}
+      <h2 ref={heading} tabIndex={-1} className={order || selectingTickets ? "p-screen-reader-only" : undefined}>
         {order
           ? order.bookingStatus === "confirmed"
             ? "Your seats are confirmed."
@@ -411,8 +417,14 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
         </>
       ) : (
         <>
-          {!attempt && <BookingFields mobileDialog={mobileDialog} dedicated={dedicated} stage={dedicated?"all":selectionStep===1?"when":"who"}/>}
-          {(!dedicated||selected||attempt)&&<BookingAction selectionLabel={selectionLabel} total={attempt?.total??selected?.passengerQuote?.total} currency={availability.quote?.currency??"EUR"}>
+          {!attempt && <BookingFields mobileDialog={mobileDialog} dedicated={dedicated} compactTickets={compactTickets} hideDeparture={Boolean(dailyDeparture)} stage={dedicated?"all":selectionStep===1?"when":"who"}/>}
+          {selectingTickets && !attempt && selected?.passengerQuote && (
+            <details className="p-ticket-price-details">
+              <summary>Price details</summary>
+              <BookingPriceBreakdown snapshot={selected.passengerQuote} showTotal={false}/>
+            </details>
+          )}
+          {(selectingTickets||!dedicated||selected||attempt)&&<BookingAction compact={selectingTickets} selectionLabel={selectingTickets ? undefined : selectionLabel} total={attempt?.total??selectedTotal} currency={availability.quote?.currency??"EUR"}>
           {!dedicated && !attempt && selectionStep === 1 && selection.passengers && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(2)}>Edit passengers</Button>}
           {!dedicated && !attempt && selectionStep === 2 && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(1)}>Back</Button>}<Button
             className="p-button p-button-booking p-transaction-action"
