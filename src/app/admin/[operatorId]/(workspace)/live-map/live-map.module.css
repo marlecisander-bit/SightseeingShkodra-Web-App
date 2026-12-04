@@ -20,4 +20,8 @@
 .routePreview ol { padding-inline-start:1.5rem; }
 .visuallyHidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
-.editorFrame { display: block; width: 100%; min-width: 0; height: max(680px, calc(100dvh - 7rem)); border: 1px solid #e3e7ec; border-radius: 12px; background: #fff; }
+.editorFrame { display: block; width: 100%; min-width: 0; height: max(490px, calc(100dvh - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))); border: 1px solid #e3e7ec; border-radius: 12px; background: #fff; }
+
+@media (min-width: 1024px) {
+  .editorFrame { height: max(560px, calc(100dvh - 5rem)); }
+}
