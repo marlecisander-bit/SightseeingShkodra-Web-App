@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {assertLocalEnvironment,denyNetwork} from '../../scripts/cms-verification/safety.mjs';
 import {fixtureValue,preparedContent} from '../../scripts/cms-verification/fixtures.mjs';
 import {checkField,publicMarkerPresent} from '../../scripts/cms-verification/assertions.mjs';
-import {editableWebsiteSections,validateWebsiteContent,websiteFields} from '../../src/modules/content/website-schema.ts';
+import {editableWebsiteSections,initialWebsiteContent,validateWebsiteContent,websiteEditorGroups,websiteFields} from '../../src/modules/content/website-schema.ts';
 import {verifyCms,assertDeclaredCases} from '../../scripts/cms-verification/verify.mjs';
 const active=editableWebsiteSections.flatMap(s=>s.fields);
 test('local gate rejects production/preview, service bindings and remote origins before imports',()=>{
@@ -34,7 +34,7 @@ test('complete disposable verification has no unexpected failures and reports kn
 test('new request/client proofs reject stale or disconnected copy',async()=>{
  const {renderYourDay}=await import('../../scripts/cms-verification/request-route.mjs');
  const {renderClientProbe}=await import('../../scripts/cms-verification/client.mjs');
- for(const key of ['labels.destination','route.eyebrow','route.title','bookingDialog.title']){
+ for(const key of ['labels.destination','route.eyebrow','route.title']){
   const field=active.find(f=>f.key===key),value=fixtureValue(field),base=preparedContent(key);
   const probe=key.startsWith('route.')?renderYourDay:c=>renderClientProbe(key,c);
   assert.equal(checkField(field,value,await probe({...base,[key]:value})).status,'PASS',key);
@@ -47,4 +47,28 @@ test('retirement proof fails if a legacy control reappears in active Catalog inv
  const {assertCatalogRetirement}=await import('../../scripts/cms-verification/entities.mjs');
  const {catalogFields}=await import('../../src/modules/content/catalog-fields.ts');
  assert.doesNotThrow(()=>assertCatalogRetirement());assert.throws(()=>assertCatalogRetirement([...catalogFields.product,{key:'meta_title'}]),/Catalog active inventory changed/);
+});
+
+
+test('retired booking introductions and dialog heading stay stored outside the active editor',()=>{
+ for(const key of ['bookPage.eyebrow','bookPage.title','bookingDialog.title']){
+  assert.ok(websiteFields.some(field=>field.key===key));
+  assert.ok(!active.some(field=>field.key===key));
+ }
+ assert.ok(active.some(field=>field.key==='bookPage.seoTitle'));
+});
+
+
+test('old destination media stays out of the Website editor and default search copy omits scheduled times',()=>{
+ assert.deepEqual(websiteEditorGroups.destinations,[]);
+ assert.ok(websiteFields.some(field=>field.key.startsWith('place.')&&field.kind==='image'));
+ assert.doesNotMatch(initialWebsiteContent['seo.description'],/\b\d{2}:\d{2}\b/);
+});
+
+
+test('existing snapshots replace only the retired stock SEO wording',()=>{
+ const retired = 'Explore Shkodra on an approximately two-hour panorama tour with 15-minute photo stops. Winter departures at 09:00, 11:00 and 13:00. View tours and book.';
+ assert.equal(validateWebsiteContent({...initialWebsiteContent,'seo.description':retired})['seo.description'],initialWebsiteContent['seo.description']);
+ const custom='Custom winter tour information.';
+ assert.equal(validateWebsiteContent({...initialWebsiteContent,'seo.description':custom})['seo.description'],custom);
 });

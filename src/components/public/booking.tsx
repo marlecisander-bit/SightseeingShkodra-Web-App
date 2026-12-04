@@ -6,7 +6,7 @@ import { lowestQuotedFare } from "./booking-presentation";
 
 import { clearCheckoutSession, freshBookingSelection } from "@/modules/booking/checkout-browser-state";
 import styles from "./booking-dialog.module.css";
-import { passengerKeys, type PassengerCounts } from "@/modules/booking/passengers";
+import { passengerCount, type PassengerCounts } from "@/modules/booking/passengers";
 
 import Link from "next/link";
 import { activeNavigation, publicNavigation } from "@/modules/content/navigation";
@@ -33,7 +33,7 @@ import {
 } from "@/modules/public-preview/contracts";
 import { BookingPriceBreakdown, BookingDateSelector, PassengerSelector, DepartureSelector, BookingPriceIndicator } from "./booking-controls";
 import dynamic from "next/dynamic";
-import {MobileBookingDate} from './mobile-booking-date';
+import {MobileBookingDate,MobileTicketDate} from './mobile-booking-date';
 import { useAvailability, displayMoney } from "./use-availability";
 
 const CheckoutFlow = dynamic(
@@ -259,13 +259,23 @@ export function BookButton({
 
 export function QuantityStepper({ preserveDeparture = false,showPrices=false,showLegend=true }: { preserveDeparture?: boolean;showPrices?:boolean;showLegend?:boolean }) {
  const {selection,setSelection,availability}=useBooking();const counts=selection.passengers??{adult:selection.guests,child:0,infant:0};
- function change(k:keyof PassengerCounts,n:number){const passengers={...counts,[k]:n};setSelection({...selection,passengers,guests:passengerKeys.reduce((sum,key)=>sum+passengers[key],0),departureId:preserveDeparture?selection.departureId:""});}
+ function change(key:keyof PassengerCounts,value:number){
+  const delta=value-counts[key];
+  setSelection(current=>{
+   const previous=current.passengers??{adult:current.guests,child:0,infant:0};
+   const passengers={...previous,[key]:previous[key]+delta};
+   let guests:number;
+   try{guests=passengerCount(passengers);}catch{return current;}
+   if(guests>100)return current;
+   return {...current,passengers,guests,departureId:preserveDeparture?current.departureId:""};
+  });
+ }
  const quote=availability.quote?.departures.find(d=>d.id===selection.departureId)?.passengerQuote;
- return <PassengerSelector showLegend={showLegend} showPrices={showPrices} priceLines={quote?.lines} currency={quote?.currency} counts={counts} categories={availability.categories} onChange={change} canRemove={k=>!(counts[k]===0 || (k==="adult" && counts.adult===1 && (counts.child>0 || counts.infant>0)))} canAdd={k=>!(selection.guests>=100 || (k!=="adult" && counts.adult===0))}/>;
+ return <PassengerSelector showLegend={showLegend} showPrices={showPrices} priceLines={quote?.lines} currency={quote?.currency} counts={counts} categories={availability.categories} onChange={change} canRemove={key=>counts[key]>(key==="adult"?1:0)} canAdd={k=>!(selection.guests>=100 || (k!=="adult" && counts.adult===0))}/>;
 }
 export function BookingFields({ stage = "all", mobileDialog=false, dedicated=false, compactTickets=false, hideDeparture=false }: { stage?: "all" | "when" | "who";mobileDialog?:boolean;dedicated?:boolean;compactTickets?:boolean;hideDeparture?:boolean }) {
   const { selection, setSelection, availability } = useBooking();
-  const departures = availability.quote?.departures ?? [];
+  const departures = (availability.quote ?? (compactTickets ? availability.pendingQuote : undefined))?.departures ?? [];
   const selected = departures.find(
     (d) => d.id === selection.departureId && d.available,
   );
@@ -277,11 +287,11 @@ export function BookingFields({ stage = "all", mobileDialog=false, dedicated=fal
   }
   if (compactTickets) return (
     <div className="p-booking-fields">
-      <MobileBookingDate value={selection.date} onChange={updateDate} quote={availability.quote} checkDate={availability.checkDate}/>
+      <MobileTicketDate value={selection.date} onChange={updateDate} quote={availability.quote} checkDate={availability.checkDate}/>
       {!hideDeparture && departures.length > 0 && (
         <DepartureSelector showLocalTime departures={departures} value={selected?.id??""} loading={availability.loading} onChange={departureId=>setSelection({...selection,departureId})}/>
       )}
-      <AvailabilityStatus compact/>
+      <AvailabilityStatus compact updatingInPlace={Boolean(availability.pendingQuote)}/>
       <QuantityStepper preserveDeparture/>
     </div>
   );
@@ -305,17 +315,17 @@ function NoDepartures() {
   if(field?.getAttribute("aria-expanded")==="false")field.click();
  }}>Choose another date</button>{q?.nextOperationalDate&&<button type="button" className="p-text-button" onClick={()=>setSelection({...selection,date:q.nextOperationalDate!,departureId:""})}>Next operational date: {q.nextOperationalDate}</button>}</div>;
 }
-export function AvailabilityStatus({compact=false}:{compact?:boolean}={}) {
+export function AvailabilityStatus({compact=false,updatingInPlace=false}:{compact?:boolean;updatingInPlace?:boolean}={}) {
   const { selection, availability } = useBooking();
   const quote = availability.quote;
   const adultPrices=quote?.departures.filter(d=>d.available).flatMap(d=>d.passengerQuote?.lines.filter(l=>l.category==="adult"&&l.quantity===1).map(l=>l.unitPrice)??[])??[];
   const price=quote?.departures.find(d=>d.id===selection.departureId)?.passengerQuote;
   return (
-    <div className="p-availability-status" role="status" aria-live="polite">
+    <div className="p-availability-status" data-updating-in-place={updatingInPlace || undefined} role="status" aria-live="polite">
       {!selection.date ? (
         compact ? null : <p>Choose a date.</p>
       ) : availability.loading ? (
-        <p>Checking availability…</p>
+        <p className={updatingInPlace ? "p-screen-reader-only" : undefined}>Checking availability…</p>
       ) : availability.error ? (
         <p>{availability.error}</p>
       ) : quote ? (

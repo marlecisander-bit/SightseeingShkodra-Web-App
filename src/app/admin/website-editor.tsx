@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { editableWebsiteSections, resolveWebsiteLink, type WebsiteContent } from "@/modules/content/website-schema";
 import { saveWebsiteSection, uploadWebsiteImage } from "./website-actions";
 import styles from "./website-editor.module.css";
+import { omittedNavigationFields } from "@/modules/content/navigation";
 import { NavigationPreview } from "./navigation-preview";
 import { prepareWebsiteImage } from "@/modules/content/image-upload";
 
@@ -24,12 +25,14 @@ export function WebsiteSectionEditor({ operatorId, sectionId, content, stamp, va
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
   const router = useRouter();
-  const groups = sectionId==='whatsapp' ? [{title:'WhatsApp contact',fields:section.fields}] : [
-    {title:"Content",fields:section.fields.filter(f=>f.kind!=="visibility" && !["image","position","link"].includes(f.kind) && !f.key.endsWith(".alt") && !/button|link label|scroll link/i.test(f.label))},
-    {title:"Images",fields:section.fields.filter(f=>["image","position"].includes(f.kind)||f.key.endsWith(".alt"))},
-    {title:"Buttons & links",fields:section.fields.filter(f=>f.kind==="link"||/button|link label|scroll link/i.test(f.label))},
+  const omitted = sectionId === "navigation" ? omittedNavigationFields(content) : new Set<string>();
+  const editableFields = section.fields.filter(field => !omitted.has(field.key));
+  const groups = sectionId==='whatsapp' ? [{title:'WhatsApp contact',fields:editableFields}] : [
+    {title:"Content",fields:editableFields.filter(f=>f.kind!=="visibility" && !["image","position","link"].includes(f.kind) && !f.key.endsWith(".alt") && !/button|link label|scroll link/i.test(f.label))},
+    {title:"Images",fields:editableFields.filter(f=>["image","position"].includes(f.kind)||f.key.endsWith(".alt"))},
+    {title:"Buttons & links",fields:editableFields.filter(f=>f.kind==="link"||/button|link label|scroll link/i.test(f.label))},
   ];
-  const dirty = section.fields.some(f => values[f.key] !== content[f.key]);
+  const dirty = editableFields.some(f => values[f.key] !== content[f.key]);
   useEffect(() => { onStateChange?.(sectionId, dirty, pending); }, [sectionId, dirty, pending, onStateChange]);
   useEffect(() => {
     if (!dirty) return;
@@ -58,7 +61,7 @@ export function WebsiteSectionEditor({ operatorId, sectionId, content, stamp, va
     {sectionId==='route'&&<p>This copy introduces Tour destination stories. The homepage and Route stop overviews use published Live Map stops. The shared visibility switch controls these presentations.</p>}
     {sectionId==='departures'&&<p>On the homepage, this copy appears in the Live Service summary. Scheduled times still come from Calendar &amp; Pricing.</p>}
     {sectionId==='whatsapp'&&<p>Use your WhatsApp Business number with its country code. Save draft keeps changes private; Publish updates the website. Leave the button label empty to show only the icon.</p>}
-    {sectionId==='navigation'&&<p>Desktop and mobile share these links. Route and Live map lead to the combined Route &amp; Live Map page. If several links lead to the same page, the first link supplies its label. Edit that first label to customize it; the original Route and Live map labels use the combined page name.</p>}
+    {sectionId==='navigation'&&<p>Desktop and mobile share these links. The editor hides saved duplicate and retired links. The preview below shows which links appear on the website.</p>}
     {sectionId.startsWith('legal')&&<p>Plain text only. Add your approved legal wording, set Published, then publish. Unpublished pages show a neutral availability notice.</p>}
 
     {sectionId === "faq" && <p>Save a draft to preview; publish to update the public FAQ. Questions below appear on the dedicated FAQ page. <a href={`/admin/${operatorId}/website-preview?page=faq`}>Preview saved FAQ draft</a></p>}

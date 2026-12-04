@@ -8,7 +8,7 @@ import {registerHooks} from 'node:module';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {initialWebsiteContent,visibilityScope} from '../../src/modules/content/website-schema.ts';
-import {publicNavigation,navigationDiagnostics} from '../../src/modules/content/navigation.ts';
+import {publicNavigation,navigationDiagnostics,omittedNavigationFields} from '../../src/modules/content/navigation.ts';
 import {mediaReferences} from '../../scripts/cms-verification/media.mjs';
 registerHooks({load(url,c,next){if(url.endsWith('.module.css'))return {format:'module',shortCircuit:true,source:'export default new Proxy({}, {get:(_,key)=>String(key)});'};return next(url,c);}});
 const {NavigationPreview}=await import('../../src/app/admin/navigation-preview.tsx');
@@ -39,4 +39,14 @@ test('media CLI reads only supplied local JSON and refuses remote and production
   const local=run(file);assert.equal(local.status,0,local.stderr);const report=JSON.parse(local.stdout);assert.equal(report.readOnly,true);assert.equal(report.deletionAllowed,false);assert.equal(report.assets.length,2);
   assert.notEqual(run('https://example.invalid/snapshot.json').status,0);assert.match(run(file,{APP_ENV:'production'}).stderr,/disposable local environment/);
  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+
+test('the editor omits both fields of a saved navigation duplicate while retaining any unique links',()=>{
+ const original={...initialWebsiteContent};
+ assert.deepEqual([...omittedNavigationFields(original)],['nav.0.label','nav.0.link','nav.3.label','nav.3.link']);
+ const unique={...original,'nav.0.link':'/credits'};
+ assert.equal(omittedNavigationFields(unique).has('nav.0.label'),false);
+ assert.equal(omittedNavigationFields(unique).has('nav.3.link'),true);
+ assert.deepEqual(original,initialWebsiteContent);
 });

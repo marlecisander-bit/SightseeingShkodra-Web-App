@@ -17,11 +17,14 @@ export function BookingDialogFrame({ children, title }: { children: ReactNode; t
     if (!element.open) element.showModal();
     closeButton.current?.focus({ preventScroll: true });
     const viewport = window.visualViewport;
-    const resize = () => {
-      if (viewport?.scale === 1) element.style.setProperty('--checkout-viewport', `${viewport.height}px`);
+    const fitViewport = () => {
+      if (viewport?.scale !== 1) return;
+      element.style.setProperty('--checkout-viewport', `${viewport.height}px`);
+      element.style.setProperty('--checkout-viewport-top', `${viewport.offsetTop}px`);
     };
-    resize();
-    viewport?.addEventListener('resize', resize);
+    fitViewport();
+    viewport?.addEventListener('resize', fitViewport);
+    viewport?.addEventListener('scroll', fitViewport);
     const leave = (event: Event) => {
       const href = (event as CustomEvent<string | null>).detail;
       if (href) router.replace(href, { scroll: false });
@@ -30,7 +33,8 @@ export function BookingDialogFrame({ children, title }: { children: ReactNode; t
     element.addEventListener('booking:released', leave);
 
     return () => {
-      viewport?.removeEventListener('resize', resize);
+      viewport?.removeEventListener('resize', fitViewport);
+      viewport?.removeEventListener('scroll', fitViewport);
       element.removeEventListener('booking:released', leave);
       if (element.open) element.close();
       if (opener?.isConnected) opener.focus({ preventScroll: true });

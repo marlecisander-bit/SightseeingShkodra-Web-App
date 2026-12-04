@@ -4,6 +4,7 @@ import { ownerActionError } from "./action-error";
 import { revalidatePath, updateTag } from "next/cache";
 import { withOperatorService } from "@/modules/identity/operator-service";
 import { validateWebsiteContent, editableWebsiteSections } from "@/modules/content/website-schema";
+import { omittedNavigationFields } from "@/modules/content/navigation";
 import { websitePublicationTag } from "@/modules/content/website-server";
 import { IMAGE_UPLOAD_BYTES, imageSizeError } from "@/modules/content/image-upload";
 
@@ -18,7 +19,9 @@ export async function saveWebsiteSection(operatorId: string, sectionId: string, 
       const { data: current, error } = await client.from("content_pages").select("body,updated_at").eq("operator_id", context.operatorId).eq("slug", "website-homepage").single();
       if (error || !current) throw Error("Homepage unavailable");
       const content = validateWebsiteContent(current.body.content);
+      const omitted = sectionId === "navigation" ? omittedNavigationFields(content) : new Set<string>();
       for (const field of section.fields) {
+        if (omitted.has(field.key)) continue;
         const value = form.get(field.key);
         if (typeof value !== "string") throw Error(`Check ${field.label}`);
         content[field.key] = value.replaceAll("\r\n", "\n");

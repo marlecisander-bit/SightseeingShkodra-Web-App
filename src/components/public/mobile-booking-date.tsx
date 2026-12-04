@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useId,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState,useSyncExternalStore} from 'react';
 import type {AvailabilityQuote} from '@/modules/booking/contracts';
 import styles from './mobile-booking-date.module.css';
 
@@ -12,6 +12,50 @@ type BookingDateProps = {
  quote?:AvailabilityQuote;
  checkDate:(date:string,signal:AbortSignal)=>Promise<AvailabilityQuote>;
 };
+
+// iOS's native picker can still offer dates outside the HTML input limits.
+function usesAppleMobilePicker(){
+ return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+}
+const subscribeDevice=()=>()=>{};
+export function MobileTicketDate(props:BookingDateProps){
+ const useSiteCalendar=useSyncExternalStore(subscribeDevice,usesAppleMobilePicker,()=>false);
+ return useSiteCalendar
+  ? <MobileBookingDate {...props}/>
+  : <NativeMobileBookingDate value={props.value} onChange={props.onChange} minimum={props.quote?.businessDate}/>;
+}
+
+export function NativeMobileBookingDate({value,onChange,minimum}:{
+ value:string;
+ onChange:(date:string)=>void;
+ minimum?:string;
+}){
+ const [today,setToday]=useState(localToday);
+ const dateLimit=(day:string)=>minimum && minimum>day ? minimum : day;
+ function updateMinimum(input:HTMLInputElement){
+  const currentDay=localToday();
+  input.min=dateLimit(currentDay);
+  setToday(currentDay);
+ }
+ return <label className={`${styles.toggle} ${styles.nativeDate}`}>
+  <span>Date</span>
+  <strong aria-hidden="true">{value ? format(value,{weekday:'short',day:'numeric',month:'short',year:'numeric'}) : 'Choose a date'}</strong>
+  <span aria-hidden="true">▾</span>
+  <input type="date" aria-label="Choose booking date" min={dateLimit(today)} value={value}
+   onFocus={event=>updateMinimum(event.currentTarget)}
+   onClick={event=>{
+    updateMinimum(event.currentTarget);
+    try { event.currentTarget.showPicker?.(); } catch { /* The browser can open the input directly. */ }
+   }}
+   onChange={event=>{
+    const input=event.currentTarget;
+    updateMinimum(input);
+    if(input.validity.valid)onChange(input.value);
+    else input.value=value;
+   }}/>
+ </label>;
+}
 
 export function MobileBookingDate({value,onChange,quote,checkDate}:BookingDateProps){
  const [expanded,setExpanded]=useState(false);
@@ -35,12 +79,13 @@ export function MobileBookingDate({value,onChange,quote,checkDate}:BookingDatePr
 function BookingCalendar({value,onChange,quote,checkDate}:BookingDateProps){
  const [today]=useState(localToday),[month,setMonth]=useState((value||today).slice(0,7));
  const [checking,setChecking]=useState(''),[error,setError]=useState(''),[unavailable,setUnavailable]=useState<string[]>([]);
- const request=useRef<AbortController|null>(null),minimum=quote?.businessDate||today;
+ const request=useRef<AbortController|null>(null);
+ const minimum=quote?.businessDate && quote.businessDate>today ? quote.businessDate : today;
  useEffect(()=>()=>request.current?.abort(),[]);
  useEffect(()=>{const clear=()=>setUnavailable([]),timer=setInterval(clear,30000);window.addEventListener('focus',clear);return()=>{clearInterval(timer);window.removeEventListener('focus',clear);};},[]);
  function moveMonth(amount:number){request.current?.abort();setChecking('');setError('');setUnavailable([]);const date=new Date(month+'-01T12:00:00Z');date.setUTCMonth(date.getUTCMonth()+amount);setMonth(day(date).slice(0,7));}
  async function choose(date:string){
-  if(checking===date)return;
+  if(date<minimum || checking===date)return;
   request.current?.abort();const controller=new AbortController();request.current=controller;setChecking(date);setError('');
   try{const next=await checkDate(date,controller.signal);if(controller.signal.aborted)return;
    if(!next.departures.some(d=>d.available)){setUnavailable(old=>old.includes(date)?old:[...old,date]);setError('No departures available. Choose another date.');return;}

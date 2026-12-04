@@ -30,10 +30,6 @@ export function HomepageDetails({ content: c, stops, reviews = {reviews:[],setti
     {itinerary && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
       <div className="p-home-route-heading">
         <div><h2>{itinerary.title} itinerary</h2></div>
-        <div className="p-home-route-actions">
-          <ActionLink href="/route">View route and boarding point</ActionLink>
-          <ActionLink href="/explore">Explore Shkodra</ActionLink>
-        </div>
       </div>
       <HomepageStopPortraits stops={itinerary.stops} learnLabel={c['labels.destination']}/>
     </section>}
@@ -71,8 +67,6 @@ export function HomepageView({ home, content: c, reviews, places, planner, partn
     </HomepageHero> : <ProductBookingCards activeFirst={fixedDeparture} products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>}
     {!details && assignedRoute && active && homepageVisible(c,"route") && <section id="route" className="p-section p-container">
       <h2>{active.title} itinerary</h2>
-      <ActionLink href="/route">View route and boarding point</ActionLink>
-      <ActionLink href="/explore">Explore Shkodra</ActionLink>
     </section>}
     {details ?? <HomepageDetails showRoute={!assignedRoute} content={c} stops={planner?.stops} reviews={reviews} places={places} partners={partners}/>}
   </main></HomepageJourneyProvider>;

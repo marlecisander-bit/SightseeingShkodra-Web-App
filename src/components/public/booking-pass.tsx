@@ -1,8 +1,9 @@
 import {reservationLabel} from '@/modules/booking/products';
 import { meetingPoint } from "@/modules/booking/meeting-point";
-import { passengerCaption, bookingMoney } from "./booking-presentation";
+import { passengerCaption, bookingMoney, bookingDate } from "./booking-presentation";
 import type { PendingOrder } from '@/modules/booking/contracts';
 import { bookingQrMatrix } from '@/modules/booking/qr-matrix';
+import {DownloadBookingPass} from "./download-booking-pass";
 import {PrintBookingPass} from "./print-booking-pass";
 import styles from './booking-pass.module.css';
 export function BookingQr({token}:{token:string}) {
@@ -30,5 +31,44 @@ export function BookingPassCard({order}:{order:PendingOrder}) {
     {confirmed&&order.pass&&<PrintBookingPass/>}
     {order.managementToken&&<a className="p-button p-button-booking" href={"/booking/manage#token="+order.managementToken}>Manage booking</a>}
     <p className={styles.instructions}>Keep your booking pass and private management link. Online changes close 15 minutes before departure.</p>
+  </section>;
+}
+
+export function CompactBookingPass({order,title,customerName}:{order:PendingOrder;title?:string;customerName?:string}) {
+  const point=order.meetingPoint??meetingPoint;
+  const reference=order.bookingReference??order.orderId;
+  const passengerLines=order.items.flatMap(item=>item.passengerSnapshot?.lines.filter(line=>line.quantity>0)??[]);
+  const payment=order.paymentStatus==="paid" ? "Paid" : order.collectionMode==="online" ? "Payment pending" : "Pay at the van · Cash or card";
+  return <section className="p-compact-boarding-pass" aria-label="Boarding ticket">
+    <header className="p-boarding-pass-success">
+      <div className="p-boarding-pass-check" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6"/></svg>
+      </div>
+      <div>
+        <h3 className="p-screen-reader-only">Booking confirmed</h3>
+        {customerName?.trim() && <p className="p-boarding-pass-name">{customerName.trim()}</p>}
+        {title && <p className="p-boarding-pass-tour">{title}</p>}
+      </div>
+    </header>
+    {order.pass?.departures.map((departure,index)=><div className="p-boarding-pass-departure" key={index}>
+      <div><span>Boarding date</span><strong>{bookingDate(departure.date)}</strong></div>
+      <div><span>Shkodra time</span><strong className="p-boarding-pass-time">{departure.time.slice(0,5)}</strong></div>
+    </div>)}
+    {order.pass && <BookingQr token={order.pass.token}/>}
+    <div className="p-boarding-pass-reference">
+      <span>{order.pass ? "Show the QR code to the driver" : "Show this reference to the driver"}</span>
+      <strong>{reference}</strong>
+    </div>
+    <dl className="p-boarding-pass-facts">
+      <div><dt>Passengers</dt><dd>{passengerLines.length
+        ? passengerLines.map(line=>passengerCaption(line.category,line.quantity)).join(" · ")
+        : `${order.items.reduce((count,item)=>count+item.quantity,0)} guests`}</dd></div>
+      <div><dt>Meeting point</dt><dd>{point.name}<a href={point.url} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></dd></div>
+      <div className="p-boarding-pass-total"><dt>Total</dt><dd>{bookingMoney(order.total,order.currency)}<small>{payment}</small></dd></div>
+    </dl>
+    <div className="p-boarding-pass-actions">
+      <DownloadBookingPass/>
+      {order.managementToken&&<a className="p-text-button" href={"/booking/manage#token="+order.managementToken}>Manage booking</a>}
+    </div>
   </section>;
 }

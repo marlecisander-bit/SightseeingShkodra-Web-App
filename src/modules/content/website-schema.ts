@@ -13,6 +13,7 @@ export type WebsiteContent = Record<string, string>;
 export type WebsiteField = { key: string; label: string; initial: string; kind: "text" | "image" | "link" | "position" | "amenities" | "visibility" | "external" | "legal" | "publication" | "toggle" | "phone" | "faq" | "destination"; max: number; optional?: boolean };
 const field = (key: string, label: string, initial: string, kind: WebsiteField["kind"] = "text"): WebsiteField => ({ key, label, initial, kind, max: kind === "text" ? 700 : 2000 });
 const f = field;
+const retiredHomepageDescription = "Explore Shkodra on an approximately two-hour panorama tour with 15-minute photo stops. Winter departures at 09:00, 11:00 and 13:00. View tours and book.";
 export const homepageVisibilitySections = ["hero", "intro", "route", "live", "departures", "reviews", "notebook", "final", "partners"] as const;
 // Retain persisted keys; shared sections use this state across all consumers.
 export function sectionVisible(content: WebsiteContent, section: string) { return content[`${section}.showOnHomepage`] !== "false"; }
@@ -108,7 +109,7 @@ export const websiteSections: {id:string;title:string;fields:WebsiteField[]}[] =
     ...footerFields,
     f("footer.location", "Location", "Shkodër, Albania"), f("footer.language", "Language note", "English · More languages coming soon"), f("footer.contact", "Contact and legal note", "Contact and legal information before launch"),
   ] },
-  { id: "seo", title: "Homepage SEO", fields: [f("seo.title", "Search title", "Shkodra Sightseeing & Panorama Tours | Sightseeing Shkodra"), f("seo.description", "Search description", "Explore Shkodra on an approximately two-hour panorama tour with 15-minute photo stops. Winter departures at 09:00, 11:00 and 13:00. View tours and book."), f("seo.image", "Social image", "/images/lake.webp", "image"), f("seo.alt", "Social image description", "Lake Shkodra and the Buna River seen from Rozafa Castle")] },
+  { id: "seo", title: "Homepage SEO", fields: [f("seo.title", "Search title", "Shkodra Sightseeing & Panorama Tours | Sightseeing Shkodra"), f("seo.description", "Search description", "Discover Sightseeing Shkodra tours, explore the route and stops, and check current availability before booking."), f("seo.image", "Social image", "/images/lake.webp", "image"), f("seo.alt", "Social image description", "Lake Shkodra and the Buna River seen from Rozafa Castle")] },
 ];
 for (const section of websiteSections) {
   if (homepageVisibilitySections.some(id => id === section.id)) section.fields.push(f(`${section.id}.showOnHomepage`, `Show ${visibilityScope(section.id)}`, "true", "visibility"));
@@ -116,11 +117,10 @@ for (const section of websiteSections) {
 // Retain the stored schema and historical showcase headings without offering obsolete controls.
 const homepageEditorOrder = ["hero","homeRoute","route","reviews","partners"];
 export const homepageEditorSections = websiteSections.filter(s => !["seasonal","heroAmenities","intro","how","live","departures","notebook","final","faq","whatsapp","destinations","navigation","footer","seo",...legalSections.map(s=>s.id),...pageSections.map(p=>p.id),...editorialSections.filter(p=>p.id!=="homeRoute").map(p=>p.id)].includes(s.id)).map(s => s.id === "hero" ? {...s,fields:s.fields.filter(f=>!["hero.description","hero.track","hero.discover"].includes(f.key))} : s.id === "reviews" ? {...s,title:"Guest Reviews",fields:s.fields.filter(f => f.key !== "reviews.second")} : s.id === "route" ? {...s,fields:s.fields.filter(f=>f.key!=="route.text")} : s.id === "how" ? {...s,title:"How it works"} : s).sort((a,b)=>homepageEditorOrder.indexOf(a.id)-homepageEditorOrder.indexOf(b.id));
-export const destinationEditorSections = websiteSections.filter(s => s.id === "destinations").map(s => ({ ...s, title: "Destination content", fields: s.fields.filter(f => f.key.startsWith("place.")) }));
 export const globalEditorSections = websiteSections.filter(s=>["seasonal","whatsapp","navigation","footer","seo",...legalSections.map(s=>s.id)].includes(s.id)).map(s=>s.id==="footer"?{...s,fields:footerFields}:s.id==="navigation"?{...s,fields:s.fields.filter(f=>!["nav.mobileBook","nav.mobileMap"].includes(f.key))}:s.id==="seo"?{...s,fields:s.fields.filter(f=>!["seo.image","seo.alt"].includes(f.key))}:s);
-export const publicPageEditorSections = [...editorialSections.filter(s=>s.id!=="homeRoute").map(s=>s.id==="editorialLabels"?{...s,fields:s.fields.filter(f=>!["labels.tour","labels.ticket","labels.faq","bookingDialog.text"].includes(f.key))}:s.id==="routePage"?{...s,fields:[...s.fields.filter(f=>f.key!=="routePage.mapAction"),...websiteSections.find(section=>section.id==="departures")!.fields.filter(f=>f.kind==="visibility")]}:s),...pageSections.filter(s=>s.id!=="tourPage"),websiteSections.find(s=>s.id==="faq")!];
+export const publicPageEditorSections = [...editorialSections.filter(s=>s.id!=="homeRoute").map(s=>s.id==="editorialLabels"?{...s,fields:s.fields.filter(f=>!["labels.tour","labels.ticket","labels.faq","bookingDialog.text","bookingDialog.title"].includes(f.key))}:s.id==="routePage"?{...s,fields:[...s.fields.filter(f=>f.key!=="routePage.mapAction"),...websiteSections.find(section=>section.id==="departures")!.fields.filter(f=>f.kind==="visibility")]}:s),...pageSections.filter(s=>!["tourPage","bookPage"].includes(s.id)),websiteSections.find(s=>s.id==="faq")!];
 export const editableWebsiteSections: {id:string;title:string;fields:WebsiteField[]}[] = [...homepageEditorSections, ...globalEditorSections, ...publicPageEditorSections];
-export const websiteEditorGroups = {homepage:homepageEditorSections,destinations:destinationEditorSections,pages:publicPageEditorSections,global:globalEditorSections};
+export const websiteEditorGroups = {homepage:homepageEditorSections,destinations:[],pages:publicPageEditorSections,global:globalEditorSections};
 export const websiteFields = [...new Map(websiteSections.flatMap(section => section.fields).map(f=>[f.key,f])).values()];
 export const initialWebsiteContent: WebsiteContent = Object.fromEntries(websiteFields.map(field => [field.key, field.initial]));
 // Historical /tour values stay valid for full-document saves; consumers resolve them to active routes.
@@ -151,6 +151,10 @@ export function validateWebsiteContent(value: unknown): WebsiteContent {
   if(record["partners.ctaEnabled"]==="true" && (!record["partners.ctaLabel"].trim() || !safePartnerDestination(record["partners.ctaUrl"]))) throw Error("Configure the partner button label and destination before enabling it");
   validateWhatsApp(record);
   validateSeasonalAnnouncement(record);
+  // Replace only the retired stock copy. Preserve custom SEO descriptions.
+  if (record["seo.description"] === retiredHomepageDescription) {
+    record["seo.description"] = initialWebsiteContent["seo.description"];
+  }
   return { ...record };
 }
 export function websitePlaces(content: WebsiteContent) {

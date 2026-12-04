@@ -103,6 +103,9 @@
   border:0;
   border-radius:0;
  }
- :global([data-ticket-selection]) .passenger + .passenger{border-top:1px solid var(--ss-input-border);}
+ :global(.public-site) :global([data-ticket-selection]) .counter button{
+  border:0;
+  background:transparent;
+ }
  :global([data-ticket-selection]) .passenger small:empty{display:none;}
 }

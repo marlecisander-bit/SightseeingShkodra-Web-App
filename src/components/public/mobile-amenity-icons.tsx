@@ -36,7 +36,7 @@ export function MobileAmenityIcons({features}:{features:Feature[]}){
  },[active]);
  if(!features.length)return null;
  return <div className={styles.mobile} ref={root} data-mobile-amenities>
-  <div className={styles.icons} role="group" aria-label="Included amenities">{features.slice(0,6).map(feature=><button key={feature.key} ref={node=>{if(node)buttons.current.set(feature.key,node);else buttons.current.delete(feature.key);}} type="button" aria-label={feature.label} aria-expanded={active===feature.key} aria-controls={active===feature.key?id:undefined} aria-describedby={active===feature.key?id:undefined} onClick={()=>{setPosition({visibility:'hidden'});setActive(current=>current===feature.key?null:feature.key);window.dispatchEvent(new CustomEvent(openedEvent,{detail:id}));}}><AmenityIcon name={feature.icon}/></button>)}</div>
+  <div className={styles.icons} role="group" aria-label="Included amenities">{features.map(feature=><button key={feature.key} ref={node=>{if(node)buttons.current.set(feature.key,node);else buttons.current.delete(feature.key);}} type="button" aria-label={feature.label} aria-expanded={active===feature.key} aria-controls={active===feature.key?id:undefined} aria-describedby={active===feature.key?id:undefined} onClick={()=>{setPosition({visibility:'hidden'});setActive(current=>current===feature.key?null:feature.key);window.dispatchEvent(new CustomEvent(openedEvent,{detail:id}));}}><AmenityIcon name={feature.icon}/></button>)}</div>
   <p className={styles.helper}>Tap an icon to see what’s included</p>
   {selected&&createPortal(<div ref={popup} id={id} role="tooltip" className={styles.popover} style={position}>{selected.label}</div>,document.body)}
  </div>;

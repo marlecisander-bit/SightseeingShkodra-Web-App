@@ -35,3 +35,11 @@ export function navigationDiagnostics(content: WebsiteContent) {
   return {...item,control,visible:!retired&&!duplicateOf,warning:retired?'Retired Tour destination is omitted.':duplicateOf?`Duplicate destination; ${duplicateOf} supplies the visible link.`:null};
  });
 }
+
+/** Duplicate destinations and retired routes remain saved for compatibility. */
+export function omittedNavigationFields(content: WebsiteContent) {
+ return new Set(navigationDiagnostics(content).filter(row=>!row.visible).flatMap(row=>[
+  row.control,
+  row.control.replace(/\.label$/,'.link'),
+ ]));
+}
