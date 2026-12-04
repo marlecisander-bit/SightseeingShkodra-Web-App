@@ -4,7 +4,7 @@ import {emailDeliveryState,emailOutcomeLabel,canRetryEmail} from '@/modules/inte
 import {AdminStatus} from './admin-status';
 import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
-import { getEmailAdmin } from '@/modules/integrations/email-admin-server';
+import { emailHistorySearch, getEmailAdmin } from '@/modules/integrations/email-admin-server';
 import { emailEvents } from '@/modules/integrations/email-admin-status';
 import { bookingEmailPreview } from '@/modules/integrations/booking-email-preview';
 import { workerHealth } from '@/modules/integrations/email-worker-heartbeat';
@@ -24,6 +24,7 @@ export async function EmailPanel({operatorId,delivery,recipient,booking}:{operat
 }
 
 export function EmailPanelView({operatorId,data,delivery,recipient,booking}:{operatorId:string;data:Awaited<ReturnType<typeof getEmailAdmin>>;delivery?:string;recipient?:string;booking?:string}) {
+  const search=emailHistorySearch(delivery,recipient,booking);
   const c=data.config, enabled=c.enabled&&c.ready;
   const processing=workerHealth(data.heartbeat,enabled);
   const status=emailProcessingSummary({enabled,processing,pending:data.pending,queueFailures:data.queueFailures,health:data.health});
@@ -31,23 +32,24 @@ export function EmailPanelView({operatorId,data,delivery,recipient,booking}:{ope
     {!c.bound&&<p role="status">Email sending is not set up for this workspace.</p>}
 
     <div className={styles.grid}>
-      <section className={styles.card}><h2>Booking emails · {status}</h2><p>{status==='Working'?'Automatic sending is running.':status==='Paused'?'Automatic sending is paused.':'Review sending status and recent messages below.'}</p><dl>
+      <section className={styles.card}><h2>Booking emails · {status}</h2><p>{status==='Working'?'Automatic sending is running.':status==='Paused'?'Automatic sending is paused.':'Review sending status and search for email deliveries below.'}</p><dl>
         <dt>Email notifications</dt><dd>{enabled?'On':'Off'}</dd>
         <dt>Last provider acceptance</dt><dd>{date(data.lastAccepted)} (arrival not confirmed)</dd>
         <dt>Most recent recorded failure</dt><dd>{date(data.lastFailed)}</dd>
       </dl><p>Sent does not confirm arrival in the recipient’s inbox. Times are local to Shkodra.</p></section>
     </div>
     <section className={styles.card}><h2>Test delivery to admin</h2><ConfiguredAdminTestForm operatorId={operatorId} recipient={c.ownerEmail} ready={c.ready&&Boolean(c.ownerEmail)&&(!c.testRecipient||c.testRecipient===c.ownerEmail)}/></section>
-    <section className={styles.card}><h2>Recent booking messages</h2><details><summary>What do delivery statuses mean?</summary><p>Accepted means the email provider received the request. Delivered means the receiving server accepted it; neither proves inbox placement. Unresolved acceptance, complaints and suppression cannot be resent here.</p></details>
-      <form className={styles.filters} method="get"><label>Booking reference<input name="booking" defaultValue={booking??''} placeholder="SS-…" maxLength={39}/></label><label>Status<select name="delivery" defaultValue={delivery??''}><option value="">All</option><option value="pending">Pending</option><option value="accepted">Accepted by Resend</option><option value="processing">Processing</option><option value="delivered">Delivered</option><option value="delivery_delayed">Delayed</option><option value="bounced">Bounced</option><option value="suppressed">Suppressed</option><option value="complained">Complained</option><option value="failed">Failed</option><option value="uncertain">Uncertain</option></select></label><label>Recipient<select name="recipient" defaultValue={recipient??''}><option value="">All recipients</option><option value="customer">Customer</option><option value="owner">Owner</option></select></label><Button type="submit">Apply filters</Button></form>
-      {data.rows.length===0?<p>No matching email deliveries.</p>:<ul className={styles.activity}>{data.rows.map(row=><li key={row.id}>
+    <section className={styles.card}><h2>Search booking emails</h2><details><summary>What do delivery statuses mean?</summary><p>Accepted means the email provider received the request. Delivered means the receiving server accepted it; neither proves inbox placement. Unresolved acceptance, complaints and suppression cannot be resent here.</p></details>
+      <form className={styles.filters} method="get"><label>Booking reference<input name="booking" defaultValue={search.booking} placeholder="SS-…" maxLength={39}/></label><label>Status<select name="delivery" defaultValue={search.status??''}><option value="">All</option><option value="pending">Pending</option><option value="accepted">Accepted by Resend</option><option value="processing">Processing</option><option value="delivered">Delivered</option><option value="delivery_delayed">Delayed</option><option value="bounced">Bounced</option><option value="suppressed">Suppressed</option><option value="complained">Complained</option><option value="failed">Failed</option><option value="uncertain">Uncertain</option></select></label><label>Recipient<select name="recipient" defaultValue={search.recipient??''}><option value="">All recipients</option><option value="customer">Customer</option><option value="owner">Owner</option></select></label><Button type="submit">Search</Button>{(search.active||search.invalidReference)&&<Link href="?" prefetch={false}>Clear search</Link>}</form>
+      {search.invalidReference&&<p role="status">Enter the complete booking reference starting with SS-.</p>}
+      {search.active&&(data.rows.length===0?<p>No matching email deliveries.</p>:<ul className={styles.activity}>{data.rows.map(row=><li key={row.id}>
         <Link prefetch={false} href={`/admin/${operatorId}/bookings?booking=${row.booking_id}#booking-${row.booking_id}`}>{row.booking_reference??'Open booking'}</Link>
         <dl><dt>Date</dt><dd>{date(row.created_at)}</dd><dt>Event</dt><dd>{emailEvents.find(e=>e.type===row.event_type)?.label??'Booking update'}</dd><dt>Recipient</dt><dd>{row.recipient_type==='owner'?'Owner':'Customer'}{row.recipient_email ? " - " + row.recipient_email : ""}</dd><dt>Status</dt><dd><AdminStatus status={emailDeliveryState(row)}>{emailOutcomeLabel(row)}</AdminStatus></dd><dt>Last provider update</dt><dd>{date(row.provider_updated_at??null)}</dd><dt>Outcome reason</dt><dd>{row.provider_reason?.replaceAll('_',' ')??row.last_error_code??'None recorded'}</dd></dl><details><summary>Technical details</summary><p>Sending attempts: {row.attempt_count}</p><p>Provider: {row.provider??'Not attempted'}</p><p>Provider message: {row.provider_reference??'None'}</p><p>Accepted: {date(row.sent_at??null)}</p><p>Provider lookups: {row.provider_check_count??0} / 4 · Last lookup: {date(row.provider_checked_at??null)}</p><h3>Provider event history</h3><ul>{(data.providerEvents??[]).filter(e=>e.delivery_id===row.id).map((e,i)=><li key={i}>{e.kind.replaceAll('_',' ')} {e.source==='reconciliation'?'(observed by provider lookup)':''} · {date(e.event_at)}{e.reason?` · ${e.reason.replaceAll('_',' ')}`:''}</li>)}</ul><p>Failure: {row.last_error_code??'None'}</p></details>
         {enabled&&canRetryEmail(row)&&<MutationForm action={resendRecipientEmail.bind(null,operatorId,row.id)}>
           <input type="hidden" name="request_id" value={randomUUID()}/><label><span><input style={{width:'auto',minHeight:24}} type="checkbox" name="confirm" value="yes" required/> I resolved the failure, verified this recipient and want to send the current booking information again.</span></label>
           <p>This sends only the selected recipient the current booking information for this event. Wait five minutes between resend requests.</p><SubmitButton>{row.recipient_type==='customer'?'Resend customer email':'Resend owner notification'}</SubmitButton>
         </MutationForm>}
-      </li>)}</ul>}<p>Showing up to 100 recent matching messages and 500 recent provider events. Skipped messages appear under All.</p></section>
+      </li>)}</ul>)}{search.active&&data.rows.length>0&&<p>Showing up to 100 matching messages and 500 provider events.</p>}</section>
     <details className={styles.card}><summary>Sending settings &amp; delivery diagnostics</summary>      <details className={styles.card}><summary>Advanced email configuration</summary><dl><dt>Provider</dt><dd>Resend</dd><dt>Configuration</dt><dd>{c.ready?'Ready':'Incomplete'}</dd><dt>Sender domain</dt><dd>{c.senderDomain||'Not configured'}</dd><dt>Automatic sending setup</dt><dd>{c.ready&&c.cronConfigured?'Ready':'Needs configuration'}</dd>
         <dt>Resend API key</dt><dd>{c.apiKeyConfigured?'Configured':'Configuration required'}</dd>
         <dt>Cron secret</dt><dd>{c.cronConfigured?'Configured':'Configuration required'}</dd>

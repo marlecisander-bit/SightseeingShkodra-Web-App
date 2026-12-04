@@ -30,6 +30,9 @@ final class OperationsUITests: XCTestCase {
         )
         XCTAssertEqual(XCTWaiter.wait(for: [bookedIndicator], timeout: 10), .completed)
         day.tap()
+        let departure = app.descendants(matching: .any)["departure-with-bookings"].firstMatch
+        XCTAssertTrue(departure.waitForExistence(timeout: 15))
+        departure.tap()
         let party = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Synthetic Native Booking")).firstMatch
         XCTAssertTrue(party.waitForExistence(timeout: 15))
         party.tap()
@@ -72,14 +75,17 @@ final class OperationsUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format:"label CONTAINS %@", "booked ·")).firstMatch.waitForExistence(timeout: 20))
         app.tabBars.buttons["Activity"].tap()
-        let modified=app.buttons.containing(NSPredicate(format:"label CONTAINS %@", "Booking modified")).firstMatch
-        XCTAssertTrue(modified.waitForExistence(timeout: 20))
+        let firstEvent = app.descendants(matching: .any)["booking-event-confirmed"].firstMatch
+        XCTAssertTrue(firstEvent.waitForExistence(timeout: 20))
+        let modified = app.descendants(matching: .any)["booking-event-modified"].firstMatch
+        for _ in 0..<4 where !modified.isHittable { app.swipeUp() }
+        XCTAssertTrue(modified.isHittable)
         modified.tap()
+        let adminLink = app.descendants(matching: .any)["Open in Admin"].firstMatch
+        XCTAssertTrue(adminLink.waitForExistence(timeout: 5))
+        if !app.staticTexts["After"].isHittable { app.swipeUp() }
         XCTAssertTrue(app.staticTexts["Before"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["After"].exists)
-        let adminLink = app.descendants(matching: .any)["Open in Admin"].firstMatch
-        if !adminLink.exists { app.swipeUp() }
-        XCTAssertTrue(adminLink.waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         if ProcessInfo.processInfo.environment["OPERATIONS_TEST_SIMULATED_PUSH"] == "1" {
             XCUIDevice.shared.press(.home)

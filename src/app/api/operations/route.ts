@@ -1,6 +1,6 @@
 import {revalidatePath} from 'next/cache';
 import {hasPermission} from '@/modules/identity/roles';
-import {readClosureCalendar,saveOperationsClosure} from '@/modules/operations/closures';
+import {readClosureCalendar,readMonthClosures,saveOperationsClosure} from '@/modules/operations/closures';
 import {createClient} from '@supabase/supabase-js';
 import {authorizeStaff, AuthorizationError, type Membership} from '@/modules/identity/authorization';
 import {canonicalAdminOrigin} from '@/modules/identity/admin-origin';
@@ -101,8 +101,11 @@ export async function GET(request:Request) {
     if(query.get('view')==='month') {
       const monthStart=query.get('date')??'';
       if(!monthStart.endsWith('-01')||!isOperationsDate(monthStart))return respond({message:'Invalid service month.'},400);
-      const month=await readOperationsMonth(config.service,context,monthStart);
-      return month?respond(month):respond({message:'Booking indicators are temporarily unavailable.'},503);
+      const [month,closures]=await Promise.all([
+        readOperationsMonth(config.service,context,monthStart),
+        readMonthClosures(config.service,context,monthStart).catch(()=>null),
+      ]);
+      return month?respond({...month,closures}):respond({message:'Booking indicators are temporarily unavailable.'},503);
     }
     if(query.get('view')==='day') {
       const date=query.get('date')??'';

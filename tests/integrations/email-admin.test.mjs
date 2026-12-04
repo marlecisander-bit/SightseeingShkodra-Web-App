@@ -51,8 +51,9 @@ test('delivery filters cover actual queue states without implying inbox delivery
   assert.equal(deliveryLabel('skipped'),'Skipped');
 });
 test('history scopes every query, excludes legacy deliveries and offers resend only for confirmed bookings',async()=>{
+  const reference='SS-12345678-abcd-1234-abcd-123456789abc';
   const rows=[
-    {id:'a',operator_id:op,booking_id:'b',recipient_type:'customer',status:'failed',event_type:'BOOKING_CREATED',updated_at:'2026-09-25T00:00:00Z'},
+    {id:'a',operator_id:op,booking_id:'b',booking_reference:reference,recipient_type:'customer',status:'failed',event_type:'BOOKING_CREATED',updated_at:'2026-09-25T00:00:00Z'},
     {id:'c',operator_id:op,booking_id:'d',recipient_type:'owner',status:'accepted',event_type:'BOOKING_CANCELLED',updated_at:'2026-09-25T00:00:00Z'},
     {id:'legacy',operator_id:op,booking_id:'b',recipient_type:null,status:'pending'},
     {id:'other',operator_id:'other',booking_id:'b',recipient_type:'customer',status:'failed'},
@@ -60,7 +61,11 @@ test('history scopes every query, excludes legacy deliveries and offers resend o
   const client={rpc:async()=>({data:null,error:null}),from(table){let data=table==='bookings'?[{id:'b',operator_id:op,status:'confirmed'}]:[...rows].map(r=>({...r,delivery_state:r.status})),count=false;return {
     maybeSingle(){return Promise.resolve({data:null,error:null});},select(_fields,opts){count=Boolean(opts?.count);return this;},eq(k,v){data=data.filter(r=>r[k]===v);return this;},in(k,v){data=data.filter(r=>v.includes(r[k]));return this;},order(){return this;},limit(n){data=data.slice(0,n);return this;},then(resolve){return Promise.resolve({data,count:count?data.length:null,error:null}).then(resolve);},
   };}};
-  const result=await getEmailAdmin(op,'failed','customer',async(id,permission,operation)=>{assert.equal(id,op);assert.equal(permission,'integrations.manage');return operation(client,{operatorId:op});});
+  const run=async(id,permission,operation)=>{assert.equal(id,op);assert.equal(permission,'integrations.manage');return operation(client,{operatorId:op});};
+  assert.deepEqual((await getEmailAdmin(op,undefined,undefined,run)).rows,[]);
+  assert.deepEqual((await getEmailAdmin(op,'failed','customer',run,'SS-123')).rows,[]);
+  assert.deepEqual((await getEmailAdmin(op,undefined,undefined,run,reference.toUpperCase())).rows.map(r=>r.id),['a']);
+  const result=await getEmailAdmin(op,'failed','customer',run);
   assert.deepEqual(result.rows.map(r=>r.id),['a']);assert.deepEqual(result.resendable,['b']);assert.equal(result.pending,0);
   assert.equal(result.events[0].failed,1);assert.equal(result.events[2].sent,1);
 });
