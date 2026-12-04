@@ -20,7 +20,7 @@ export default async function Book({searchParams}:{searchParams:Promise<Query>})
  const [{productId,date,adult,child,infant},content,products,meeting,inclusions]=await Promise.all([
   searchParams,getPublishedWebsite(),getBookableProducts().catch(()=>[]),getCurrentMeetingPoint(),getTourInclusions(),
  ]);
- if(productId!==undefined&&typeof productId!=='string')notFound();
+ if(productId!==undefined&&(typeof productId!=='string'||!productId))notFound();
  const product=productId?await resolveBookableProduct(productId,true):activePublicOffer(products);
  if(productId!==undefined&&!product)notFound();
  const validDate=typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date?date:'';
