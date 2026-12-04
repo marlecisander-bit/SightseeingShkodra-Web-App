@@ -3,6 +3,7 @@ import UIKit
 
 struct OperationsView: View {
     @Bindable var model: Operations
+    @AppStorage("operations.appearance") private var appearance: OperationsAppearance = .system
     @State private var email = ""
     @State private var password = ""
     @State private var showSettings = false
@@ -88,12 +89,62 @@ struct OperationsView: View {
                 .sheet(isPresented:$showSettings) {
                     NavigationStack {
                         Form {
-                            if let notice=model.pushMessage { Text(notice) }
-                            Button("Enable notifications") { Task { await model.enableAlerts() } }
-                            Button("Sign out",role:.destructive) {
-                                Task { await model.signOut(); showSettings = false }
+                            Section("Appearance") {
+                                Picker("Appearance", selection: $appearance) {
+                                    ForEach(OperationsAppearance.allCases) { option in
+                                        Text(option.rawValue).tag(option)
+                                    }
+                                }
+                                .pickerStyle(.segmented)
                             }
-                        }.navigationTitle("Settings").toolbar { Button("Done") { showSettings = false } }
+                            Section("Notifications") {
+                                LabeledContent("Booking alerts", value: model.notificationStatus)
+                                if model.pushEnabled && model.notificationAuthorization == .denied {
+                                    Button("Open iPhone Notification Settings") {
+                                        Task { await model.openNotificationSettings() }
+                                    }
+                                } else if model.registeredToken == nil || !model.notificationsAllowed {
+                                    Button("Enable notifications") { Task { await model.enableAlerts() } }
+                                        .disabled(model.enablingAlerts || model.waitingForAPNs)
+                                } else {
+                                    Button("Open iPhone Notification Settings") {
+                                        Task { await model.openNotificationSettings() }
+                                    }
+                                }
+                                if let notice = model.pushMessage {
+                                    Text(notice).font(.footnote).foregroundStyle(.secondary)
+                                }
+                                if model.notificationsAllowed && !model.notificationSoundEnabled {
+                                    Text("Sounds are off in iPhone Notification Settings.")
+                                        .font(.footnote).foregroundStyle(.secondary)
+                                }
+                            }
+                            Section("Notification sound") {
+                                Picker("Tone", selection: Binding(
+                                    get: { model.tone }, set: { model.selectTone($0) }
+                                )) {
+                                    ForEach(OperationsTone.allCases) { option in
+                                        Text(option.rawValue).tag(option)
+                                    }
+                                }
+                                .accessibilityIdentifier("notification-tone-picker")
+                                Button("Send test notification") { Task { await model.testNotification() } }
+                                if let notice = model.toneMessage {
+                                    Text(notice).font(.footnote).foregroundStyle(.secondary)
+                                }
+                            }
+                            Section {
+                                Button("Sign out", role: .destructive) {
+                                    Task {
+                                        await model.signOut()
+                                        if model.session == nil { showSettings = false }
+                                    }
+                                }
+                            }
+                        }
+                        .navigationTitle("Settings")
+                        .toolbar { Button("Done") { showSettings = false } }
+                        .task { await model.refreshNotificationSettings() }
                     }
                 }
             }

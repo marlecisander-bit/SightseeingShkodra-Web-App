@@ -12,7 +12,21 @@
 .workspace button[type=submit] { background: #a91f29; color: white; border-color: #a91f29; }
 .workspace button:disabled { opacity: .55; }
 .days { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
-.workspaceLinks { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.workspaceLinks { display: flex; flex-wrap: wrap; gap: .5rem; }
+.workspaceLinks > a {
+ display: inline-flex;
+ align-items: center;
+ min-height: 44px;
+ padding: .5rem .75rem;
+ border: 1px solid var(--admin-control-border,#8995a3);
+ border-radius: var(--ss-radius-control,8px);
+ background: var(--admin-surface,#fff);
+ color: var(--admin-text,#172334);
+ font-weight: 650;
+ text-decoration: none;
+}
+.workspaceLinks > a:hover { background: var(--admin-hover,#f1f4f8); }
+.workspaceLinks > a:focus-visible { outline: 3px solid var(--admin-focus,#173dcc); outline-offset: 2px; }
 .routePreview { display:grid; gap:1rem; margin-top:1rem; }
 .routePreview ol { padding-inline-start:1.5rem; }
 

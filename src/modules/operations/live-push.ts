@@ -102,8 +102,9 @@ export async function runLiveOperationsPush() {
         if (status === 403 || reason === 'DeviceTokenNotForTopic') return resolve('retry');
         resolve(status ? 'failed' : 'uncertain');
       });
+      // iOS uses the default alert sound if this device has no custom file in Library/Sounds.
       stream.end(JSON.stringify({
-        aps: {alert: {title: 'Sightseeing Shkodra', body: 'Booking activity updated. Open Operations to view.'}, sound: 'default'},
+        aps: {alert: {title: 'Sightseeing Shkodra', body: 'Booking activity updated. Open Operations to view.'}, sound: 'operations-alert.wav'},
         eventId: job.event_id,
       }));
     });

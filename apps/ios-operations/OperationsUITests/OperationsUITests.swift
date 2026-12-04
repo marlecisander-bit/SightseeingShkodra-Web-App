@@ -63,6 +63,58 @@ final class OperationsUITests: XCTestCase {
         XCTAssertTrue(closeDeparture.waitForExistence(timeout: 5))
     }
 
+    @MainActor func testSettingsSavesAppearanceAndNotificationSound() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let email = environment["OPERATIONS_TEST_EMAIL"],
+              let password = environment["OPERATIONS_TEST_PASSWORD"] else {
+            throw XCTSkip("Isolated account is required.")
+        }
+        let app = XCUIApplication()
+        func launchAndSignIn() {
+            app.launch()
+            guard app.textFields["Staff email"].exists else { return }
+            app.textFields["Staff email"].tap()
+            app.textFields["Staff email"].typeText(email)
+            app.secureTextFields["Password"].tap()
+            app.secureTextFields["Password"].typeText(password)
+            app.buttons["Sign in"].tap()
+        }
+
+        launchAndSignIn()
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 20))
+        settings.tap()
+        let dark = app.buttons["Dark"]
+        XCTAssertTrue(dark.waitForExistence(timeout: 5))
+        dark.tap()
+        XCTAssertTrue(dark.isSelected)
+        let enable = app.buttons["Enable notifications"]
+        enable.tap()
+        XCTAssertTrue(app.staticTexts["Push notifications are unavailable in this build."].exists)
+
+        let tone = app.descendants(matching: .any)["notification-tone-picker"].firstMatch
+        tone.tap()
+        app.buttons["Chime"].tap()
+        XCTAssertTrue(app.staticTexts["Chime"].exists)
+        tone.tap()
+        app.buttons["Pulse"].tap()
+        XCTAssertTrue(app.staticTexts["Pulse"].exists)
+
+        app.terminate()
+        launchAndSignIn()
+        XCTAssertTrue(settings.waitForExistence(timeout: 20))
+        settings.tap()
+        XCTAssertTrue(dark.waitForExistence(timeout: 5))
+        XCTAssertTrue(dark.isSelected)
+        XCTAssertTrue(app.staticTexts["Pulse"].exists)
+        app.buttons["Light"].tap()
+        XCTAssertTrue(app.buttons["Light"].isSelected)
+        app.buttons["Send test notification"].tap()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        XCTAssertTrue(app.staticTexts["Test notification sent on this iPhone."].waitForExistence(timeout: 10))
+    }
+
     @MainActor func testOwnerCanReadTodayAndOpenBookingChange() throws {
         let app = XCUIApplication()
         guard let email = ProcessInfo.processInfo.environment["OPERATIONS_TEST_EMAIL"],
