@@ -1476,3 +1476,66 @@ html:has([data-route-explorer]) { scrollbar-gutter: auto; }
  .public-site .p-ticket-header,.public-site .p-ticket-app :is(.p-ticket-intro,.p-progress,.p-ticket-other,.p-ticket-help,button) {display:none;}
  .public-site .p-ticket-app {padding:0;background:white;}
 }
+
+/* The same ticket workflow sits over the page that opened it. */
+.public-site .p-checkout-overlay {
+  --checkout-viewport: 100dvh;
+  position: fixed;
+  inset: 0;
+  width: min(100% - 48px, 880px);
+  max-width: none;
+  max-height: calc(var(--checkout-viewport) - 48px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--p-paper);
+  color: inherit;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 34%);
+}
+.public-site .p-checkout-overlay::backdrop {background: rgb(18 23 37 / 66%);}
+body:has(.p-checkout-overlay[open]) {overflow:hidden;}
+.public-site .p-checkout-overlay-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--p-line);
+  background: var(--p-paper);
+  font-weight: 700;
+}
+.public-site .p-checkout-overlay-bar img {width: 106px;height: auto;}
+.public-site .p-checkout-overlay-bar button {
+  margin-inline-start: auto;
+  min-height: 44px;
+  min-width: 70px;
+  padding-inline: 10px;
+  border: 1px solid var(--p-line);
+  border-radius: 10px;
+  background: var(--p-paper);
+  color: inherit;
+  cursor: pointer;
+}
+.public-site .p-checkout-overlay .p-ticket-app {width: 100%;max-width: none;padding: 20px 24px 24px;}
+@media (max-width: 767px) {
+  .public-site .p-checkout-overlay {
+    inset: 0 0 auto;
+    width: 100%;
+    height: var(--checkout-viewport);
+    max-height: var(--checkout-viewport);
+    margin: 0;
+    border-radius: 0;
+  }
+  .public-site .p-checkout-overlay-bar {padding: max(8px, env(safe-area-inset-top)) 16px 8px;}
+  .public-site .p-checkout-overlay-bar img {width: 78px;}
+  .public-site .p-checkout-overlay .p-ticket-app {padding: 16px 16px max(20px, env(safe-area-inset-bottom));}
+}
+@media print {
+  .public-site:has(.p-checkout-overlay[open]) > :not(.p-checkout-overlay),
+  .public-site .p-checkout-overlay-bar {display:none;}
+  .public-site .p-checkout-overlay {position:static;width:100%;height:auto;max-height:none;overflow:visible;box-shadow:none;}
+}

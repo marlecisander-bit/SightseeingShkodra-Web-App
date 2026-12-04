@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import Image from 'next/image';
 import {useId,useRef,useState} from 'react';
 import type {sightseeingStops} from '@/modules/content/sightseeing-stops';
@@ -30,7 +31,7 @@ export function StopSelector({items,onMap,learnLabel='Explore destination',mapLa
     <p className={styles.count} role="status" aria-live="polite" aria-atomic="true" aria-label={`Stop ${chosen.number} of ${items.length}: ${chosen.name}`}>Stop {chosen.number} of {items.length}</p>
     <h3 id={titleId}>{chosen.name}</h3>{(chosen.place?.text || emptyDescription) && <p>{chosen.place?.text || emptyDescription}</p>}
     <div className={styles.actions}>{chosen.place&&<a className="p-button" href={chosen.place.link}>{learnLabel}</a>}
-     {onMap?<button type="button" className={styles.map} onClick={()=>onMap(chosen.id)}><MapPin/>{mapLabel}</button>:<a className={styles.map} href="/route"><MapPin/>{mapLabel}</a>}
+     {onMap?<button type="button" className={styles.map} onClick={()=>onMap(chosen.id)}><MapPin/>{mapLabel}</button>:<Link className={styles.map} href="/route"><MapPin/>{mapLabel}</Link>}
     </div>
    </div>
   </section>}

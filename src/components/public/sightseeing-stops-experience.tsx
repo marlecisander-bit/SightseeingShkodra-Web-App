@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import Image from 'next/image';
 import {StopPortrait} from './stop-portrait';
 import {useEffect,useId,useRef,useState} from 'react';
@@ -32,7 +33,7 @@ export function SightseeingStopsExperience({mode,layout='timeline',stops,places,
   </li>)}</ol>
   {mode==='discover'&&items.length>1&&<div className={styles.controls} aria-label="Choose a stop"><button type="button" aria-label="Previous stop" disabled={active===0} onClick={()=>go(active-1)}>←</button>{items.map((s,i)=><button key={s.id} type="button" aria-label={`Show stop ${s.number}: ${s.name}`} aria-current={active===i?'true':undefined} onClick={()=>go(i)}><span/></button>)}<button type="button" aria-label="Next stop" disabled={active===items.length-1} onClick={()=>go(active+1)}>→</button></div>}
   <div id={detailId}>{chosen&&<section className={styles.detail} aria-label={`${chosen.name} details`} onKeyDown={event=>{if(event.key==='Escape')close();}}>
-   {chosen.place?.image&&<Image src={chosen.place.image} alt={chosen.place.alt||chosen.name} width={400} height={260} unoptimized/>}<div><p className="p-eyebrow">Stop {chosen.number}</p><h3>{chosen.name}</h3><p>{chosen.place?.text||'Destination details are not yet published.'}</p>{mode==='live'&&<p>{chosen.state==='current'?'Van at this stop':chosen.state==='departed'?'Departure confirmed':chosen.state==='next'?`Next stop${!parked&&chosen.eta?` · ${chosen.eta}`:''}`:'No confirmed live status for this stop.'}</p>}<div className={styles.actions}>{chosen.place&&<a className="ss-button" href={chosen.place.link}>{learnLabel}</a>}{mode==='live'?<button className="ss-button" type="button" onClick={()=>onMap?.(chosen.id)}>{mapLabel}</button>:<a className="ss-button" href="/route">{mapLabel}</a>}<button className="ss-button" type="button" onClick={close}>Close details</button></div></div>
+   {chosen.place?.image&&<Image src={chosen.place.image} alt={chosen.place.alt||chosen.name} width={400} height={260} unoptimized/>}<div><p className="p-eyebrow">Stop {chosen.number}</p><h3>{chosen.name}</h3><p>{chosen.place?.text||'Destination details are not yet published.'}</p>{mode==='live'&&<p>{chosen.state==='current'?'Van at this stop':chosen.state==='departed'?'Departure confirmed':chosen.state==='next'?`Next stop${!parked&&chosen.eta?` · ${chosen.eta}`:''}`:'No confirmed live status for this stop.'}</p>}<div className={styles.actions}>{chosen.place&&<a className="ss-button" href={chosen.place.link}>{learnLabel}</a>}{mode==='live'?<button className="ss-button" type="button" onClick={()=>onMap?.(chosen.id)}>{mapLabel}</button>:<Link className="ss-button" href="/route">{mapLabel}</Link>}<button className="ss-button" type="button" onClick={close}>Close details</button></div></div>
   </section>}</div>
  </div>;
 }
