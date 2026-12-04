@@ -1,12 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
-const product={id:'10000000-0000-4000-8000-000000000021',title:'Loop',card:{description:'Published booking introduction'}};let calls=[];
+const product={id:'10000000-0000-4000-8000-000000000021',title:'Loop',active:true,mode:'selected_departure',minutes:120,card:{description:'Published booking introduction'}};let calls=[],directory=[];
+globalThis.productPageDirectory=()=>directory;
 globalThis.productPageResolve=async id=>{calls.push(id);return id===product.id?product:null;};
 registerHooks({resolve(s,c,next){
  let source;
+ if(s==='next/link')source='export default function Link(){}';
  if(s==='next/navigation')source="export function notFound(){throw Error('NOT_FOUND')}";
- if(s.endsWith('/booking/products-server'))source='export const resolveBookableProduct=id=>globalThis.productPageResolve(id);export const getBookableProducts=async()=>[];';
+ if(s.endsWith('/booking/products-server'))source='export const resolveBookableProduct=id=>globalThis.productPageResolve(id);export const getBookableProducts=async()=>globalThis.productPageDirectory();';
  if(s.endsWith('/content/website-server'))source='export const getPublishedWebsite=async()=>({});export const getWebsitePublication=async()=>({content:{},published:true});';
  if(s.endsWith('/content/sitemap-server'))source='export const isPublicTourPublished=async()=>true;';
  if(s.endsWith('/content/seo'))source='export const editorialMetadata=()=>({});';
@@ -20,5 +22,5 @@ registerHooks({resolve(s,c,next){
 const {default:Book}=await import('../../src/app/(public)/book/page.tsx');
 function find(node,name){if(!node||typeof node!=='object')return null;if(node.type?.name===name)return node;return [node.props?.children].flat(Infinity).map(n=>find(n,name)).find(Boolean);}
 test('booking page binds the selected offer directly to its checkout',async()=>{calls=[];const page=await Book({searchParams:Promise.resolve({productId:product.id})});assert.equal(find(page,'BookingProvider').props.product.id,product.id);assert.deepEqual(calls,[product.id]);assert(find(page,'BookingFlow'));assert.equal(find(page,'BookingEntry'),undefined);});
-test('invalid, repeated and unavailable product selectors cannot silently book the default product',async()=>{for(const productId of ['', 'unknown', [product.id,product.id]])await assert.rejects(Book({searchParams:Promise.resolve({productId})}),/NOT_FOUND/);});
-test('generic booking URLs show the experience picker without a second directory resolution',async()=>{calls=[];const page=await Book({searchParams:Promise.resolve({})});assert.equal(find(page,'BookingProvider'),undefined);assert(find(page,'BookingEntry'));assert.equal(find(page,'BookingFlow'),undefined);assert.deepEqual(calls,[]);});
+test('invalid, repeated and unavailable product selectors cannot silently book the default product',async()=>{directory=[product];for(const productId of ['', 'unknown', [product.id,product.id]])await assert.rejects(Book({searchParams:Promise.resolve({productId})}),/NOT_FOUND/);});
+test('generic booking URLs open the active product without resolving an explicit selector',async()=>{calls=[];const page=await Book({searchParams:Promise.resolve({})});assert.equal(find(page,'BookingProvider').props.product.id,product.id);assert(find(page,'BookingFlow'));assert.deepEqual(calls,[]);});

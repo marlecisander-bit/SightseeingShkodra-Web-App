@@ -10,8 +10,8 @@ import { bookingMoney as displayMoney, passengerCaption, bookingDate, availabili
 import type { PassengerSnapshot } from "@/modules/booking/passengers";
 import styles from "./booking-controls.module.css";
 
-export function BookingProgress({step,complete=false}:{step:number;complete?:boolean}) {
-  return <ol className="p-progress" aria-label="Booking progress">{["When","Who","Review"].map((label,index)=>{
+export function BookingProgress({step,complete=false,dedicated=false}:{step:number;complete?:boolean;dedicated?:boolean}) {
+  return <ol className="p-progress" aria-label="Booking progress">{(dedicated?["Choose seats","Contact & review","Ticket"]:["When","Who","Review"]).map((label,index)=>{
     const done=complete||index+1<step;
     return <li key={label} data-complete={done} aria-current={!complete&&index+1===step?"step":undefined}><span aria-hidden="true">{done?"\u2713":index+1}</span>{label}<small className="p-screen-reader-only">{done?" completed":index+1===step?" current step":" upcoming"}</small></li>;
   })}</ol>;
@@ -47,7 +47,7 @@ export function CancelBookingDialog({date,time,reference,busy,error,onKeep,onCon
   const dialog=useRef<HTMLDialogElement>(null);
   const keep=useRef<HTMLButtonElement>(null);
   useEffect(()=>{const node=dialog.current;node?.showModal();keep.current?.focus();return()=>node?.close();},[]);
-  return <dialog ref={dialog} className={styles.cancel} aria-labelledby="cancel-booking-title" onCancel={event=>{event.preventDefault();if(!busy)onKeep();}}><h2 id="cancel-booking-title">Cancel this booking?</h2><p><strong>{reference}</strong></p><p>{bookingDate(date)} · {time.slice(0,5)}</p><p>This booking will be cancelled and your seats released. This cannot be undone.</p>{error&&<p role="alert">{error}</p>}<div><button ref={keep} type="button" className="p-button p-button-booking" disabled={busy} onClick={onKeep}>Keep booking</button><button type="button" className="p-button" disabled={busy} onClick={onConfirm}>{busy?"Cancelling…":"Confirm cancellation"}</button></div></dialog>;
+  return <dialog ref={dialog} className={styles.cancel} aria-labelledby="cancel-booking-title" onCancel={event=>{event.preventDefault();if(!busy)onKeep();}}><h2 id="cancel-booking-title">Cancel this booking?</h2><p><strong>{reference}</strong></p><p>{bookingDate(date)} · {time.slice(0,5)}</p><p>This booking will be cancelled and your seats released. The ticket will no longer be valid for boarding. This cannot be undone.</p>{error&&<p role="alert">{error}</p>}<div><button ref={keep} type="button" className="p-button p-button-booking" disabled={busy} onClick={onKeep}>Keep booking</button><button type="button" className="p-button" disabled={busy} onClick={onConfirm}>{busy?"Cancelling…":"Confirm cancellation"}</button></div></dialog>;
 }
 
 export function BookingPriceBreakdown({snapshot,showTotal=true}:{snapshot:PassengerSnapshot;showTotal?:boolean}) {

@@ -2,7 +2,7 @@
 export type FaqItem = {id:string;question:string;answer:string;active:boolean;answerSource:'text'|'product-inclusions'};
 export function legacyFaq(content:Record<string,string>):FaqItem[] {
  return [
-  ['book','Choose a date on the booking page to check available seats. Confirm online and pay at the meeting point.'],
+  ['book','Choose a date on the booking page to check available seats. Reserve online and pay at the van by cash or card.'],
   ['board','Use the live map for the current boarding points and route.'],
   ['fees',''],
   ['live','Open the live map for the latest reported location, GPS status and available arrival estimates.'],
