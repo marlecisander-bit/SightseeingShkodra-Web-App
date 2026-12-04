@@ -249,8 +249,8 @@ export function BookButton({
 }: {children?:ReactNode;className?:string;ariaLabel?:string;onClick?:()=>void}) {
   const {product,preview,open}=useBooking();
   const label=children??(product?.mode==="selected_departure"&&/panorama/i.test(product.title)?"Book Panorama Tour":"Book your day");
-  if(preview)return <Button type="button" size="lg" aria-haspopup="dialog" aria-label={ariaLabel}
-    className={`p-button p-button-booking ${className}`} onClick={event=>{onClick?.();open(event.currentTarget,true);}}>{label}</Button>;
+  if(preview)return <button type="button" aria-haspopup="dialog" aria-label={ariaLabel}
+    className={`p-button p-button-booking ${className}`} onClick={event=>{onClick?.();open(event.currentTarget,true);}}>{label}</button>;
   return <Link href={product?`/book?productId=${product.id}`:"/book"} aria-label={ariaLabel}
     className={`p-button p-button-booking ${className}`} onClick={onClick}>
     {label}
