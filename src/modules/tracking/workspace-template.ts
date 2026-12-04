@@ -227,6 +227,7 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
             <span id="editor-feedback" role="status" aria-live="polite"></span>
             <span>Saved draft: <span id="last-saved-draft">Not loaded</span></span>
             <span>Public version: <span id="last-published">Not loaded</span></span>
+            <button id="restore-browser-route-draft" type="button" class="context-secondary" hidden>Restore browser draft</button>
             <button type="button" class="context-secondary" data-action="discardChanges">Discard unsaved changes</button>
         </div>
 

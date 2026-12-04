@@ -5,6 +5,30 @@ import { publishRouteDraft, saveRouteDraft } from '../../../route-draft-actions'
 
 type Context = { params: Promise<{ operatorId: string; version: string }> };
 const headers = { 'Cache-Control': 'private, no-store' };
+const maxDraftBytes = 4_000_000;
+
+async function readDraftBody(request: Request) {
+  if (Number(request.headers.get('content-length')) > maxDraftBytes) return null;
+  const reader = request.body?.getReader();
+  if (!reader) return '';
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > maxDraftBytes) {
+        void reader.cancel().catch(() => {});
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 async function allowedRoute(request: Request, context: Context) {
   if (request.headers.get('x-live-map-workspace') !== '1' ||
@@ -36,11 +60,11 @@ export async function GET(request: Request, context: Context) {
 export async function POST(request: Request, context: Context) {
   const access = await allowedRoute(request, context);
   if (!access) return Response.json({ error: 'Route access is unavailable.' }, { status: 403, headers });
-  if (Number(request.headers.get('content-length')) > 4_000_000) {
-    return Response.json({ error: 'This draft is too large.' }, { status: 413, headers });
+  let text;
+  try { text = await readDraftBody(request); } catch {
+    return Response.json({ error: 'Could not read the route request.' }, { status: 400, headers });
   }
-  const text = await request.text();
-  if (Buffer.byteLength(text) > 4_000_000) return Response.json({ error: 'This draft is too large.' }, { status: 413, headers });
+  if (text === null) return Response.json({ error: 'This draft is too large.' }, { status: 413, headers });
   let data;
   try { data = JSON.parse(text); } catch { data = null; }
   if (!data || !['draft', 'published'].includes(data.status)) {
