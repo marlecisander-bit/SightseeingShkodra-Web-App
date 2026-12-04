@@ -6,6 +6,7 @@ import { PublishedRoutePreview } from '@/modules/tracking/shared-map';
 import { LiveServiceMap } from '../../../live-service-map';
 import { routeItinerary } from '@/modules/tracking/route-itinerary';
 import styles from './live-map.module.css';
+import { TrackingSignInDialog } from './tracking-sign-in-dialog';
 import { trackingAdminEnabled, trackingAdminSession } from '@/modules/tracking/admin-server';
 import { AdminSectionContext } from '../../../admin-workspace-context';
 import { sectionAccess, type SectionProps } from '../../../section-access';
@@ -42,6 +43,9 @@ export default async function Page(props: SectionProps) {
     p_project:session.projectId,p_base:selected.id,
   }) : null;
   const stops = preview ? routeItinerary(null,preview.map,[]).stops : [];
+  const feedback = result && Object.hasOwn(messages, result)
+    ? result === 'connected' && !session ? messages['connection-failed'] : messages[result]
+    : null;
   const workspaceUrl = `/admin/${encodeURIComponent(operatorId)}/live-map/workspace`;
 
   return <div className={styles.workspace}>
@@ -80,16 +84,18 @@ export default async function Page(props: SectionProps) {
         </li>)}</ol></div>
       </div> : <p>The selected published route is unavailable.</p>}
     </section>}
-    {result && Object.hasOwn(messages, result) && <p role="status">{result === 'connected' && !session ? messages['connection-failed'] : messages[result]}</p>}
+    {(session || !enabled) && feedback && <p role="status">{feedback}</p>}
     {enabled ? <section id="tracking-tools">
       <h2>Map editing and publishing</h2>
-      {!session ? <form action={connectMapAccount.bind(null, operatorId)}>
-        <p>Use the account from the former Live Map admin. Your website staff account is separate.</p>
-        <label>Tracking account email <input name="email" type="email" autoComplete="section-livemap username" required /></label>
-        <label>Tracking account password <input name="password" type="password" autoComplete="section-livemap current-password" required /></label>
-        <button type="submit">Connect tracking account</button>
-        <Link href="/auth/live-map-recovery">Forgot your Live Map password?</Link>
-      </form> : <>
+      {!session ? <TrackingSignInDialog autoOpen={!mapVersion}>
+        {feedback && <p role="status">{feedback}</p>}
+        <form action={connectMapAccount.bind(null, operatorId)}>
+          <label>Tracking account email <input name="email" type="email" autoComplete="section-livemap username" required /></label>
+          <label>Tracking account password <input name="password" type="password" autoComplete="section-livemap current-password" required /></label>
+          <button type="submit">Connect tracking account</button>
+          <Link href="/auth/live-map-recovery">Forgot your Live Map password?</Link>
+        </form>
+      </TrackingSignInDialog> : <>
         <form action={disconnectMapAccount.bind(null, operatorId)}><button type="submit">Disconnect tracking account</button></form>
         <div className={styles.workspaceLinks}>
           <Link href={`/admin/${encodeURIComponent(operatorId)}/departures?view=calendar`}>Back to Calendar</Link>
