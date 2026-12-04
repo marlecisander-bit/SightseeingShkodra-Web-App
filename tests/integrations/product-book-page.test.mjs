@@ -12,6 +12,7 @@ registerHooks({resolve(s,c,next){
  if(s.endsWith('/content/website-server'))source='export const getPublishedWebsite=async()=>({});export const getWebsitePublication=async()=>({content:{},published:true});';
  if(s.endsWith('/content/sitemap-server'))source='export const isPublicTourPublished=async()=>true;';
  if(s.endsWith('/content/seo'))source='export const editorialMetadata=()=>({});';
+ if(s.endsWith('/public/booking-dialog-frame'))source='export function BookingDialogFrame(){};';
  if(s.endsWith('/public/booking'))source='export function BookingProvider(){};export function BookingFlow(){};export function BookingEntry(){};';
  if(s.endsWith('/booking/meeting-point-server'))source='export const getCurrentMeetingPoint=async()=>null;';
  if(s.endsWith('/content/tour-details-server'))source='export const getTourInclusions=async()=>({});';
@@ -20,7 +21,15 @@ registerHooks({resolve(s,c,next){
  return source?{url:'data:text/javascript,'+encodeURIComponent(source),shortCircuit:true}:next(s,c);
 },load(url,c,next){if(url.startsWith('data:text/javascript,'))return {format:'module',source:decodeURIComponent(url.slice('data:text/javascript,'.length)),shortCircuit:true};return next(url,c);}});
 const {default:Book}=await import('../../src/app/(public)/book/page.tsx');
+const {default:BookingPage}=await import('../../src/app/(public)/book/booking-page.tsx');
 function find(node,name){if(!node||typeof node!=='object')return null;if(node.type?.name===name)return node;return [node.props?.children].flat(Infinity).map(n=>find(n,name)).find(Boolean);}
 test('booking page binds the selected offer directly to its checkout',async()=>{calls=[];const page=await Book({searchParams:Promise.resolve({productId:product.id})});assert.equal(find(page,'BookingProvider').props.product.id,product.id);assert.deepEqual(calls,[product.id]);assert(find(page,'BookingFlow'));assert.equal(find(page,'BookingEntry'),undefined);});
 test('invalid, repeated and unavailable product selectors cannot silently book the default product',async()=>{directory=[product];for(const productId of ['', 'unknown', [product.id,product.id]])await assert.rejects(Book({searchParams:Promise.resolve({productId})}),/NOT_FOUND/);});
 test('generic booking URLs open the active product without resolving an explicit selector',async()=>{calls=[];const page=await Book({searchParams:Promise.resolve({})});assert.equal(find(page,'BookingProvider').props.product.id,product.id);assert(find(page,'BookingFlow'));assert.deepEqual(calls,[]);});
+
+test('intercepted booking gives the dialog the offer title and enables the overlay layout',async()=>{
+ const page=await BookingPage({overlay:true,searchParams:Promise.resolve({productId:product.id})});
+ assert.equal(page.type.name,'BookingDialogFrame');
+ assert.equal(page.props.title,product.title);
+ assert.equal(find(page,'BookingFlow').props.overlay,true);
+});
