@@ -1,4 +1,5 @@
 "use client";
+import {AdminActionLink} from './admin-controls';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {OperationsCalendar,type CalendarDay} from './operations-calendar';
@@ -15,7 +16,7 @@ export function OperatingCalendarWorkspace({operatorId,calendars,products,select
  const salesPaused=!offers.some(p=>p.active!==false&&(p.status===undefined||p.status==='published'))||current.schedule.status!=='active';
  const availability=product?availabilityPresentation({active:product.active,availability:product.availability_presentation??undefined}):null;
  return <section className={styles.operatingWorkspace} aria-label="Operating calendar">
-  <div className={styles.serviceToolbar}><label>Service schedule<select value={current.schedule.id} onChange={event=>{if(!window.dispatchEvent(new Event('admin:before-navigation',{cancelable:true})))return;const query=new URLSearchParams(window.location.search);query.set('view','calendar');query.set('schedule',event.target.value);if(!query.has('date'))query.set('date',selectedDate);router.push('?'+query.toString(),{scroll:false});}}>{calendars.map(c=><option key={c.schedule.id} value={c.schedule.id}>{c.title}</option>)}</select></label><Link prefetch={false} href={`/admin/${operatorId}/products?product=${current.schedule.product_id}&tab=schedule#usual-schedule`}>Edit usual schedule</Link></div>
+  <div className={styles.serviceToolbar}><label>Service schedule<select value={current.schedule.id} onChange={event=>{if(!window.dispatchEvent(new Event('admin:before-navigation',{cancelable:true})))return;const query=new URLSearchParams(window.location.search);query.set('view','calendar');query.set('schedule',event.target.value);if(!query.has('date'))query.set('date',selectedDate);router.push('?'+query.toString(),{scroll:false});}}>{calendars.map(c=><option key={c.schedule.id} value={c.schedule.id}>{c.title}</option>)}</select></label><AdminActionLink href={`/admin/${operatorId}/products?product=${current.schedule.product_id}&tab=schedule#usual-schedule`}>Edit usual schedule</AdminActionLink></div>
   <p className={styles.servicePeriod}>Operating period: {current.schedule.start_date} – {current.schedule.end_date} · {timeZone}</p>
   <div className={styles.salesNotice} data-paused={salesPaused}>
    <strong>{salesPaused?(current.schedule.status!=='active'?'Usual schedule paused':product?.active===false?`Product sales paused — ${availability?.label}`:'No active published products'):'Product sales enabled'}</strong>

@@ -4,6 +4,44 @@ import UserNotifications
 import Security
 import Network
 
+enum OperationsAppearance: String, CaseIterable, Identifiable {
+    case system = "System", light = "Light", dark = "Dark"
+    var id: Self { self }
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
+enum OperationsTone: String, CaseIterable, Identifiable {
+    case system = "System Default", chime = "Chime", pulse = "Pulse"
+    static let activeFileName = "operations-alert.wav"
+    static let preferenceKey = "operations.alertTone"
+    var id: Self { self }
+
+    func install() throws {
+        let directory = try FileManager.default.url(for: .libraryDirectory, in: .userDomainMask,
+                                                     appropriateFor: nil, create: true)
+            .appending(path: "Sounds", directoryHint: .isDirectory)
+        let target = directory.appending(path: Self.activeFileName)
+        if self == .system {
+            if FileManager.default.fileExists(atPath: target.path) {
+                try FileManager.default.removeItem(at: target)
+            }
+            return
+        }
+        let resource = self == .chime ? "operations-chime" : "operations-pulse"
+        guard let source = Bundle.main.url(forResource: resource, withExtension: "wav") else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(contentsOf: source).write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}
+
 struct Session: Codable {
     let accessToken: String
     let refreshToken: String
@@ -115,6 +153,14 @@ enum SessionVault {
     var registeredToken: String?
     var banner: String?
     var pushMessage: String?
+    var notificationAuthorization: UNAuthorizationStatus?
+    var notificationSoundEnabled = false
+    var enablingAlerts = false
+    var waitingForAPNs = false
+    var tone = OperationsTone(rawValue: UserDefaults.standard.string(forKey: OperationsTone.preferenceKey) ?? "") ?? .system
+    var toneMessage: String?
+    private var apnsTimeout: Task<Void, Never>?
+    private var registeringDevice = false
     var syncing = false
     var signingIn = false
     var tab = 0
@@ -180,7 +226,7 @@ enum SessionVault {
             session = result
             SessionVault.save(result)
             banner = nil
-            await enableAlerts()
+            await enableAlerts(openSettingsIfDenied: false)
             await sync()
         } catch { banner = (error as? APIError)?.message ?? "Could not reach the test server." }
     }
@@ -210,33 +256,142 @@ enum SessionVault {
         selected = nil
         pendingEvent = nil
         registeredToken = nil
+        finishAPNsRegistration()
         pushMessage = nil
         tab = 0
     }
 
-    func enableAlerts() async {
-        guard pushEnabled else { pushMessage = "Native notifications require an updated build signed with a paid Apple Developer team."; return }
-        let notificationCenter = UNUserNotificationCenter.current()
-        if await notificationCenter.notificationSettings().authorizationStatus == .denied {
-            if let url = URL(string: UIApplication.openSettingsURLString) {
-                await UIApplication.shared.open(url)
-            }
+    var notificationsAllowed: Bool {
+        switch notificationAuthorization {
+        case .authorized, .provisional, .ephemeral: true
+        default: false
+        }
+    }
+
+    var notificationStatus: String {
+        if !pushEnabled { return "Unavailable in this build" }
+        if notificationAuthorization == .denied { return "Off in iPhone Settings" }
+        if enablingAlerts || waitingForAPNs || registeringDevice { return "Connecting…" }
+        if !notificationsAllowed { return notificationAuthorization == nil ? "Checking…" : "Off" }
+        if registeredToken == nil { return "Device registration pending" }
+        return notificationAuthorization == .provisional ? "Enabled for quiet delivery" : "Enabled on this iPhone"
+    }
+
+    func refreshNotificationSettings() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        if notificationAuthorization != settings.authorizationStatus { pushMessage = nil }
+        notificationAuthorization = settings.authorizationStatus
+        notificationSoundEnabled = settings.soundSetting == .enabled
+    }
+
+    func openNotificationSettings() async {
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString),
+           await UIApplication.shared.open(url) { return }
+        if let url = URL(string: UIApplication.openSettingsURLString),
+           await UIApplication.shared.open(url) { return }
+        await refreshNotificationSettings()
+        pushMessage = "Open iPhone Settings, find Operations, and tap Notifications."
+    }
+
+    func enableAlerts(openSettingsIfDenied: Bool = true) async {
+        guard !enablingAlerts, !waitingForAPNs else { return }
+        guard pushEnabled else {
+            pushMessage = "Push notifications are unavailable in this build."
+            return
+        }
+        enablingAlerts = true
+        pushMessage = nil
+        defer { enablingAlerts = false }
+        await refreshNotificationSettings()
+        if notificationAuthorization == .denied {
+            pushMessage = "Turn on Allow Notifications in iPhone Settings."
+            if openSettingsIfDenied { await openNotificationSettings() }
             return
         }
         do {
-            if try await notificationCenter.requestAuthorization(options: [.alert,.sound,.badge]) {
-                UIApplication.shared.registerForRemoteNotifications()
-            } else { pushMessage = "Alerts are off. Activity will still sync." }
-        } catch { pushMessage = "Could not enable alerts. Activity will still sync." }
+            if !notificationsAllowed || notificationAuthorization == .provisional {
+                _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert,.sound,.badge])
+                await refreshNotificationSettings()
+            }
+            if notificationsAllowed {
+                if registeredToken != nil && UIApplication.shared.isRegisteredForRemoteNotifications {
+                    pushMessage = "This iPhone is ready for booking alerts."
+                } else {
+                    requestAPNsRegistration()
+                }
+            } else {
+                pushMessage = "Notifications are off. Booking changes still appear in Activity."
+            }
+        } catch { pushMessage = "Could not enable notifications. Try again." }
+    }
+
+    func refreshAlertsOnActivation() async {
+        await refreshNotificationSettings()
+        if pushEnabled && session != nil && notificationsAllowed && registeredToken == nil && !waitingForAPNs {
+            requestAPNsRegistration()
+        }
+    }
+
+    private func requestAPNsRegistration() {
+        waitingForAPNs = true
+        apnsTimeout?.cancel()
+        apnsTimeout = Task {
+            try? await Task.sleep(for: .seconds(12))
+            guard !Task.isCancelled, waitingForAPNs else { return }
+            finishAPNsRegistration(message: "Apple hasn’t confirmed registration yet. Check the connection and try again.")
+        }
+        UIApplication.shared.registerForRemoteNotifications()
+    }
+
+    func finishAPNsRegistration(message: String? = nil) {
+        apnsTimeout?.cancel()
+        waitingForAPNs = false
+        if let message { pushMessage = message }
     }
 
     func registerDevice() async {
-        guard session != nil, let token = deviceToken, token != registeredToken else { return }
+        guard pushEnabled, notificationsAllowed, !registeringDevice,
+              let user = session?.userId, let token = deviceToken, token != registeredToken else { return }
+        registeringDevice = true
+        defer { registeringDevice = false }
         do {
             let _ = try await authenticated([String:Bool].self, body:["action":"register","token":token])
+            guard session?.userId == user, deviceToken == token else { return }
             registeredToken = token
-            pushMessage = nil
-        } catch { pushMessage = "Alert registration is pending. Activity will still sync." }
+            pushMessage = "This iPhone is ready for booking alerts."
+        } catch {
+            if session?.userId == user { pushMessage = "Device registration could not be saved. Try again when connected." }
+        }
+    }
+
+    func selectTone(_ choice: OperationsTone) {
+        do {
+            try choice.install()
+            tone = choice
+            UserDefaults.standard.set(choice.rawValue, forKey: OperationsTone.preferenceKey)
+            toneMessage = nil
+        } catch { toneMessage = "The sound could not be saved. Your previous selection is still active." }
+    }
+
+    func testNotification() async {
+        let center = UNUserNotificationCenter.current()
+        await refreshNotificationSettings()
+        do {
+            if notificationAuthorization == .notDetermined {
+                _ = try await center.requestAuthorization(options: [.alert,.sound,.badge])
+                await refreshNotificationSettings()
+            }
+            guard notificationsAllowed, notificationSoundEnabled else {
+                toneMessage = "Turn on notifications and Sounds in iPhone Settings to hear a test alert."
+                return
+            }
+            let content = UNMutableNotificationContent()
+            content.title = "Sightseeing Shkodra"
+            content.body = "Test notification"
+            content.sound = tone == .system ? .default : UNNotificationSound(named: UNNotificationSoundName(rawValue: OperationsTone.activeFileName))
+            try await center.add(UNNotificationRequest(identifier: "operations-tone-test", content: content, trigger: nil))
+            toneMessage = "Test notification sent on this iPhone."
+        } catch { toneMessage = "The test notification could not be sent." }
     }
 
     private func readActivity() async throws -> [BookingEvent] {
@@ -321,11 +476,12 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         Task { @MainActor in
             UserDefaults.standard.set(value, forKey:"operations.apnsToken")
             Operations.shared.deviceToken = value
+            Operations.shared.finishAPNsRegistration()
             await Operations.shared.registerDevice()
         }
     }
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        Task { @MainActor in Operations.shared.pushMessage = "Push registration is unavailable. Activity will still sync." }
+        Task { @MainActor in Operations.shared.finishAPNsRegistration(message: "Apple could not register this iPhone for notifications. Try again.") }
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         if let id = response.notification.request.content.userInfo["eventId"] as? String {
@@ -333,7 +489,9 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         }
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        Task { @MainActor in await Operations.shared.sync() }
+        if notification.request.identifier != "operations-tone-test" {
+            Task { @MainActor in await Operations.shared.sync() }
+        }
         return [.banner,.sound,.list]
     }
 }
@@ -342,14 +500,15 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
     @UIApplicationDelegateAdaptor(PushDelegate.self) var delegate
     @Environment(\.scenePhase) private var phase
     @State private var model = Operations.shared
+    @AppStorage("operations.appearance") private var appearance: OperationsAppearance = .system
     var body: some Scene {
         WindowGroup {
             OperationsView(model:model)
-                .task { await model.sync() }
+                .preferredColorScheme(appearance.colorScheme)
+                .task { await model.refreshAlertsOnActivation(); await model.sync() }
                 .onChange(of: phase) { _, phase in
                     if phase == .active {
-                        if model.session != nil && model.pushEnabled { UIApplication.shared.registerForRemoteNotifications() }
-                        Task { await model.sync() }
+                        Task { await model.refreshAlertsOnActivation(); await model.sync() }
                     }
                 }
         }
