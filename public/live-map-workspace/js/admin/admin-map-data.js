@@ -193,6 +193,48 @@ function adminRenderMapData(data) {
     }
 }
 
+async function adminRouteDraftRequest(data) {
+    const response = await fetch(window.liveMapWorkspace.scopeDraftPath, {
+        headers: { 'x-live-map-workspace': '1', ...(data ? { 'Content-Type': 'application/json' } : {}) },
+        ...(data ? { method: 'POST', body: JSON.stringify(data) } : {}),
+    });
+    const result = await response.json();
+    if (!response.ok || result.error) throw new Error(result.error || 'The route request could not be completed.');
+    return result;
+}
+
+function adminSeasonRouteLink(version) {
+    const link = document.getElementById('native-season-route');
+    if (!link) return;
+    const url = new URL(link.href);
+    url.searchParams.set('route', version);
+    link.href = url.href;
+}
+
+function adminRouteDraftKey() {
+    return 'shkodra-route-draft:' + window.liveMapWorkspace.workspaceProjectId + ':' +
+        window.liveMapWorkspace.editorUserId + ':' + window.liveMapWorkspace.routeVersion;
+}
+
+async function adminReadSelectedRoute() {
+    const result = await adminRouteDraftRequest();
+    const version = window.liveMapWorkspace.routeVersion;
+    let local = null;
+    if (!result.sharedAvailable) {
+        try { local = JSON.parse(localStorage.getItem(adminRouteDraftKey())); } catch {}
+    }
+    const data = local || result.shared?.map_data || result.source;
+    if (version === 121) {
+        for (const feature of data.features) {
+            if (feature.geometry.type === 'LineString' && feature.properties?.active !== false && !feature.properties?.productSlug) {
+                feature.properties = { ...feature.properties, productSlug: 'hop-on-hop-off-daily-ticket' };
+            }
+        }
+    }
+    return { data, sharedAvailable: result.sharedAvailable, revision: result.shared?.revision ?? null,
+        draft: !!(local || result.shared), publishedVersion: result.shared?.published_version ?? null };
+}
+
 let adminMapRequest = 0;
 async function adminLoadLatestMap() {
     if (!window.app.state.currentUser || !window.app.state.currentProject) return;
@@ -204,6 +246,33 @@ async function adminLoadLatestMap() {
     const client = window.app.supabase.getClient();
     window.app.helpers.setLoading(true, 'Loading your saved map...');
     try {
+        if (window.liveMapWorkspace?.scopeDraftPath) {
+            const scoped = await adminReadSelectedRoute();
+            if (request !== adminMapRequest || projectId !== window.appConfig.projectId || userId !== window.app.state.currentUser?.id) return;
+            adminRenderMapData(scoped.data);
+            const version = window.liveMapWorkspace.routeVersion;
+            window.adminWorkflow.loaded({ id: version, map_data: scoped.data }, null, null);
+            window.adminWorkflow.savedData = JSON.parse(JSON.stringify(adminBuildFeatureCollection()));
+            window.adminWorkflow.scopedRoute = scoped;
+            window.app.state.loadedMapProjectId = projectId;
+            window.adminMapData.hasChanges = false;
+            window.app.state.unpublishedChanges = 0;
+            document.getElementById('last-published').textContent = '#' + version;
+            document.getElementById('last-saved-draft').textContent = scoped.draft ? (scoped.sharedAvailable ? 'Shared draft' : 'Saved in this browser') : 'No saved draft';
+            document.getElementById('publish-button').disabled = !scoped.sharedAvailable || !!scoped.publishedVersion;
+            if (scoped.publishedVersion) adminSeasonRouteLink(scoped.publishedVersion);
+            if (!scoped.sharedAvailable) document.getElementById('editor-feedback').textContent = 'Shared drafts are unavailable. Save Draft keeps changes in this browser.';
+            const layer = adminGetAllLayers().find(item => item.feature?.geometry?.type === 'LineString' && item.feature.properties.active !== false);
+            if (layer) {
+                window.adminShell?.select('routes');
+                adminSelectLayer(layer);
+                requestAnimationFrame(() => {
+                    adminGetMap().invalidateSize();
+                    adminGetMap().fitBounds(window.adminMapData.layerGroup.getBounds(), { padding: [40, 40] });
+                });
+            }
+            return;
+        }
         let query = client.from('map_versions').select('id,status,map_data,published_at,created_at');
         if (projectId) query = query.eq('project_id', projectId);
         const result = await query.order('id', { ascending: false }).limit(1).maybeSingle();

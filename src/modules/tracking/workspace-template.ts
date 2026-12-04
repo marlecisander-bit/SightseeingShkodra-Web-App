@@ -249,9 +249,9 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
                 <button class="context-secondary" type="button" data-action="startDrawRoute">Draw Manually</button>
             </div>
 
+            <!-- PUBLISHED_ROUTE_TOOLS -->
             <div class="section-title">Routes</div>
             <div id="route-list"></div>
-            <!-- PUBLISHED_ROUTE_TOOLS -->
 
         </section>
 

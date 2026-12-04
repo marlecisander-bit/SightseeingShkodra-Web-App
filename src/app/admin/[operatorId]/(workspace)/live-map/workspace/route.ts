@@ -20,24 +20,28 @@ export async function GET(request: Request, { params }: { params: Promise<{ oper
   };
   if (!session) return new Response('<p>Reconnect your tracking account in the website admin to open the editing workspace.</p>', { status: 401, headers });
 
-  const { role } = await requirePermission(operatorId, 'tracking.manage');
+  const { role, userId } = await requirePermission(operatorId, 'tracking.manage');
   const root = `/admin/${encodeURIComponent(operatorId)}`;
   const routes = role === 'owner' ? await listSeasonRoutes(operatorId).catch(() => null) : [];
-  const routeTools = role === 'owner' ? `<section class="published-route-tools" aria-label="Published routes">
-    <div class="section-title">Published routes</div>
-    ${routes?.length ? `<ul>${routes.map(route => `<li>
-      <strong>${escapeHtml(route.name)}</strong><span>Version ${route.id}</span>
-      <div class="published-route-actions">
-        <a target="_top" href="${root}/live-map?mapVersion=${route.id}">Preview</a>
-        <a target="_top" href="${root}/live-map?mapVersion=${route.id}&amp;editDraft=1">Edit &amp; publish</a>
-        <a target="_top" href="${root}/seasons?route=${route.id}">Season activation</a>
-      </div>
-    </li>`).join('')}</ul>` : `<p>${routes === null ? 'Published routes are temporarily unavailable.' : 'No published routes are available.'}</p>`}
-  </section>` : '';
+  const query = new URL(request.url).searchParams;
+  const selected = routes?.find(route => String(route.id) === query.get('route'));
+  if (query.has('route') && !selected) return new Response('<p>This route is unavailable in the workspace.</p>', { status: 404, headers });
+  const routeTools = role === 'owner' ? `<div class="native-route-picker">
+    <label for="native-route-select">Route to edit</label>
+    <select id="native-route-select">
+      <option value="">Current project draft</option>
+      ${routes?.map(route => `<option value="${route.id}"${selected?.id === route.id ? ' selected' : ''}>${escapeHtml(route.name)} · v${route.id}</option>`).join('') ?? ''}
+    </select>
+    ${!routes?.length ? '<p>Published routes are unavailable.</p>' : ''}
+    ${selected ? `<a id="native-season-route" href="${root}/seasons?route=${selected.id}" target="_top">Season activation</a>` : ''}
+  </div>` : '';
 
   const nonce = randomBytes(24).toString('base64');
   const configuration = {
-    initialPage: new URL(request.url).searchParams.get('view') === 'routes' ? 'routes' : 'map',
+    initialPage: selected || query.get('view') === 'routes' ? 'routes' : 'map',
+    routeVersion: selected?.id,
+    editorUserId: selected ? userId : undefined,
+    scopeDraftPath: selected ? `${root}/live-map/workspace/version/${selected.id}` : undefined,
     workspaceProjectId: session.projectId,
     workspaceDataPath: `/admin/${encodeURIComponent(operatorId)}/live-map/workspace/data/`,
   };

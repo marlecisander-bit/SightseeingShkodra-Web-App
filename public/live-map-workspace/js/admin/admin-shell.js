@@ -46,6 +46,22 @@
  }).observe(workspace,{attributes:true,attributeOldValue:true,attributeFilter:['class']});
  document.addEventListener('click',event=>{const b=event.target.closest('[data-action="setAdminSection"]');if(b){event.preventDefault();event.stopPropagation();select(b.dataset.section||'map',true);}},true);
  document.addEventListener('adminsessionended',()=>select('map'));
+ const routeSelect=document.getElementById('native-route-select');
+ routeSelect?.addEventListener('change',()=>{
+  const previous=String(window.liveMapWorkspace?.routeVersion || '');
+  const state=window.app.state;
+  if(state.mapSaveInFlight||state.mapLoadInFlight||
+     ((window.adminMapData.hasChanges||window.adminWorkflow.formDirty)&&!window.confirm('Leave this route and discard unsaved changes?'))){
+   routeSelect.value=previous;
+   return;
+  }
+  const url=new URL(window.location.href);
+  url.searchParams.set('view','routes');
+  if(routeSelect.value)url.searchParams.set('route',routeSelect.value);else url.searchParams.delete('route');
+  window.adminMapData.hasChanges=false;
+  window.adminWorkflow.formDirty=false;
+  window.location.assign(url);
+ });
  // Associate legacy form labels without changing input IDs or action bindings.
  document.querySelectorAll('.form-group').forEach(group=>{const label=group.querySelector('label'),input=group.querySelector('input:not([type=hidden]),select,textarea');if(label&&input?.id&&!label.htmlFor)label.htmlFor=input.id;});
  window.adminShell={select};select(window.liveMapWorkspace?.initialPage || 'map');
