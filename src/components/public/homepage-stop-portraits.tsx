@@ -28,7 +28,9 @@ export function HomepageStopPortraits({ stops, learnLabel }: { stops: RouteStop[
     place: stop.place,
     state: 'upcoming',
     eta: '',
-    ...stopPhotoSource(stop.design?.photoUrl),
+    ...(stop.photo
+      ? { photoUrl: stop.photo.url, photoAlt: stop.photo.alt, photoUnoptimized: false }
+      : stopPhotoSource(stop.design?.photoUrl)),
     color: stop.design?.color,
     caption: stop.stopType === 'boarding' ? 'Boarding point' : stop.stopType === 'photo_stop' ? 'Photo stop' : '',
   }))}/>;

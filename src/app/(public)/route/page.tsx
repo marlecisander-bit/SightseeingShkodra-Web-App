@@ -1,5 +1,6 @@
 import type { Viewport } from 'next';
 import { getWebsitePublication } from '@/modules/content/website-server';
+import { publishedStopPhotos } from '@/modules/content/stop-photos';
 import { getPublicDestinations } from '@/modules/content/destinations-server';
 import { activePublicOffer, usesFixedDepartureItinerary } from '@/modules/booking/products';
 import { mapForPublicOffer } from '@/modules/tracking/published-map';
@@ -40,5 +41,5 @@ export default async function RoutePage({searchParams}: {searchParams:Promise<{d
   const fallback = stops.length || requireAssignedRoute || tracking?.map.routes.some(route => route.productSlug) ? null : await getDestinationStops(process.env.PUBLIC_OPERATOR_ID ?? '');
   if (departure && !pin) return <main id="main-content" className="p-container"><p>Assigned route unavailable.</p></main>;
   return <RouteExplorer departure={departure} routeVersion={version} routeProductSlug={pin?.slug} requireAssignedRoute={requireAssignedRoute} planner={planner} initialMap={tracking?.map} initialStatus={routePublicStatus(tracking)}
-    places={routePlaces} fallbackStops={fallback?.stops ?? null} meeting={meeting} content={content} />;
+    places={routePlaces} stopPhotos={publishedStopPhotos(places)} fallbackStops={fallback?.stops ?? null} meeting={meeting} content={content} />;
 }

@@ -2,10 +2,11 @@ import type { MeetingPoint } from '../booking/meeting-point';
 import type { DayPlannerData } from '../content/day-planner';
 import type { JourneySnapshot } from './journey-contract';
 import type { Position } from './positions';
+import { photoForStop, type StopPhoto, type StopPhotos } from '../content/stop-photos';
 import type { Coordinate, ItineraryStopType, PublishedMap, StopDesign } from './published-map';
 
 export type RoutePlace = { id: string; name: string; text: string; link: string; stopId?: string | null; image?: string; alt?: string };
-export type RouteStop = { id: string; name: string; coordinate?: Coordinate; description?: string; stopType?: ItineraryStopType; place?: RoutePlace; design?: StopDesign };
+export type RouteStop = { id: string; name: string; coordinate?: Coordinate; description?: string; stopType?: ItineraryStopType; place?: RoutePlace; design?: StopDesign; photo?: StopPhoto };
 export type RouteBoarding = { stopId?: string | null; name: string; directions: string; coordinate?: Coordinate; url: string };
 
 export const routeLivePositionMs = 90_000;
@@ -32,7 +33,7 @@ export function routeEta(journey?: JourneySnapshot | null) {
     journey.stops.find(stop => stop.state === 'next' && stop.eta)?.eta ?? null : null;
 }
 
-export function routeItinerary(publishedStops: DayPlannerData['stops'], map: PublishedMap | undefined, places: RoutePlace[]) {
+export function routeItinerary(publishedStops: DayPlannerData['stops'], map: PublishedMap | undefined, places: RoutePlace[], photos: StopPhotos = {}) {
   const routes = map?.routes ?? [];
   const points = (map?.points ?? []).filter(point => point.kind === 'stop');
   const byId = new Map(points.map(point => [point.id, point]));
@@ -44,13 +45,22 @@ export function routeItinerary(publishedStops: DayPlannerData['stops'], map: Pub
   const orderedPoints = [...routeOrder, ...remaining];
   const placeFor = (id: string) => places.find(place => place.stopId === id);
   const stops: RouteStop[] = orderedPoints.length
-    ? orderedPoints.map(point => ({
-      id: point.id, name: point.name, coordinate: point.coordinate,
-      description: point.description, stopType: point.stopType, design: point.design, place: placeFor(point.id),
-    }))
-    : (publishedStops ?? []).map(stop => ({
-      id: stop.id, name: stop.label.replace(/^Stop \d+ - /, ''), place: placeFor(stop.id),
-    }));
+    ? orderedPoints.map(point => {
+      const photo = photoForStop(photos, point.id);
+      return {
+        id: point.id, name: point.name, coordinate: point.coordinate, description: point.description,
+        stopType: point.stopType, place: placeFor(point.id),
+        design: photo && point.design ? { ...point.design, photoUrl: photo.url } : point.design,
+        ...(photo ? { photo } : {}),
+      };
+    })
+    : (publishedStops ?? []).map(stop => {
+      const photo = photoForStop(photos, stop.id);
+      return {
+        id: stop.id, name: stop.label.replace(/^Stop \d+ - /, ''), place: placeFor(stop.id),
+        ...(photo ? { photo } : {}),
+      };
+    });
   return { stops, pois: (map?.points ?? []).filter(point => point.kind === 'poi'), lines: routes.flatMap(route => route.lines) };
 }
 

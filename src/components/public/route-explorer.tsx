@@ -7,6 +7,7 @@ import { BookButton, useBooking } from './booking';
 import { RouteControlIcon } from './route-control-icon';
 import { ProductBookingLink } from './product-booking-link';
 import { plannerClock, type DayPlannerData } from '@/modules/content/day-planner';
+import type { StopPhotos } from '@/modules/content/stop-photos';
 import { nearbyBoardingAccuracy, routeBoarding, routeItinerary, walkingBoarding, walkingToNearestStop, type RoutePlace } from '@/modules/tracking/route-itinerary';
 import { expireRouteStatus, routeStatusDeadline, type RouteStatus } from '@/modules/tracking/route-status';
 import { sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
@@ -32,9 +33,9 @@ type VisitorLocation = { coordinate: Coordinate; accuracy: number };
 
 type Panel = 'stops' | 'departures' | 'stop' | 'boarding' | 'tracking' | 'location' | null;
 
-export function RouteExplorer({ planner, initialMap, initialStatus, places, fallbackStops, meeting, content, preview = false, previewPanel = 'stops', staticMap = false, departure, routeVersion, routeProductSlug, requireAssignedRoute = false }: {
+export function RouteExplorer({ planner, initialMap, initialStatus, places, stopPhotos, fallbackStops, meeting, content, preview = false, previewPanel = 'stops', staticMap = false, departure, routeVersion, routeProductSlug, requireAssignedRoute = false }: {
   planner: DayPlannerData; initialMap?: PublishedMap; initialStatus: RouteStatus;
-  places: RoutePlace[]; fallbackStops: DayPlannerData['stops']; meeting: MeetingPoint | null;
+  places: RoutePlace[]; stopPhotos?: StopPhotos; fallbackStops: DayPlannerData['stops']; meeting: MeetingPoint | null;
   content: WebsiteContent; staticMap?: boolean; departure?: string; routeVersion?: number; routeProductSlug?: string; requireAssignedRoute?: boolean; preview?: boolean; previewPanel?: 'stops' | 'departures';
 }) {
   const [data, setData] = useState({ map: initialMap, status: initialStatus });
@@ -43,7 +44,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
   const live = data.status;
   const map = useMemo(() => mapForPublicOffer(data.map, routeProductSlug??planner.product?.slug, requireAssignedRoute),
     [data.map, planner.product?.slug, routeProductSlug, requireAssignedRoute]);
-  const { stops, pois } = useMemo(() => routeItinerary(fallbackStops, map, places), [fallbackStops, map, places]);
+  const { stops, pois } = useMemo(() => routeItinerary(fallbackStops, map, places, stopPhotos), [fallbackStops, map, places, stopPhotos]);
   const boarding = useMemo(() => routeBoarding(meeting, map), [meeting, map]);
   const routes = map?.routes ?? emptyRoutes;
   const eta = map === data.map ? live.eta : null;
@@ -79,7 +80,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
   const showFixedPickup = nearest && planner.product?.mode === 'selected_departure' && boarding &&
     nearest.stop.id !== boarding.stopId;
   const stopLabels = { boarding: 'Boarding', photo_stop: 'Photo stop', pass_by: 'Pass by' };
-  const selectedPhoto = selected?.place?.image ?? selected?.design?.photoUrl;
+  const selectedPhoto = selected?.photo?.url ?? selected?.place?.image ?? selected?.design?.photoUrl;
   const canTrack = routes.length > 0 && live.mapVersion !== null;
   const vehicle = canTrack ? live.position : null;
   const lastKnownVehicle = canTrack && !vehicle ? live.lastKnown : null;
@@ -256,7 +257,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
         <div className={styles.panelBody} data-panel-scroll>
           {panel === 'stop' && selected && <>
             <div className={styles.stopDetail}>
-              {selectedPhoto && <Image unoptimized src={selectedPhoto} alt={selected.place?.alt ?? ''} width={88} height={68} />}
+              {selectedPhoto && <Image unoptimized src={selectedPhoto} alt={selected.photo?.alt ?? selected.place?.alt ?? ''} width={88} height={68} />}
               <div><p className={styles.kicker}>{selected.stopType ? stopLabels[selected.stopType] : `Stop ${selectedIndex + 1} of ${stops.length}`}</p><h2>{selected.place?.name ?? selected.name}</h2>
                 {(selected.place?.text || selected.description) && <p>{selected.place?.text || selected.description}</p>}
                 {selected.place?.link?.startsWith('/explore/') && <a href={selected.place.link}>Visitor guide</a>}
