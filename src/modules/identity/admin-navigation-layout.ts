@@ -2,10 +2,10 @@ import {hasPermission, type StaffRole} from './roles';
 import {navigationFor} from './admin-navigation';
 import type {AmenityIconName} from '@/modules/content/hero-amenities';
 
-export type AdminArea = 'overview'|'bookings'|'tours'|'products'|'website'|'live-map'|'more';
+export type AdminArea = 'bookings'|'tours'|'products'|'website'|'live-map'|'more';
 export type AdminNavItem = {id:string;label:string;section?:string;context?:string;href:string;external?:boolean;note?:string};
 export type AdminNavGroup = {id:AdminArea;label:string;icon:AmenityIconName;items:AdminNavItem[]};
-export const adminAreaLabels:Record<AdminArea,string>={overview:'Today',bookings:'Bookings',tours:'Schedule',products:'Products',website:'Website','live-map':'Live Map',more:'Settings'};
+export const adminAreaLabels:Record<AdminArea,string>={bookings:'Bookings',tours:'Schedule',products:'Products',website:'Website','live-map':'Live Map',more:'Settings'};
 // Presentation only: every destination and action retains independent server authorization.
 export function adminNavigationGroups(operatorId:string,role:StaffRole):AdminNavGroup[]{
  const root=`/admin/${encodeURIComponent(operatorId)}`;
@@ -13,7 +13,6 @@ export function adminNavigationGroups(operatorId:string,role:StaffRole):AdminNav
  const link=(id:string,label:string,section:string,context?:string,note?:string):AdminNavItem=>({id,label,section,context,href:`${root}/${section}${context?'#admin-nav='+context:''}`,note});
  const tour=(id:string,label:string,view:string,context=id):AdminNavItem=>({...link(id,label,'departures',context),href:`${root}/departures?view=${view}#admin-nav=${context}`});
  const groups:AdminNavGroup[]=[
-  {id:'overview',label:'Today',icon:'info',items:[link('overview','Today','overview')]},
   {id:'bookings',label:'Bookings',icon:'ticket',items:[link('bookings','Bookings','bookings')]},
   {id:'tours',label:'Schedule',icon:'van',items:[tour('availability','Day agenda','agenda','availability')]},
   {id:'live-map',label:'Live Map',icon:'van',items:[link('live-map','Live Map','live-map')]},

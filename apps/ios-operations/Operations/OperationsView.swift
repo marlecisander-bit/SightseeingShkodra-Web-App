@@ -46,7 +46,7 @@ struct OperationsView: View {
                 }
                 .sheet(isPresented: $showCalendar) {
                     NavigationStack {
-                        MonthPicker(calendar: calendar, selected: serviceDate ?? Date()) { date in
+                        MonthPicker(model: model, calendar: calendar, selected: serviceDate ?? Date()) { date in
                             showDepartures(for: date)
                         }
                         .toolbar {
@@ -175,9 +175,12 @@ struct OperationsView: View {
 }
 
 private struct MonthPicker: View {
+    let model: Operations
     let calendar: Calendar
     let selected: Date
     let select: (Date) -> Void
+    @State private var bookedDates: Set<String>?
+    @State private var indicatorsUnavailable = false
 
     var body: some View {
         let month = calendar.dateInterval(of: .month, for: Date())
@@ -195,24 +198,64 @@ private struct MonthPicker: View {
                     ForEach(days, id: \.self) { day in
                         if let date = calendar.date(byAdding: .day, value: day - 1, to: month.start) {
                             let active = calendar.isDate(date, inSameDayAs: selected)
+                            let hasBookings = bookedDates?.contains(serviceDateKey(date, in: calendar.timeZone)) == true
                             Button { select(date) } label: {
-                                Text(day, format: .number)
-                                    .fontWeight(active ? .semibold : .regular)
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(active ? Color.accentColor.opacity(0.15) : Color.clear,
-                                                in: RoundedRectangle(cornerRadius: 10))
+                                VStack(spacing: 3) {
+                                    Text(day, format: .number)
+                                        .fontWeight(active ? .semibold : .regular)
+                                    Circle()
+                                        .fill(hasBookings ? Color.accentColor : Color.clear)
+                                        .frame(width: 5, height: 5)
+                                        .accessibilityHidden(true)
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(active ? Color.accentColor.opacity(0.15) : Color.clear,
+                                            in: RoundedRectangle(cornerRadius: 10))
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(date.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month(.wide).day()))
+                            .accessibilityValue(hasBookings ? "Has confirmed bookings" : "")
                             .accessibilityAddTraits(active ? .isSelected : [])
                         }
                     }
                 }
                 .padding()
                 .navigationTitle(month.start.formatted(Date.FormatStyle(timeZone: calendar.timeZone).month(.wide).year()))
+                if indicatorsUnavailable {
+                    Text("Booking indicators unavailable").font(.caption).foregroundStyle(.secondary)
+                } else if bookedDates?.isEmpty == false {
+                    Label("Confirmed bookings", systemImage: "circle.fill")
+                        .font(.caption).foregroundStyle(Color.accentColor)
+                }
+            }
+        }
+        .task(id: month?.start) {
+            guard let month else { return }
+            indicatorsUnavailable = false
+            bookedDates = nil
+            do {
+                let result = try await model.authenticated(
+                    MonthBookings.self,
+                    query: [.init(name: "view", value: "month"),
+                            .init(name: "date", value: serviceDateKey(month.start, in: calendar.timeZone))]
+                )
+                if !Task.isCancelled { bookedDates = Set(result.bookedDates) }
+            } catch {
+                if !Task.isCancelled { indicatorsUnavailable = true }
             }
         }
     }
+
+    private struct MonthBookings: Decodable {
+        let bookedDates: [String]
+    }
+}
+
+private func serviceDateKey(_ date: Date, in timeZone: TimeZone) -> String {
+    let formatter = ISO8601DateFormatter()
+    formatter.timeZone = timeZone
+    formatter.formatOptions = [.withFullDate]
+    return formatter.string(from: date)
 }
 
 private struct DatedDepartures: View {
@@ -271,10 +314,7 @@ private struct DatedDepartures: View {
     private func load() async {
         unavailable = false
         let user = model.session?.userId
-        let formatter = ISO8601DateFormatter()
-        formatter.timeZone = model.localTimeZone
-        formatter.formatOptions = [.withFullDate]
-        let dateKey = formatter.string(from: date)
+        let dateKey = serviceDateKey(date, in: model.localTimeZone)
         do {
             let result = try await model.authenticated(
                 Board.self, query: [.init(name: "view", value: "day"), .init(name: "date", value: dateKey)]

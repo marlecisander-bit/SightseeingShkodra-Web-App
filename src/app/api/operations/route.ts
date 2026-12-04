@@ -3,7 +3,7 @@ import {authorizeStaff, AuthorizationError, type Membership} from '@/modules/ide
 import {canonicalAdminOrigin} from '@/modules/identity/admin-origin';
 import {readDailyDepartureBoard} from '@/modules/dashboard/daily-departures-server';
 
-import {isOperationsDate,readOperationsDay} from '@/modules/operations/day-manifest';
+import {isOperationsDate,readOperationsDay,readOperationsMonth} from '@/modules/operations/day-manifest';
 import {liveOperationsPushEnabled} from '@/modules/operations/live-push';
 
 export const runtime = 'nodejs';
@@ -89,6 +89,12 @@ export async function GET(request:Request) {
       if(contactError)throw contactError;
       return respond({reference:booking.booking_reference,status:booking.status,contact});
     }
+    if(query.get('view')==='month') {
+      const monthStart=query.get('date')??'';
+      if(!monthStart.endsWith('-01')||!isOperationsDate(monthStart))return respond({message:'Invalid service month.'},400);
+      const month=await readOperationsMonth(config.service,context,monthStart);
+      return month?respond(month):respond({message:'Booking indicators are temporarily unavailable.'},503);
+    }
     if(query.get('view')==='day') {
       const date=query.get('date')??'';
       if(!isOperationsDate(date))return respond({message:'Invalid service date.'},400);
@@ -101,8 +107,11 @@ export async function GET(request:Request) {
     }
     const before=query.get('before');
     const id=query.get('event');
-    let events=config.service.from('operations_booking_events').select('id,sequence,booking_id,kind,occurred_at,changes')
-      .eq('operator_id',context.operatorId);
+    let events=config.service.from('operations_booking_events')
+      .select('id,sequence,booking_id,kind,occurred_at,changes,registry:booking_record_registry!inner()')
+      .eq('operator_id',context.operatorId)
+      .eq('registry.operator_id',context.operatorId)
+      .is('registry.deleted_at',null);
     if(id) {
       if(!/^[0-9a-f-]{36}$/i.test(id))return respond({message:'Invalid event.'},400);
       events=events.eq('id',id);

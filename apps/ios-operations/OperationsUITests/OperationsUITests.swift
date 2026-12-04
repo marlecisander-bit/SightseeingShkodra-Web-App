@@ -25,6 +25,10 @@ final class OperationsUITests: XCTestCase {
         calendar.tap()
         let day = app.buttons[label]
         XCTAssertTrue(day.waitForExistence(timeout: 5))
+        let bookedIndicator = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "Has confirmed bookings"), object: day
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [bookedIndicator], timeout: 10), .completed)
         day.tap()
         let party = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Synthetic Native Booking")).firstMatch
         XCTAssertTrue(party.waitForExistence(timeout: 15))

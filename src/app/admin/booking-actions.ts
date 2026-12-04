@@ -135,7 +135,7 @@ export async function deleteBooking(operatorId:string,bookingId:string,form:Form
   return {error:error instanceof BookingDeletionError&&error.code==='BUSY'?'A payment or message delivery is in progress. Wait for it to finish, then retry.':error instanceof BookingDeletionError&&error.code==='NOT_FOUND'?'The booking reference does not match. Review it and retry.':'Booking was not deleted. Check your owner access, the reference and the latest booking details.'};
  }
  const path=`/admin/${encodeURIComponent(operatorId)}/bookings`;
- revalidatePath("/","layout");revalidatePath(`/admin/${encodeURIComponent(operatorId)}/overview`);revalidatePath(`/admin/${encodeURIComponent(operatorId)}/departures`);
+ revalidatePath("/","layout");revalidatePath(`/admin/${encodeURIComponent(operatorId)}/departures`);
  redirect(`${path}?result=deleted`);
 }
 
@@ -166,7 +166,6 @@ async function recordDepartureCheckIn(operatorId:string,departureId:string,pass:
     if(!['CHECKED_IN','ALREADY_CHECKED_IN'].includes(outcome.status))throw Error('Check-in unavailable');
     const root=`/admin/${encodeURIComponent(operatorId)}`;
     revalidatePath(root+'/departures');
-    revalidatePath(root+'/overview');
     revalidatePath(root+'/bookings');
   }catch{return {error:'Check-in could not be recorded. Verify that the booking is confirmed for this departure.'};}
 }
