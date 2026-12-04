@@ -20,6 +20,23 @@ export function isOperationsDate(value: string) {
   new Date(value + 'T12:00:00Z').toISOString().slice(0, 10) === value;
 }
 
+export async function readOperationsMonth(client: SupabaseClient, context: StaffContext, monthStart: string) {
+ const operator = context.operatorId;
+ const monthEnd = new Date(monthStart + 'T12:00:00Z');
+ monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1, 0);
+ const lastDate = monthEnd.toISOString().slice(0, 10);
+ const {data, count, error} = await client.from('departures').select(
+  'service_date,items:booking_items!inner(order:orders!inner(booking:bookings!inner()))',
+  {count:'exact'},
+ ).eq('operator_id',operator).gte('service_date',monthStart).lte('service_date',lastDate)
+  .eq('items.operator_id',operator).eq('items.status','confirmed')
+  .eq('items.order.operator_id',operator).eq('items.order.status','confirmed')
+  .eq('items.order.booking.operator_id',operator).eq('items.order.booking.status','confirmed')
+  .limit(dashboardRowLimit + 1).abortSignal(AbortSignal.timeout(5000));
+ if (error || !data || count !== data.length || data.length > dashboardRowLimit) return null;
+ return {bookedDates: [...new Set(data.map(row => row.service_date as string))].sort()};
+}
+
 export async function readOperationsDay(client: SupabaseClient, context: StaffContext, date: string, now: Date) {
  const operator = context.operatorId;
  const [board, items] = await Promise.all([

@@ -65,7 +65,6 @@ export function AdminNavigation({groups,section,account}:{groups:AdminNavGroup[]
    <details className={styles.accountMenu}><summary>Account</summary>{account}</details>
   </aside>
   <nav className={styles.bottomNavigation} aria-label="Primary admin navigation">
-   <a href={groups.find(g=>g.id==='overview')!.items[0].href} aria-current={area==='overview'?'page':undefined}><AdminIcon name="layout-dashboard"/><span>Home</span></a>
    {groups.some(g=>g.id==='bookings')?<button type="button" aria-current={area==='bookings'?'page':undefined} aria-expanded={drawer==='bookings'} aria-controls="admin-task-menu" onClick={e=>open('bookings',e.currentTarget)}><AdminIcon name="calendar-check"/><span>Bookings</span></button>:<button type="button" disabled title="Bookings are not available to your role"><AdminIcon name="calendar-check"/><span>Bookings</span></button>}
    <button type="button" aria-current={area==='tours'?'page':undefined} aria-expanded={drawer==='tours'} aria-controls="admin-task-menu" onClick={e=>open('tours',e.currentTarget)}><AdminIcon name="bus-front"/><span>Tours</span></button>
    <button type="button" aria-current={area==='website'||area==='more'?'page':undefined} aria-expanded={drawer==='more'} aria-controls="admin-task-menu" onClick={e=>open('more',e.currentTarget)}><AdminIcon name="users"/><span>More</span></button>

@@ -265,6 +265,9 @@ enum SessionVault {
             let incoming = try await readActivity()
             guard user == session?.userId else { return }
             events = incoming
+            if let current = selected, !incoming.contains(where: { $0.id == current.id }) {
+                selected = nil
+            }
             banner = nil
             if let id = pendingEvent { await openEvent(id) }
         } catch {
@@ -289,18 +292,21 @@ enum SessionVault {
         pendingEvent = id
         tab = 1
         guard let user = session?.userId else { return }
-        if let match = events.first(where: { $0.id == id }) {
-            selected = match
-            pendingEvent = nil
-            return
-        }
         do {
             let result = try await authenticated(ActivityPage.self, query:[.init(name:"event",value:id)])
-            guard user == session?.userId else { return }
+            guard user == session?.userId, pendingEvent == id else { return }
             selected = result.items.first
             pendingEvent = nil
-            if selected == nil { banner = "This change is unavailable." }
-        } catch { banner = "Reconnect to open this booking change." }
+            if selected == nil {
+                if let booking = events.first(where: { $0.id == id })?.booking_id {
+                    events.removeAll { $0.booking_id == booking }
+                }
+                banner = "This change is unavailable."
+            }
+        } catch {
+            guard user == session?.userId, pendingEvent == id else { return }
+            banner = "Reconnect to open this booking change."
+        }
     }
 }
 

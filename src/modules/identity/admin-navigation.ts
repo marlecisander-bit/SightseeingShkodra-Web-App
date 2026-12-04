@@ -3,7 +3,6 @@ export const adminSections: { slug: string; label: string; permission: Permissio
   { slug: 'notifications', label: 'Notifications', permission: 'bookings.read', description: 'Operational alerts, push devices and your notification preferences.' },
   { slug: 'email', label: 'Email & Notifications', permission: 'integrations.manage', description: 'Check booking messages and email service status.' },
   { slug: 'more', label: 'More', permission: 'catalog.read', description: 'Business settings, communication and your account.' },
-  { slug: 'overview', label: 'Home', permission: 'catalog.read', description: 'Your website and daily tour operations.' },
   { slug: 'products', label: 'Products', permission: 'catalog.read', description: 'Manage product details, fares, shared inventory and homepage publication.' },
   { slug: 'catalog', label: 'Suppliers', permission: 'catalog.manage', description: 'Manage supplier details and contacts.' },
   { slug: 'departures', label: 'Tours', permission: 'departures.manage', description: 'Manage departure dates, availability and day-specific prices.' },
@@ -15,3 +14,7 @@ export const adminSections: { slug: string; label: string; permission: Permissio
   { slug: 'content', label: 'Website content', permission: 'content.manage', description: 'Choose what visitors see, edit images and preview your changes.' },
 ];
 export function navigationFor(role: StaffRole) { return adminSections.filter(section => hasPermission(role, section.permission)); }
+
+export function adminLandingSection(role: StaffRole) {
+  return hasPermission(role, 'bookings.read') ? 'bookings' : 'content';
+}

@@ -25,6 +25,10 @@ final class OperationsUITests: XCTestCase {
         calendar.tap()
         let day = app.buttons[label]
         XCTAssertTrue(day.waitForExistence(timeout: 5))
+        let bookedIndicator = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "Has confirmed bookings"), object: day
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [bookedIndicator], timeout: 10), .completed)
         day.tap()
         let party = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Synthetic Native Booking")).firstMatch
         XCTAssertTrue(party.waitForExistence(timeout: 15))
@@ -65,7 +69,9 @@ final class OperationsUITests: XCTestCase {
         modified.tap()
         XCTAssertTrue(app.staticTexts["Before"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["After"].exists)
-        XCTAssertTrue(app.links["Open in Admin"].exists || app.buttons["Open in Admin"].exists)
+        let adminLink = app.descendants(matching: .any)["Open in Admin"].firstMatch
+        if !adminLink.exists { app.swipeUp() }
+        XCTAssertTrue(adminLink.waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         if ProcessInfo.processInfo.environment["OPERATIONS_TEST_SIMULATED_PUSH"] == "1" {
             XCUIDevice.shared.press(.home)
