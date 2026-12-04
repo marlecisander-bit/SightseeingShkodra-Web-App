@@ -5,11 +5,11 @@ import {readDailyDepartureBoard} from '@/modules/dashboard/daily-departures-serv
 import type {StaffContext} from '@/modules/identity/authorization';
 
 type Party = {id: string; name: string; guests: number; seats: number; adminPath: string};
-type ManifestDeparture = {id: string; time: string; title: string; booked: number; available: number | null; parties: Party[]};
+type ManifestDeparture = {id: string; scheduleId: string | null; time: string; title: string; booked: number; available: number | null; parties: Party[]};
 type ManifestRow = {
  quantity: number;
  occupied_seats: number;
- departure: {id: string; start_time: string};
+ departure: {id: string; start_time: string; schedule_id: string | null};
  product: {title: string};
  order: {booking: {id: string}; customer: {name: string}};
 };
@@ -42,7 +42,7 @@ export async function readOperationsDay(client: SupabaseClient, context: StaffCo
  const [board, items] = await Promise.all([
   readDailyDepartureBoard(client, context, now, date),
   client.from('booking_items').select(
-   'quantity,occupied_seats,departure:departures!inner(id,start_time),product:products!inner(title),order:orders!inner(booking:bookings!inner(id),customer:customers!inner(name))',
+   'quantity,occupied_seats,departure:departures!inner(id,start_time,schedule_id),product:products!inner(title),order:orders!inner(booking:bookings!inner(id),customer:customers!inner(name))',
    {count:'exact'},
   ).eq('operator_id',operator).eq('status','confirmed')
    .eq('departure.operator_id',operator).eq('departure.service_date',date)
@@ -65,7 +65,7 @@ export async function readOperationsDay(client: SupabaseClient, context: StaffCo
   if (!departure?.id || !order?.booking?.id || !order?.customer?.name || !product?.title) return null;
   let entry = departures.get(departure.id);
   if (!entry) {
-   entry = {id: departure.id, time: departure.start_time.slice(0, 5), title: '', booked: 0, available: null, parties: []};
+   entry = {id: departure.id, scheduleId: departure.schedule_id, time: departure.start_time.slice(0, 5), title: '', booked: 0, available: null, parties: []};
    departures.set(entry.id, entry);
    extraTitles.set(entry.id, new Set());
   }

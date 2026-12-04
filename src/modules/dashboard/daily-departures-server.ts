@@ -30,7 +30,7 @@ export async function readDailyDepartureBoard(client:SupabaseClient,context:Staf
    const localTime=new Intl.DateTimeFormat('en-GB',{timeZone:operator.data.timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
    const summary=summarizeDepartures(calendars,date,localTime);
    const departures=calendars.flatMap(calendar=>operatingSlots(calendar.days.find(day=>day.date===date)!)
-    .map(slot=>({id:slot.id??calendar.id+'-'+slot.time,time:slot.time.slice(0,5),title:calendar.title,booked:slot.booked,available:slot.remaining})))
+    .map(slot=>({id:slot.id??calendar.id+'-'+slot.time,scheduleId:calendar.id,time:slot.time.slice(0,5),title:calendar.title,booked:slot.booked,available:slot.remaining})))
     .sort((a,b)=>a.time.localeCompare(b.time)||a.id.localeCompare(b.id));
    return {date,timezone:operator.data.timezone,summary,departures};
   }catch{return null;}

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct OperationsView: View {
     @Bindable var model: Operations
@@ -7,6 +8,7 @@ struct OperationsView: View {
     @State private var showSettings = false
     @State private var showCalendar = false
     @State private var showAvailability = false
+    @State private var availabilityDeparture: Departure?
     @State private var availabilityRevision = 0
     @State private var serviceDate: Date?
     @State private var departureNavigationID = UUID()
@@ -26,7 +28,7 @@ struct OperationsView: View {
                     NavigationStack {
                         Group {
                             if let serviceDate {
-                                DatedDepartures(model: model, date: serviceDate, revision: availabilityRevision)
+                                DatedDepartures(model: model, date: serviceDate, revision: availabilityRevision, manage: showAvailabilityFor)
                             } else {
                                 today
                             }
@@ -36,7 +38,7 @@ struct OperationsView: View {
                             settings
                             ToolbarItem(placement: .topBarLeading) {
                                 Button("Availability", systemImage: "calendar.badge.minus") {
-                                    showAvailability = true
+                                    showAvailabilityFor(nil)
                                 }
                             }
                         }
@@ -73,7 +75,7 @@ struct OperationsView: View {
                 }
                 .sheet(isPresented: $showAvailability) {
                     NavigationStack {
-                        AvailabilityEditor(model: model, date: serviceDate ?? Date()) {
+                        AvailabilityEditor(model: model, date: serviceDate ?? Date(), target: availabilityDeparture) {
                             availabilityRevision += 1
                             Task { await model.sync() }
                         }
@@ -111,6 +113,11 @@ struct OperationsView: View {
         showCalendar = false
     }
 
+    private func showAvailabilityFor(_ departure: Departure?) {
+        availabilityDeparture = departure
+        showAvailability = true
+    }
+
     private var signIn: some View {
         NavigationStack {
             Form {
@@ -136,21 +143,23 @@ struct OperationsView: View {
         List {
             if let notice=model.banner { Text(notice).foregroundStyle(.secondary) }
             if let board=model.board {
-                Section("\(board.date) · Shkodër local time") {
-                    if board.departures.isEmpty { Text("No departures today") }
+                TodaySummary(board: board, calendar: calendar)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                Section("Departures") {
+                    if board.departures.isEmpty {
+                        Text("No departures today").foregroundStyle(.secondary)
+                    }
                     ForEach(board.departures) { departure in
-                        VStack(alignment:.leading,spacing:6) {
-                            Text(departure.time).font(.title2.monospacedDigit().weight(.semibold))
-                            Text(departure.title)
-                            if let available = departure.available {
-                                Text("\(departure.booked) booked · \(available) available").foregroundStyle(.secondary)
-                            }
-                        }.padding(.vertical,4)
+                        DepartureCard(departure: departure, date: board.date, model: model, manage: showAvailabilityFor)
                     }
                 }
             } else if model.syncing { ProgressView() }
             else { Text("Departures unavailable") }
-        }.refreshable { await model.sync() }
+        }
+        .scrollContentBackground(.hidden)
+        .background(OperationsPalette.canvas)
+        .refreshable { await model.sync() }
     }
 
     private var activity: some View {
@@ -162,17 +171,23 @@ struct OperationsView: View {
                 Button {
                     Task { await model.openEvent(event.id) }
                 } label: {
-                    VStack(alignment:.leading,spacing:5) {
-                        Text(event.title).font(.headline)
-                        if let date=event.date { Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: model.localTimeZone))).foregroundStyle(.secondary) }
-                    }.foregroundStyle(.primary)
+                    ActivityCard(event: event, timeZone: model.localTimeZone)
                 }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("booking-event-\(event.kind)")
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
             }
-        }.environment(\.timeZone,model.localTimeZone).refreshable { await model.sync() }
+        }
+        .scrollContentBackground(.hidden)
+        .background(OperationsPalette.canvas)
+        .environment(\.timeZone,model.localTimeZone).refreshable { await model.sync() }
     }
 
     private func eventDetail(_ event: BookingEvent) -> some View {
         List {
+            BookingContactSection(model: model, bookingID: event.booking_id, adminPath: event.adminPath,
+                                  summary: (event.changes.after ?? event.changes.before ?? event.changes.items?.first)?.description)
             if let date=event.date { Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: model.localTimeZone))) }
             if let before=event.changes.before { Section("Before") { Text(before.description) } }
             if let after=event.changes.after { Section("After") { Text(after.description) } }
@@ -182,10 +197,6 @@ struct OperationsView: View {
                 }
             }
             if event.changes.contactUpdated == true { Text("Customer contact details updated.") }
-            BookingContactSection(model: model, bookingID: event.booking_id)
-            if let url=URL(string:event.adminPath,relativeTo:model.origin) {
-                Link("Open in Admin", destination:url)
-            }
         }.environment(\.timeZone,model.localTimeZone)
     }
 
@@ -196,12 +207,230 @@ struct OperationsView: View {
     }
 }
 
+private enum OperationsPalette {
+    static let brand = Color(red: 0.77, green: 0.15, blue: 0.20)
+    static let canvas = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.08, green: 0.09, blue: 0.11, alpha: 1)
+            : UIColor(red: 0.99, green: 0.97, blue: 0.93, alpha: 1)
+    })
+    static let card = Color(uiColor: .secondarySystemGroupedBackground)
+}
+
+private struct TodaySummary: View {
+    let board: Board
+    let calendar: Calendar
+
+    var body: some View {
+        let now = calendar.dateComponents([.hour, .minute], from: Date())
+        let time = String(format: "%02d:%02d", now.hour ?? 0, now.minute ?? 0)
+        let next = board.departures.first { $0.time > time }
+        VStack(alignment: .leading, spacing: 14) {
+            Text("\(board.date) · Shkodër local time")
+                .font(.subheadline).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                metric("Booked", value: board.departures.reduce(0) { $0 + $1.booked }, color: .blue)
+                metric("Available", value: board.departures.compactMap(\.available).reduce(0, +), color: .green)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Label("Next departure", systemImage: "clock")
+                    .font(.subheadline.weight(.medium))
+                Spacer()
+                Text(next?.time ?? "None today").font(.subheadline.monospacedDigit().weight(.semibold))
+            }
+            .padding(12)
+            .background(OperationsPalette.brand.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
+        }
+        .padding(.vertical, 5)
+    }
+
+    private func metric(_ label: String, value: Int, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value, format: .number).font(.title.monospacedDigit().weight(.bold))
+            Text(label).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(color.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct DepartureCard: View {
+    let departure: Departure
+    let date: String
+    let model: Operations
+    let manage: (Departure) -> Void
+
+    var body: some View {
+        NavigationLink {
+            DepartureDetails(model: model, departure: departure, date: date, manage: manage)
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(departure.time).font(.title2.monospacedDigit().weight(.bold))
+                    .foregroundStyle(.primary)
+                Text(departure.title).font(.subheadline.weight(.medium))
+                if let available = departure.available {
+                    Text("\(departure.booked) booked · \(available) available").font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    if departure.booked + available > 0 {
+                        ProgressView(value: Double(departure.booked), total: Double(departure.booked + available))
+                            .tint(available > 0 ? .blue : OperationsPalette.brand)
+                            .accessibilityHidden(true)
+                    }
+                } else {
+                    Label("Closed · \(departure.booked) booked", systemImage: "lock.fill")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 6)
+        }
+        .accessibilityIdentifier(departure.booked > 0 ? "departure-with-bookings" : "departure")
+        .listRowBackground(OperationsPalette.card)
+    }
+}
+
+private struct DepartureDetails: View {
+    let model: Operations
+    let departure: Departure
+    let date: String
+    let manage: (Departure) -> Void
+    @State private var parties: [DepartureParty]?
+    @State private var unavailable = false
+
+    var body: some View {
+        List {
+            Section {
+                Text(departure.title).font(.headline)
+                LabeledContent("Date", value: date)
+                LabeledContent("Booked seats", value: departure.booked.formatted())
+                if let scheduleId = departure.scheduleId, !scheduleId.isEmpty {
+                    Button {
+                        manage(departure)
+                    } label: {
+                        Label("Manage departure sales", systemImage: "calendar.badge.minus")
+                    }
+                }
+            }
+            Section("Bookings") {
+                if let parties = parties ?? departure.parties {
+                    if parties.isEmpty { Text("No confirmed bookings").foregroundStyle(.secondary) }
+                    ForEach(parties) { party in
+                        NavigationLink {
+                            List {
+                                BookingContactSection(model: model, bookingID: party.id, adminPath: party.adminPath,
+                                                      summary: "\(date) · \(departure.time) · \(party.guests) guests")
+                            }.navigationTitle("Booking")
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(party.name)
+                                Text("\(party.guests) guests · \(party.seats) seats")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } else if unavailable {
+                    Button("Retry booking lookup") { Task { await load() } }
+                } else {
+                    ProgressView("Loading bookings…")
+                }
+            }
+        }
+        .navigationTitle(departure.time)
+        .scrollContentBackground(.hidden)
+        .background(OperationsPalette.canvas)
+        .task { if departure.parties == nil { await load() } }
+        .refreshable { await load() }
+    }
+
+    private func load() async {
+        do {
+            let board = try await model.authenticated(Board.self, query: [
+                .init(name: "view", value: "day"), .init(name: "date", value: date),
+            ])
+            guard !Task.isCancelled else { return }
+            parties = board.departures.first(where: { $0.id == departure.id })?.parties ?? []
+            unavailable = false
+        } catch {
+            if !Task.isCancelled { unavailable = true }
+        }
+    }
+}
+
+private struct ActivityCard: View {
+    let event: BookingEvent
+    let timeZone: TimeZone
+
+    private var tone: Color {
+        switch event.kind {
+        case "confirmed": .green
+        case "modified": .orange
+        case "cancelled": OperationsPalette.brand
+        default: .blue
+        }
+    }
+
+    private var icon: String {
+        switch event.kind {
+        case "confirmed": "checkmark.circle"
+        case "modified": "arrow.left.arrow.right"
+        case "cancelled": "xmark.circle"
+        default: "clock"
+        }
+    }
+
+    private var summary: String? {
+        if let before = event.changes.before, let after = event.changes.after {
+            if let oldTime = before.time, let newTime = after.time,
+               oldTime != newTime || before.date != after.date {
+                let old = String(oldTime.prefix(5)), new = String(newTime.prefix(5))
+                if before.date != after.date, let oldDate = before.date, let newDate = after.date {
+                    return "\(oldDate) \(old) → \(newDate) \(new)"
+                }
+                return "\(old) → \(new)"
+            }
+            if let oldSeats = before.seats, let newSeats = after.seats, oldSeats != newSeats {
+                return "\(oldSeats) → \(newSeats) seats"
+            }
+            return after.description
+        }
+        if event.changes.contactUpdated == true { return "Contact details updated" }
+        return event.changes.items?.first?.description
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.primary)
+                .frame(width: 40, height: 40)
+                .background(tone.opacity(0.18), in: RoundedRectangle(cornerRadius: 11))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(event.title).font(.headline)
+                if let summary, !summary.isEmpty {
+                    Text(summary).font(.subheadline).foregroundStyle(.secondary)
+                }
+                if let date = event.date {
+                    Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: timeZone)))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(12)
+        .background(OperationsPalette.card, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
 private struct MonthPicker: View {
     let model: Operations
     let calendar: Calendar
     let selected: Date
     let select: (Date) -> Void
     @State private var bookedDates: Set<String>?
+    @State private var closures: [String: String]?
     @State private var indicatorsUnavailable = false
 
     var body: some View {
@@ -220,15 +449,20 @@ private struct MonthPicker: View {
                     ForEach(days, id: \.self) { day in
                         if let date = calendar.date(byAdding: .day, value: day - 1, to: month.start) {
                             let active = calendar.isDate(date, inSameDayAs: selected)
-                            let hasBookings = bookedDates?.contains(serviceDateKey(date, in: calendar.timeZone)) == true
+                            let key = serviceDateKey(date, in: calendar.timeZone)
+                            let hasBookings = bookedDates?.contains(key) == true
+                            let closure = closures?[key]
                             Button { select(date) } label: {
                                 VStack(spacing: 3) {
                                     Text(day, format: .number)
                                         .fontWeight(active ? .semibold : .regular)
-                                    Circle()
-                                        .fill(hasBookings ? Color.accentColor : Color.clear)
-                                        .frame(width: 5, height: 5)
-                                        .accessibilityHidden(true)
+                                    HStack(spacing: 4) {
+                                        Circle().fill(hasBookings ? Color.blue : Color.clear)
+                                            .frame(width: 5, height: 5)
+                                        Capsule().fill(closure == "closed" ? OperationsPalette.brand :
+                                                       closure == "partial" ? .orange : .clear)
+                                            .frame(width: 9, height: 5)
+                                    }.accessibilityHidden(true)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(active ? Color.accentColor.opacity(0.15) : Color.clear,
@@ -236,7 +470,10 @@ private struct MonthPicker: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(date.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month(.wide).day()))
-                            .accessibilityValue(hasBookings ? "Has confirmed bookings" : "")
+                            .accessibilityValue([
+                                hasBookings ? "Has confirmed bookings" : nil,
+                                closure == "closed" ? "Sales closed" : closure == "partial" ? "Some departures closed" : nil,
+                            ].compactMap { $0 }.joined(separator: ", "))
                             .accessibilityAddTraits(active ? .isSelected : [])
                         }
                     }
@@ -245,9 +482,21 @@ private struct MonthPicker: View {
                 .navigationTitle(month.start.formatted(Date.FormatStyle(timeZone: calendar.timeZone).month(.wide).year()))
                 if indicatorsUnavailable {
                     Text("Booking indicators unavailable").font(.caption).foregroundStyle(.secondary)
-                } else if bookedDates?.isEmpty == false {
-                    Label("Confirmed bookings", systemImage: "circle.fill")
-                        .font(.caption).foregroundStyle(Color.accentColor)
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("Confirmed bookings", systemImage: "circle.fill")
+                            .symbolRenderingMode(.palette).foregroundStyle(.blue)
+                        Label("Some departures closed", systemImage: "minus.circle")
+                            .symbolRenderingMode(.palette).foregroundStyle(.orange)
+                        Label("Sales closed", systemImage: "minus.circle.fill")
+                            .symbolRenderingMode(.palette).foregroundStyle(OperationsPalette.brand)
+                    }
+                    .font(.caption)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    if bookedDates != nil && closures == nil {
+                        Text("Closure indicators unavailable").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
         }
@@ -255,13 +504,17 @@ private struct MonthPicker: View {
             guard let month else { return }
             indicatorsUnavailable = false
             bookedDates = nil
+            closures = nil
             do {
                 let result = try await model.authenticated(
                     MonthBookings.self,
                     query: [.init(name: "view", value: "month"),
                             .init(name: "date", value: serviceDateKey(month.start, in: calendar.timeZone))]
                 )
-                if !Task.isCancelled { bookedDates = Set(result.bookedDates) }
+                if !Task.isCancelled {
+                    bookedDates = Set(result.bookedDates)
+                    closures = result.closures
+                }
             } catch {
                 if !Task.isCancelled { indicatorsUnavailable = true }
             }
@@ -270,6 +523,7 @@ private struct MonthPicker: View {
 
     private struct MonthBookings: Decodable {
         let bookedDates: [String]
+        let closures: [String: String]?
     }
 }
 
@@ -284,6 +538,7 @@ private struct DatedDepartures: View {
     let model: Operations
     let date: Date
     let revision: Int
+    let manage: (Departure) -> Void
     @State private var board: Board?
     @State private var unavailable = false
 
@@ -292,36 +547,7 @@ private struct DatedDepartures: View {
             if let board {
                 if board.departures.isEmpty { Text("No departures for this date") }
                 ForEach(board.departures) { departure in
-                    Section {
-                        if let available = departure.available {
-                            Text("\(departure.booked) booked · \(available) available")
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text("\(departure.booked) booked").foregroundStyle(.secondary)
-                        }
-                        if let parties = departure.parties, !parties.isEmpty {
-                            ForEach(parties) { party in
-                                NavigationLink {
-                                    List {
-                                        BookingContactSection(model: model, bookingID: party.id)
-                                        if let url = URL(string: party.adminPath, relativeTo: model.origin) {
-                                            Link("Open in Admin", destination: url)
-                                        }
-                                    }.navigationTitle("Booking")
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(party.name)
-                                        Text("\(party.guests) guests · \(party.seats) seats")
-                                            .font(.subheadline).foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                        } else {
-                            Text("No confirmed bookings").foregroundStyle(.secondary)
-                        }
-                    } header: {
-                        Text("\(departure.time) · \(departure.title)")
-                    }
+                    DepartureCard(departure: departure, date: board.date, model: model, manage: manage)
                 }
             } else if unavailable {
                 Text("Bookings for this date are unavailable.")
@@ -330,6 +556,8 @@ private struct DatedDepartures: View {
                 ProgressView("Loading departures…")
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(OperationsPalette.canvas)
         .task(id: revision) { await load() }
         .refreshable { await load() }
     }
@@ -354,6 +582,7 @@ private struct DatedDepartures: View {
 private struct AvailabilityEditor: View {
     let model: Operations
     let date: Date
+    let target: Departure?
     let changed: () -> Void
     @State private var calendar: ClosureCalendar?
     @State private var confirmation: ClosureChange?
@@ -369,12 +598,16 @@ private struct AvailabilityEditor: View {
                 } else if calendar.schedules.isEmpty {
                     Text("No operating schedules for this date.")
                 }
-                ForEach(calendar.schedules) { schedule in
+                let displayed = calendar.schedules.filter { target?.scheduleId == nil || $0.id == target?.scheduleId }
+                if calendar.editable && !calendar.schedules.isEmpty && displayed.isEmpty {
+                    Text("This departure is no longer available to edit.")
+                }
+                ForEach(displayed) { schedule in
                     Section(schedule.title) {
                         LabeledContent("Day", value: schedule.closed ? "Closed" : "Open")
-                        action(schedule: schedule, slot: nil)
+                        if target == nil || schedule.closed { action(schedule: schedule, slot: nil) }
                         if !schedule.closed {
-                            ForEach(schedule.slots) { slot in
+                            ForEach(schedule.slots.filter { target == nil || $0.time == target?.time }) { slot in
                                 HStack {
                                     LabeledContent(slot.time, value: slot.closed ? "Closed" : "Open")
                                     action(schedule: schedule, slot: slot)
@@ -405,7 +638,7 @@ private struct AvailabilityEditor: View {
             Button("Close sales", role: .destructive) { Task { await save(change) } }
             Button("Cancel", role: .cancel) {}
         } message: { change in
-            Text("Stop new bookings for \(change.slot?.time ?? "the entire day") on \(change.schedule.title). Existing bookings stay confirmed.")
+            Text("Stop new bookings for \(change.slot?.time ?? "the entire day") on \(serviceDateKey(date, in: model.localTimeZone)) for \(change.schedule.title). Existing bookings stay confirmed.")
         }
         .task { await load() }
         .interactiveDismissDisabled(saving)
@@ -487,6 +720,8 @@ private struct AvailabilityEditor: View {
 private struct BookingContactSection: View {
     let model: Operations
     let bookingID: String
+    let adminPath: String
+    let summary: String?
     @State private var details: BookingDetails?
     @State private var unavailable = false
     @State private var request = 0
@@ -494,17 +729,20 @@ private struct BookingContactSection: View {
     var body: some View {
         Section("Current booking details") {
             if let details {
+                if let name = details.contact?.name, !name.isEmpty {
+                    Text(name).font(.title2.weight(.bold))
+                }
+                if let summary, !summary.isEmpty { Text(summary).foregroundStyle(.secondary) }
                 LabeledContent("Reference", value: details.reference)
                 LabeledContent("Status", value: details.status.capitalized)
                 if let contact = details.contact {
-                    if let name = contact.name, !name.isEmpty {
-                        LabeledContent("Booked by", value: name)
-                    }
                     if let phone = contact.phone, !phone.isEmpty {
-                        Text(phone).textSelection(.enabled)
                         if let whatsapp = whatsappURL(phone) {
                             Link(destination: whatsapp) { Label("Message on WhatsApp", systemImage: "message.fill") }
+                                .buttonStyle(.borderedProminent)
+                                .tint(Color(red: 0.06, green: 0.43, blue: 0.26))
                         }
+                        Text(phone).textSelection(.enabled)
                         if let message = phoneURL(phone, scheme: "sms") {
                             Link(destination: message) { Label("Text customer", systemImage: "message") }
                         }
@@ -524,6 +762,9 @@ private struct BookingContactSection: View {
                 Button("Try again") { request += 1 }
             } else {
                 ProgressView("Loading booking details…")
+            }
+            if let url = URL(string: adminPath, relativeTo: model.origin) {
+                Link("Open in Admin", destination: url)
             }
         }
         .task(id: request) {
