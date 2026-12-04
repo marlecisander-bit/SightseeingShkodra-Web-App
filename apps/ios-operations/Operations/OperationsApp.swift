@@ -57,6 +57,15 @@ struct ActivityPage: Codable {
     let next: String?
 }
 
+struct BookingDetails: Decodable {
+    struct Contact: Decodable {
+        let name, email, phone: String?
+    }
+
+    let reference, status: String
+    let contact: Contact?
+}
+
 struct APIError: Error {
     let status: Int
     let message: String
@@ -198,9 +207,16 @@ enum SessionVault {
     }
 
     func enableAlerts() async {
-        guard pushEnabled else { pushMessage = "This test build uses Activity without Apple push."; return }
+        guard pushEnabled else { pushMessage = "Native notifications require an updated build signed with a paid Apple Developer team."; return }
+        let notificationCenter = UNUserNotificationCenter.current()
+        if await notificationCenter.notificationSettings().authorizationStatus == .denied {
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                await UIApplication.shared.open(url)
+            }
+            return
+        }
         do {
-            if try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert,.sound,.badge]) {
+            if try await notificationCenter.requestAuthorization(options: [.alert,.sound,.badge]) {
                 UIApplication.shared.registerForRemoteNotifications()
             } else { pushMessage = "Alerts are off. Activity will still sync." }
         } catch { pushMessage = "Could not enable alerts. Activity will still sync." }

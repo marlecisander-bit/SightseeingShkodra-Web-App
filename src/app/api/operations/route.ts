@@ -68,6 +68,24 @@ export async function GET(request:Request) {
   try {
     const context=await owner(config,request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]??'');
     const query=new URL(request.url).searchParams;
+    if(query.has('booking')) {
+      const bookingId=query.get('booking')??'';
+      if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(bookingId)) {
+        return respond({message:'Invalid booking.'},400);
+      }
+      const {data:booking,error:bookingError}=await config.service.from('bookings')
+        .select('order_id,booking_reference,status').eq('operator_id',context.operatorId).eq('id',bookingId).maybeSingle();
+      if(bookingError)throw bookingError;
+      if(!booking)return respond({message:'Booking unavailable.'},404);
+      const {data:order,error:orderError}=await config.service.from('orders')
+        .select('customer_id').eq('operator_id',context.operatorId).eq('id',booking.order_id).maybeSingle();
+      if(orderError)throw orderError;
+      if(!order)return respond({message:'Booking unavailable.'},404);
+      const {data:contact,error:contactError}=await config.service.from('customers')
+        .select('name,email,phone').eq('operator_id',context.operatorId).eq('id',order.customer_id).maybeSingle();
+      if(contactError)throw contactError;
+      return respond({reference:booking.booking_reference,status:booking.status,contact});
+    }
     if(query.get('view')==='today') {
       const board=await readDailyDepartureBoard(config.service,context,new Date());
       return board?respond({date:board.date,timezone:board.timezone,departures:board.departures}):respond({message:'Departures are unavailable.'},503);

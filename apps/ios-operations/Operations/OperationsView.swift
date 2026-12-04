@@ -24,7 +24,7 @@ struct OperationsView: View {
                     NavigationStack {
                         Form {
                             if let notice=model.pushMessage { Text(notice) }
-                            Button("Enable alerts") { Task { await model.enableAlerts() } }
+                            Button("Enable notifications") { Task { await model.enableAlerts() } }
                             Button("Sign out",role:.destructive) {
                                 Task { await model.signOut(); showSettings = false }
                             }
@@ -104,6 +104,7 @@ struct OperationsView: View {
                 }
             }
             if event.changes.contactUpdated == true { Text("Customer contact details updated.") }
+            BookingContactSection(model: model, bookingID: event.booking_id)
             if let url=URL(string:event.adminPath,relativeTo:model.origin) {
                 Link("Open in Admin", destination:url)
             }
@@ -114,5 +115,76 @@ struct OperationsView: View {
         ToolbarItem(placement:.topBarTrailing) {
             Button("Settings",systemImage:"gearshape") { showSettings = true }
         }
+    }
+}
+
+private struct BookingContactSection: View {
+    let model: Operations
+    let bookingID: String
+    @State private var details: BookingDetails?
+    @State private var unavailable = false
+    @State private var request = 0
+
+    var body: some View {
+        Section("Current booking details") {
+            if let details {
+                LabeledContent("Reference", value: details.reference)
+                LabeledContent("Status", value: details.status.capitalized)
+                if let contact = details.contact {
+                    if let name = contact.name, !name.isEmpty {
+                        LabeledContent("Booked by", value: name)
+                    }
+                    if let phone = contact.phone, !phone.isEmpty {
+                        Text(phone).textSelection(.enabled)
+                        if let call = phoneURL(phone, scheme: "tel"),
+                           let message = phoneURL(phone, scheme: "sms") {
+                            Link(destination: call) { Label("Call customer", systemImage: "phone") }
+                            Link(destination: message) { Label("Text customer", systemImage: "message") }
+                        }
+                    }
+                    if let email = contact.email, !email.isEmpty {
+                        Text(email).textSelection(.enabled)
+                        if let url = emailURL(email) {
+                            Link(destination: url) { Label("Email customer", systemImage: "envelope") }
+                        }
+                    }
+                } else {
+                    Text("Customer contact details are unavailable.").foregroundStyle(.secondary)
+                }
+            } else if unavailable {
+                Text("Could not load booking details. You can also open this booking in Admin.")
+                    .foregroundStyle(.secondary)
+                Button("Try again") { request += 1 }
+            } else {
+                ProgressView("Loading booking details…")
+            }
+        }
+        .task(id: request) {
+            unavailable = false
+            let user = model.session?.userId
+            do {
+                let result = try await model.authenticated(
+                    BookingDetails.self, query: [.init(name: "booking", value: bookingID)]
+                )
+                guard !Task.isCancelled, user == model.session?.userId else { return }
+                details = result
+            } catch {
+                guard !Task.isCancelled else { return }
+                unavailable = true
+            }
+        }
+    }
+
+    private func phoneURL(_ phone: String, scheme: String) -> URL? {
+        let number = phone.filter { !" ().-".contains($0) }
+        guard number.range(of: #"^\+?[0-9]{3,20}$"#, options: .regularExpression) != nil else { return nil }
+        return URL(string: "\(scheme):\(number)")
+    }
+
+    private func emailURL(_ email: String) -> URL? {
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = email
+        return components.url
     }
 }
