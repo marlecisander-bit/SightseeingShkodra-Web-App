@@ -42,6 +42,7 @@ const CheckoutFlow = dynamic(
 );
 
 type BookingContextValue = {
+  preview: boolean;
   content: WebsiteContent;
   product?: BookableProduct;
   currentMeetingPoint?:MeetingPoint|null;
@@ -151,6 +152,7 @@ export function BookingProvider({ children, content: suppliedContent, preview = 
   return (
     <BookingContext.Provider
       value={{
+        preview,
         selection,
         content,
         product,
@@ -245,10 +247,13 @@ export function PublicBookingLink({ href, onClick, ...props }: ComponentProps<ty
 export function BookButton({
   children, className = "", ariaLabel, onClick,
 }: {children?:ReactNode;className?:string;ariaLabel?:string;onClick?:()=>void}) {
-  const {product}=useBooking();
+  const {product,preview,open}=useBooking();
+  const label=children??(product?.mode==="selected_departure"&&/panorama/i.test(product.title)?"Book Panorama Tour":"Book your day");
+  if(preview)return <Button type="button" size="lg" aria-haspopup="dialog" aria-label={ariaLabel}
+    className={`p-button p-button-booking ${className}`} onClick={event=>{onClick?.();open(event.currentTarget,true);}}>{label}</Button>;
   return <Link href={product?`/book?productId=${product.id}`:"/book"} aria-label={ariaLabel}
     className={`p-button p-button-booking ${className}`} onClick={onClick}>
-    {children??(product?.mode==="selected_departure"&&/panorama/i.test(product.title)?"Book Panorama Tour":"Book your day")}
+    {label}
   </Link>;
 }
 
