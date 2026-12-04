@@ -1,3 +1,4 @@
+import type { StopPhotos } from '@/modules/content/stop-photos';
 import type { ReactNode } from 'react';
 import {ProductBookingCards} from './product-booking-cards';
 import {activePublicOffer,usesFixedDepartureItinerary,type BookableProduct} from '@/modules/booking/products';
@@ -18,13 +19,14 @@ import type { Homepage } from "@/modules/content/homepage";
 type HomepageDetailsProps = {
   content: WebsiteContent;
   stops?: DayPlannerData['stops'];
+  stopPhotos?: StopPhotos;
   reviews?: ReviewSelection;
   places?: ReturnType<typeof websitePlaces>;
   partners?: Partner[];
   showRoute?: boolean;
   itinerary?: { title: string; stops: RouteStop[] };
 };
-export function HomepageDetails({ content: c, stops, reviews = {reviews:[],settings:defaultReviewSettings}, places, partners = [], showRoute = true, itinerary }: HomepageDetailsProps) {
+export function HomepageDetails({ content: c, stops, stopPhotos, reviews = {reviews:[],settings:defaultReviewSettings}, places, partners = [], showRoute = true, itinerary }: HomepageDetailsProps) {
   const destinations = places ?? websitePlaces(c);
   return <>
     {itinerary && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
@@ -36,7 +38,7 @@ export function HomepageDetails({ content: c, stops, reviews = {reviews:[],setti
     {showRoute && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
       <div className="p-home-route-heading"><div><p className="p-eyebrow">{c["homeRoute.eyebrow"]}</p>
       <h2>{routeHeading(c["homeRoute.title"],stops?.length)}</h2><p>{c["homeRoute.text"]}</p></div><ActionLink href="/route">{c["homeRoute.action"]}</ActionLink></div>
-      <HomepageJourney emptyDescription="" stops={stops??[]} places={destinations} learnLabel={c['labels.destination']}/>
+      <HomepageJourney emptyDescription="" stops={stops??[]} places={destinations} stopPhotos={stopPhotos} learnLabel={c['labels.destination']}/>
     </section>}
     {homepageVisible(c,"reviews") && <GuestReviews labels={c} selection={reviews} eyebrow={c["reviews.eyebrow"]} title={c["reviews.title"]} subtitle={c["reviews.text"]}/>}
     <PartnersSection content={c} partners={partners}/>

@@ -3,14 +3,15 @@
 import {MapVanIcon} from './map-van-icon';
 import {useId} from 'react';
 import {StopSelector} from './stop-selector';
+import { photoForStop, type StopPhotos } from '@/modules/content/stop-photos';
 
 import {sightseeingStops, sightseeingStatus, type StopPlace} from '@/modules/content/sightseeing-stops';
 import {hasLiveJourneyPosition,type JourneySnapshot} from '@/modules/tracking/journey-contract';
 import styles from './live-journey-tracker.module.css';
 
 /** Presentation only: selection never changes the iframe's authoritative journey. */
-export function LiveJourneyTracker({stops, places, journey, stale=false, closed=false, showStatus=true, onMap, learnLabel='Explore destination', mapLabel='View on map',cards=false,emptyDescription}: {
- cards?:boolean; stops:readonly {id:string;label:string}[]; places:readonly StopPlace[];
+export function LiveJourneyTracker({stops, places, stopPhotos, journey, stale=false, closed=false, showStatus=true, onMap, learnLabel='Explore destination', mapLabel='View on map',cards=false,emptyDescription}: {
+ cards?:boolean; stops:readonly {id:string;label:string}[]; places:readonly StopPlace[]; stopPhotos?:StopPhotos;
  journey?:JourneySnapshot|null; stale?:boolean; closed?:boolean; showStatus?:boolean; onMap?:(id:string)=>void;
  learnLabel?:string; mapLabel?:string; emptyDescription?:string;
 }) {
@@ -18,6 +19,10 @@ export function LiveJourneyTracker({stops, places, journey, stale=false, closed=
  const live=!stale&&hasLiveJourneyPosition(journey);
  const reliableEta=live&&journey?.confidence?.eta==='valid'&&['ARRIVING','LEAVING','EN_ROUTE'].includes(journey.phase||'');
  const items=sightseeingStops(stops,places,(cards?live:!stale)?journey:null);
+ const photoItems=stopPhotos ? items.map(item => {
+  const photo = photoForStop(stopPhotos, item.id);
+  return photo ? { ...item, photoUrl: photo.url, photoAlt: photo.alt, photoUnoptimized: false } : item;
+ }) : items;
  const lastKnown=journey?.stops.find(s=>s.state==='current');
  const sequenceNext=items[(journey?.stops.findIndex(s=>s.state==='current')??-1)+1];
  const current=items.find(s=>s.state==='current');
@@ -36,6 +41,6 @@ export function LiveJourneyTracker({stops, places, journey, stale=false, closed=
    </div>
    {!!items.length&&<ol className={styles.progress} aria-label="Live stop progression">{items.map(s=><li key={s.id} data-state={s.state} aria-label={`Stop ${s.number}: ${s.name}. ${label(s.state)}`}><button type="button" aria-label={`Browse stop ${s.number}: ${s.name}`} onClick={()=>(document.getElementById(selectorId)?.querySelectorAll<HTMLButtonElement>('ol button')[s.number-1])?.click()}><span>{s.state==='departed'?'✓':s.number}</span></button></li>)}</ol>}
   </section>}
-  <div id={selectorId}><StopSelector cards={cards} items={items} onMap={onMap} learnLabel={learnLabel} mapLabel={mapLabel} emptyDescription={emptyDescription}/></div>
+  <div id={selectorId}><StopSelector cards={cards} items={photoItems} onMap={onMap} learnLabel={learnLabel} mapLabel={mapLabel} emptyDescription={emptyDescription}/></div>
  </div>;
 }
