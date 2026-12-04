@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import {ScheduleViewNav} from '../../../schedule-view-nav';
 import { RouteDraftEditor } from './route-draft-editor';
 import { listSeasonRoutes, readPublicMap } from '@/modules/tracking/public-map-server';
 import { PublishedRoutePreview } from '@/modules/tracking/shared-map';
@@ -27,7 +26,7 @@ const messages: Record<string, string> = {
 export default async function Page(props: SectionProps) {
   const context = await sectionAccess('live-map', props);
   const operatorId = context.operatorId;
-  const { mapVersion, editDraft, result, date, schedule, product } = await props.searchParams;
+  const { mapVersion, editDraft, result } = await props.searchParams;
   const enabled = trackingAdminEnabled(operatorId);
   const session = enabled ? await trackingAdminSession(operatorId).catch(() => null) : null;
   const owner = context.role === 'owner';
@@ -48,14 +47,15 @@ export default async function Page(props: SectionProps) {
     : null;
   const workspaceUrl = `/admin/${encodeURIComponent(operatorId)}/live-map/workspace`;
 
-  return <div className={styles.workspace}>
+  const showWorkspace = !!session && !mapVersion;
+
+  return <div className={styles.workspace} data-live-map-workspace={showWorkspace || undefined}>
+    {showWorkspace && <iframe className={styles.editorFrame} src={workspaceUrl} title="Live Map editing workspace" />}
     <header>
       <h1>Live Map admin</h1>
       {!session && <Link href="/route" target="_blank" rel="noopener noreferrer">Open public route map</Link>}
     </header>
-    <ScheduleViewNav operatorId={operatorId} role={context.role} view="live" date={date} schedule={schedule} product={product}/>
     {owner && <Link href={`/admin/${operatorId}/live-operations`}>Open Live Operations</Link>}
-    {session && !mapVersion && <iframe className={styles.editorFrame} src={workspaceUrl} title="Live Map editing workspace" />}
     <LiveServiceMap operatorId={operatorId}/>
     {owner && <section aria-labelledby="published-routes">
       <h2 id="published-routes">Published routes</h2>
