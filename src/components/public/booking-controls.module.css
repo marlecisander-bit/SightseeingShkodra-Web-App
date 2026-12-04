@@ -73,3 +73,36 @@
 .cancel h2 {font-size:clamp(18px,4vw,22px);line-height:1.2;margin-block:0 8px}
 .cancel > div {gap:8px}
 .cancel button {min-width:min(100%,8rem);min-height:44px}
+
+@media(max-width:767px){
+ :global([data-ticket-selection]) .passengers{gap:0;}
+ :global([data-ticket-selection]) .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+ :global(.public-site) :global([data-ticket-selection]) .grid button{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  padding:6px 2px;
+ }
+ :global([data-ticket-selection]) .grid button strong{font-size:14px;line-height:1.2;}
+ :global([data-ticket-selection]) .grid button strong span{display:none;}
+ :global([data-ticket-selection]) .grid button>span{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+ }
+ :global([data-ticket-selection]) .passengers legend,
+ :global([data-ticket-selection]) .departures legend{
+  display:block;
+  margin:0 0 4px;
+  padding:0;
+  font-size:14px;
+ }
+ :global([data-ticket-selection]) .passenger{
+  min-height:48px;
+  padding:2px 0;
+  border:0;
+  border-radius:0;
+ }
+ :global([data-ticket-selection]) .passenger + .passenger{border-top:1px solid var(--ss-input-border);}
+ :global([data-ticket-selection]) .passenger small:empty{display:none;}
+}

@@ -1539,3 +1539,31 @@ body:has(.p-checkout-overlay[open]) {overflow:hidden;}
   .public-site .p-checkout-overlay-bar {display:none;}
   .public-site .p-checkout-overlay {position:static;width:100%;height:auto;max-height:none;overflow:visible;box-shadow:none;}
 }
+
+@media (max-width: 767px) {
+ .public-site .p-checkout-overlay-bar img,
+ .public-site .p-checkout-close-label {display:none;}
+ .public-site .p-checkout-overlay-bar button {min-width:44px;font-size:22px;}
+ .public-site .p-checkout-overlay .p-ticket-app:has([data-ticket-selection]) {
+  display:flex;
+  flex-direction:column;
+  padding-top:12px;
+  padding-bottom:calc(80px + env(safe-area-inset-bottom));
+ }
+ .public-site .p-checkout-overlay .p-ticket-app:has([data-ticket-selection]) .p-ticket-intro {order:2;}
+ .public-site .p-checkout-overlay .p-ticket-app:has([data-ticket-selection]) .p-ticket-other {order:3;}
+ .public-site .p-checkout-overlay .p-ticket-app:has([data-ticket-selection]) .p-ticket-help {order:4;}
+ .public-site .p-checkout-overlay .p-ticket-app:has([data-ticket-selection]) .p-ticket-intro > :not(details) {display:none;}
+ .public-site .p-checkout-overlay [data-ticket-selection] {margin:0;gap:0;}
+ .public-site .p-checkout-overlay [data-ticket-selection] .p-flow-main,
+ .public-site .p-checkout-overlay [data-ticket-selection] .p-booking-fields {gap:8px;}
+ .public-site .p-checkout-overlay [data-ticket-selection] .p-availability-status:empty {margin-block-start:-8px;}
+ .public-site .p-checkout-overlay [data-ticket-action] {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);
+  gap:8px;
+  padding-top:8px;
+ }
+ .public-site .p-checkout-overlay [data-ticket-action] .p-action-total {gap:0;}
+ .public-site .p-checkout-overlay [data-ticket-action] .p-transaction-action {width:100%;min-width:0;}
+}

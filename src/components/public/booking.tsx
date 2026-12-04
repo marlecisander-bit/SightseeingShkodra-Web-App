@@ -263,7 +263,7 @@ export function QuantityStepper({ preserveDeparture = false,showPrices=false,sho
  const quote=availability.quote?.departures.find(d=>d.id===selection.departureId)?.passengerQuote;
  return <PassengerSelector showLegend={showLegend} showPrices={showPrices} priceLines={quote?.lines} currency={quote?.currency} counts={counts} categories={availability.categories} onChange={change} canRemove={k=>!(counts[k]===0 || (k==="adult" && counts.adult===1 && (counts.child>0 || counts.infant>0)))} canAdd={k=>!(selection.guests>=100 || (k!=="adult" && counts.adult===0))}/>;
 }
-export function BookingFields({ stage = "all", mobileDialog=false, dedicated=false }: { stage?: "all" | "when" | "who";mobileDialog?:boolean;dedicated?:boolean }) {
+export function BookingFields({ stage = "all", mobileDialog=false, dedicated=false, compactTickets=false, hideDeparture=false }: { stage?: "all" | "when" | "who";mobileDialog?:boolean;dedicated?:boolean;compactTickets?:boolean;hideDeparture?:boolean }) {
   const { selection, setSelection, availability } = useBooking();
   const departures = availability.quote?.departures ?? [];
   const selected = departures.find(
@@ -275,6 +275,16 @@ export function BookingFields({ stage = "all", mobileDialog=false, dedicated=fal
       current.date === date ? current : { ...current, date, departureId: "" },
     );
   }
+  if (compactTickets) return (
+    <div className="p-booking-fields">
+      <MobileBookingDate value={selection.date} onChange={updateDate} quote={availability.quote} checkDate={availability.checkDate}/>
+      {!hideDeparture && departures.length > 0 && (
+        <DepartureSelector showLocalTime departures={departures} value={selected?.id??""} loading={availability.loading} onChange={departureId=>setSelection({...selection,departureId})}/>
+      )}
+      <AvailabilityStatus compact/>
+      <QuantityStepper preserveDeparture/>
+    </div>
+  );
   const localDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Tirane",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const following=new Date(localDate+"T12:00:00Z");following.setUTCDate(following.getUTCDate()+1);
   const tomorrow=following.toISOString().slice(0,10);
@@ -289,7 +299,11 @@ export function BookingFields({ stage = "all", mobileDialog=false, dedicated=fal
 }
 function NoDepartures() {
  const {selection,setSelection,availability}=useBooking();const q=availability.quote;
- return <div><p>{q?.businessDate===selection.date?"No more departures available for today.":"No bookable departures on this date. Choose another day."} Booking closes 15 minutes before departure.</p><button type="button" className="p-text-button" onClick={event=>event.currentTarget.closest(".p-flow")?.querySelector<HTMLElement>('input[type="date"], [aria-label="Choose booking date"] button')?.focus()}>Choose another date</button>{q?.nextOperationalDate&&<button type="button" className="p-text-button" onClick={()=>setSelection({...selection,date:q.nextOperationalDate!,departureId:""})}>Next operational date: {q.nextOperationalDate}</button>}</div>;
+ return <div><p>{q?.businessDate===selection.date?"No more departures available for today.":"No bookable departures on this date. Choose another day."} Booking closes 15 minutes before departure.</p><button type="button" className="p-text-button" onClick={event=>{
+  const field=event.currentTarget.closest(".p-flow")?.querySelector<HTMLElement>('input[type="date"], [data-booking-date-toggle]');
+  field?.focus();
+  if(field?.getAttribute("aria-expanded")==="false")field.click();
+ }}>Choose another date</button>{q?.nextOperationalDate&&<button type="button" className="p-text-button" onClick={()=>setSelection({...selection,date:q.nextOperationalDate!,departureId:""})}>Next operational date: {q.nextOperationalDate}</button>}</div>;
 }
 export function AvailabilityStatus({compact=false}:{compact?:boolean}={}) {
   const { selection, availability } = useBooking();
@@ -521,8 +535,9 @@ export function BookingEntry({mobileDialog=false,onDialogStateChange}: {mobileDi
     {products.length ? products.map(product=><button key={product.id} type="button" disabled={product.active===false} onClick={()=>setSelected(product)}><strong>{product.title}</strong><span aria-hidden={product.active!==false}>{product.active===false?product.unavailableMessage||"Unavailable":"→"}</span></button>) : <p role="status">Experiences are unavailable right now. Please try again later.</p>}
   </section>;
 }
-export function BookingFlow({productHeading=true}: {productHeading?:boolean} = {}) {
+export function BookingFlow({productHeading=true,overlay=false}: {productHeading?:boolean;overlay?:boolean} = {}) {
   const {generation,product} = useBooking();
+  const mobile=useSyncExternalStore(subscribeMobileBooking,()=>typeof window.matchMedia==='function'&&window.matchMedia('(max-width:767px)').matches,()=>false);
   const footer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -536,5 +551,5 @@ export function BookingFlow({productHeading=true}: {productHeading?:boolean} = {
     return () => { viewport.removeEventListener("resize", fit); viewport.removeEventListener("scroll", fit); };
   }, []);
   if(product?.active===false)return <p role="status">Unavailable for booking · {product.unavailableMessage||"Temporarily unavailable"}</p>;
-  return <><CheckoutFlow key={generation} productHeading={productHeading} dedicated /><div ref={footer} data-booking-page-footer/></>;
+  return <><CheckoutFlow key={generation} productHeading={productHeading} dedicated compactTickets={overlay && mobile} /><div ref={footer} data-booking-page-footer/></>;
 }

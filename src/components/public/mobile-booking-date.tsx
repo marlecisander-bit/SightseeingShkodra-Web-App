@@ -1,13 +1,38 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import type {AvailabilityQuote} from '@/modules/booking/contracts';
 import styles from './mobile-booking-date.module.css';
 
 function day(date:Date){return date.toISOString().slice(0,10);}
 function localToday(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Tirane',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(key=>parts.find(p=>p.type===key)?.value).join('-');}
 const format=(value:string,options:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat('en-GB',{...options,timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
-/** Inline calendar; availability is validated before committing a date. */
-export function MobileBookingDate({value,onChange,quote,checkDate}:{value:string;onChange:(value:string,checked?:boolean)=>void;quote?:AvailabilityQuote;checkDate:(date:string,signal:AbortSignal)=>Promise<AvailabilityQuote>}){
+type BookingDateProps = {
+ value:string;
+ onChange:(value:string,checked?:boolean)=>void;
+ quote?:AvailabilityQuote;
+ checkDate:(date:string,signal:AbortSignal)=>Promise<AvailabilityQuote>;
+};
+
+export function MobileBookingDate({value,onChange,quote,checkDate}:BookingDateProps){
+ const [expanded,setExpanded]=useState(false);
+ const toggle=useRef<HTMLButtonElement>(null);
+ const calendarId=useId();
+ return <div>
+  <button ref={toggle} className={styles.toggle} data-booking-date-toggle type="button" aria-expanded={expanded} aria-controls={calendarId} onClick={()=>setExpanded(open=>!open)}>
+   <span>Date</span><strong>{value ? format(value,{weekday:'short',day:'numeric',month:'short',year:'numeric'}) : 'Choose a date'}</strong><span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+  </button>
+  <div id={calendarId} hidden={!expanded}>
+   {expanded && <BookingCalendar value={value} quote={quote} checkDate={checkDate} onChange={(date,checked)=>{
+    onChange(date,checked);
+    setExpanded(false);
+    toggle.current?.focus({preventScroll:true});
+   }}/>}
+  </div>
+ </div>;
+}
+
+/** Availability is validated before committing a date. */
+function BookingCalendar({value,onChange,quote,checkDate}:BookingDateProps){
  const [today]=useState(localToday),[month,setMonth]=useState((value||today).slice(0,7));
  const [checking,setChecking]=useState(''),[error,setError]=useState(''),[unavailable,setUnavailable]=useState<string[]>([]);
  const request=useRef<AbortController|null>(null),minimum=quote?.businessDate||today;
