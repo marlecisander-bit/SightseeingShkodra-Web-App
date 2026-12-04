@@ -48,8 +48,15 @@ test('live monitoring is scoped, read-only and distinguishes no tracker, absent 
     }
     if (table === 'map_versions') {
       assert.equal(url.searchParams.get('status'), 'eq.published');
+      if (url.searchParams.get('select') === 'map_data') {
+        assert.equal(url.searchParams.get('id'), 'eq.121');
+        assert.equal(options.next?.revalidate, 600);
+        return Response.json({ map_data: { type: 'FeatureCollection', features: [] } });
+      }
+      assert.equal(url.searchParams.get('select'), 'id');
+      assert.equal(options.cache, 'no-store');
       assert.equal(url.searchParams.get('order'), 'published_at.desc.nullslast');
-      return Response.json([{ id: 121, map_data: { type: 'FeatureCollection', features: [] } }]);
+      return Response.json([{ id: 121 }]);
     }
     if (table === 'tracking_live_snapshots') {
       assert.equal(url.searchParams.get('vehicle_id'), 'eq.synthetic-vehicle');
