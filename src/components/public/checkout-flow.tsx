@@ -314,7 +314,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
                 : "Seat hold expired. Choose a departure again."}
             </p>
           )}
-          {!order&&dedicated&&<p className="p-ticket-policy"><strong>Pay at the meeting point.</strong> No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</a></p>}
+          {!order&&dedicated&&<p className="p-ticket-policy"><strong>Pay at the van by cash or card.</strong> No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</a></p>}
           {!order && attempt.hold.passengerSnapshot && <details className="p-ticket-price-details"><summary>Price breakdown</summary><BookingPriceBreakdown snapshot={attempt.hold.passengerSnapshot} showTotal={false}/></details>}
           {order ? (
             <><BookingPassCard order={order}/><Button className="p-button p-button-booking" onClick={reset}>Book another day</Button></>
@@ -383,8 +383,8 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
               <small id={phoneHelpId}>Include your country code. The operator may contact you about your booking or departure. WhatsApp is preferred.</small>
               </Field>
               </div>}
-              {mobileDialog&&<p className="p-mobile-confirmation-terms">Pay at the meeting point. Change or cancel online up to 15 minutes before departure.</p>}
-              {review && !mobileDialog && <div className="p-review-contact"><h3>Contact details</h3><p>{customer.name}<br/>{customer.email}{customer.phone && <><br/>{customer.phone}</>}</p><Button type="button" className="p-text-button" disabled={busy || Boolean(submitted)} onClick={()=>setReview(false)}>Edit contact details</Button><p>Pay at the meeting point. Change or cancel online up to 15 minutes before departure.</p></div>}
+              {mobileDialog&&<p className="p-mobile-confirmation-terms">Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure.</p>}
+              {review && !mobileDialog && <div className="p-review-contact"><h3>Contact details</h3><p>{customer.name}<br/>{customer.email}{customer.phone && <><br/>{customer.phone}</>}</p><Button type="button" className="p-text-button" disabled={busy || Boolean(submitted)} onClick={()=>setReview(false)}>Edit contact details</Button><p>Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure.</p></div>}
               <BookingAction form={checkoutFormId} total={attempt.total} currency={attempt.hold.passengerSnapshot?.currency??availability.quote?.currency??"EUR"}>
                 <Button type="button" className="p-text-button p-booking-back" disabled={busy || Boolean(submitted)} onClick={() => { if(review&&!mobileDialog&&!dedicated) setReview(false); else void perform(restart); }}>{dedicated?"Edit seats":"Back"}</Button><Button className={`p-button p-button-booking p-transaction-action`} disabled={busy || !active}>
                 {busy

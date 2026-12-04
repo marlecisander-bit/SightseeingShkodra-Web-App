@@ -25,7 +25,7 @@ export function BookingPassCard({order}:{order:PendingOrder}) {
     <h4>Your booking pass</h4>
     <p>{confirmed?'Show this QR code to our staff when you arrive.':'This booking is not valid for boarding. Contact staff for assistance.'}</p>
     {order.pass?.checkedInAt&&<p>Checked in: {new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Tirane'}).format(new Date(order.pass.checkedInAt))}</p>}
-    <p className={styles.payment}>{order.status==='cancelled'?'Reservation cancelled.':order.paymentStatus==='paid'?'Payment received.':'Payment due at the meeting point.'}</p>
+    <p className={styles.payment}>{order.status==='cancelled'?'Reservation cancelled.':order.paymentStatus==='paid'?'Payment received.':'Pay at the van by cash or card.'}</p>
     {confirmed&&<p>{(order.meetingPoint??meetingPoint).directions}</p>}
     {confirmed&&order.pass&&<PrintBookingPass/>}
     {order.managementToken&&<a className="p-button p-button-booking" href={"/booking/manage#token="+order.managementToken}>Manage booking</a>}
