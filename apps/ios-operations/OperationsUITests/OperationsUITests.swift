@@ -39,6 +39,14 @@ final class OperationsUITests: XCTestCase {
         XCTAssertTrue(day.waitForExistence(timeout: 5))
         app.buttons["returnToToday"].tap()
         XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 5))
+        app.buttons["Availability"].tap()
+        let closeDay = app.buttons["Close day"]
+        XCTAssertTrue(closeDay.waitForExistence(timeout: 10))
+        closeDay.tap()
+        let confirmation = app.alerts["Close sales?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Cancel"].tap()
+        XCTAssertTrue(closeDay.exists)
     }
 
     @MainActor func testOwnerCanReadTodayAndOpenBookingChange() throws {
