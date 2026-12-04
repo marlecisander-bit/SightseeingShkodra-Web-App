@@ -128,9 +128,6 @@ body.admin-redesign {
 html.live-map-admin-document { height: auto; min-height: 100%; overflow: auto; }
 .live-map-admin-document body.admin-redesign { height: auto; overflow: visible; }
 
-.published-route-tools {margin-block-start:16px;}
-.published-route-tools ul {list-style:none;display:grid;gap:8px;margin:8px 0 0;padding:0;}
-.published-route-tools li {display:grid;gap:4px;padding:12px;border:1px solid var(--admin-border);border-radius:10px;}
-.published-route-tools li > span {color:var(--admin-muted);font-size:12px;}
-.published-route-actions {display:flex;flex-wrap:wrap;column-gap:12px;}
-.published-route-actions a {display:inline-flex;align-items:center;min-height:44px;color:var(--admin-primary);font-weight:600;}
+.native-route-picker {display:grid;gap:6px;margin-block:12px;}
+.native-route-picker select {width:100%;min-width:0;min-height:44px;}
+.native-route-picker a {display:flex;align-items:center;min-height:44px;color:var(--admin-primary);}

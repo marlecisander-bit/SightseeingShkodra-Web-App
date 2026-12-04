@@ -28,6 +28,59 @@
         setTimeout(function() { URL.revokeObjectURL(link.href); }, 1000);
     }
 
+    async function saveSelectedRoute(status, state, workflow) {
+        const route = workflow.scopedRoute;
+        if (!route) return null;
+        const publishing = status === 'published';
+        if (publishing && (!route.sharedAvailable || !route.revision || workflow.hasUnsaved() || route.publishedVersion)) {
+            window.app.helpers.showToast('Save a shared draft before publishing this route.');
+            return null;
+        }
+        if (!publishing && !workflow.hasUnsaved()) {
+            window.app.helpers.showToast('No unsaved changes to save.');
+            return null;
+        }
+        const map = JSON.parse(JSON.stringify(adminBuildFeatureCollection()));
+        state.mapSaveInFlight = true;
+        const changeRevision = window.adminMapData.changeRevision;
+        window.app.helpers.setLoading(true, publishing ? 'Publishing route version...' : 'Saving route draft...');
+        try {
+            if (publishing) {
+                const result = await adminRouteDraftRequest({ status, revision: route.revision });
+                route.publishedVersion = result.publishedVersion;
+                document.getElementById('publish-button').disabled = true;
+                adminSeasonRouteLink(route.publishedVersion);
+                window.app.helpers.showToast('Route version published for season selection.');
+            } else {
+                window.geoJsonValidation.validate(map, new TextEncoder().encode(JSON.stringify(map)).length);
+                if (route.sharedAvailable) {
+                    const result = await adminRouteDraftRequest({ status, revision: route.revision, map });
+                    route.revision = result.revision;
+                    route.publishedVersion = null;
+                    document.getElementById('publish-button').disabled = false;
+                    adminSeasonRouteLink(window.liveMapWorkspace.routeVersion);
+                } else {
+                    localStorage.setItem(adminRouteDraftKey(), JSON.stringify(map));
+                }
+                workflow.savedData = map;
+                if (changeRevision === window.adminMapData.changeRevision) {
+                    window.adminMapData.hasChanges = false;
+                    state.unpublishedChanges = 0;
+                    document.getElementById('unpublished-count').hidden = true;
+                }
+                document.getElementById('last-saved-draft').textContent = route.sharedAvailable ? 'Shared draft' : 'Saved in this browser';
+                window.app.helpers.showToast(route.sharedAvailable ? 'Route draft saved.' : 'Route draft saved in this browser.');
+            }
+            return true;
+        } catch (error) {
+            window.app.helpers.showToast(error.message || 'The route change could not be saved.');
+            return null;
+        } finally {
+            state.mapSaveInFlight = false;
+            window.app.helpers.setLoading(false);
+        }
+    }
+
     async function saveVersion(status) {
         const state=window.app.state,w=window.adminWorkflow,user=state.currentUser,projectId=window.appConfig.projectId;
         if(window.appConfig.ownerAcceptanceReadOnly){window.app.helpers.showToast("Read-only owner acceptance preview. Save and Publish are tested with isolated fixtures.");return null;}
@@ -36,6 +89,7 @@
         if(!user||!state.currentProject){window.app.helpers.showToast('Sign in and select a project first.');return null;}
         if(w.formDirty){window.app.helpers.showToast('Apply the open editor changes locally before saving.');return null;}
         if(w.uncertain){window.app.helpers.showToast('Save outcome uncertain. Reload to reconcile before retrying.');return null;}
+        if (window.liveMapWorkspace?.scopeDraftPath) return saveSelectedRoute(status, state, w);
         let data;
         try{data=JSON.parse(JSON.stringify(adminBuildFeatureCollection()));window.geoJsonValidation.validate(data,new TextEncoder().encode(JSON.stringify(data)).length);window.routeValidation.validate(data);}
         catch(error){window.app.helpers.showToast('Map validation: '+error.message);return null;}
@@ -103,7 +157,7 @@
     const actions = {
         saveDraft: function() { return saveVersion('draft'); },
         publishMap: async function() {
-            if (window.app.state.mapSaveInFlight || !window.confirm('Publish the last saved draft for all visitors?')) return null;
+            if (window.app.state.mapSaveInFlight || !window.confirm(window.liveMapWorkspace?.scopeDraftPath ? 'Publish this route version for season selection?' : 'Publish the last saved draft for all visitors?')) return null;
             return saveVersion('published');
         },
         exportGeoJSON: function() {
