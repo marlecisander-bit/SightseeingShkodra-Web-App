@@ -42,3 +42,37 @@
  .amenities[data-summary=true] .summaryInfo .all:not([hidden]){display:flex;min-height:44px;align-items:center;font-size:.75rem;color:var(--ss-primary);}
  .summaryNote{display:block;font-size:.6875rem;line-height:1.4;min-width:0;}
 }
+
+
+@media (width >= 600px) and (not ((width <= 900px) and (height <= 500px) and (orientation: landscape) and (pointer: coarse))) {
+ .sheet {
+  inset: 0;
+  box-sizing: border-box;
+  margin: auto;
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100dvh - 48px);
+  border-radius: 20px;
+  box-shadow: 0 24px 72px rgb(3 17 38 / 28%);
+ }
+
+ .sheet::backdrop {background: rgb(5 22 42 / 48%);}
+ .sheet header {align-items: center; padding: 18px 24px;}
+ .contents {padding: 6px 24px 24px;}
+ .contents ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+ }
+
+ .contents li,
+ .contents li:last-child {
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #edf0f1;
+  border-radius: 8px;
+  font-size: 14px;
+ }
+
+ .contents li svg {width: 18px; height: 18px;}
+}
