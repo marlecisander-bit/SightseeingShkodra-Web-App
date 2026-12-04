@@ -13,12 +13,8 @@
 .workspace button:disabled { opacity: .55; }
 .days { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .workspaceLinks { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
-.routeLibrary { display:grid; gap:.75rem; list-style:none; margin:0; padding:0; }
-.routeLibrary li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; padding:.75rem; border:1px solid #e3e7ec; border-radius:8px; }
-.routeLibrary p { margin:.25rem 0 0; }
 .routePreview { display:grid; gap:1rem; margin-top:1rem; }
 .routePreview ol { padding-inline-start:1.5rem; }
-.visuallyHidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
 .editorFrame { display: block; width: 100%; min-width: 0; height: max(490px, calc(100dvh - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))); border: 1px solid #e3e7ec; border-radius: 12px; background: #fff; }
 

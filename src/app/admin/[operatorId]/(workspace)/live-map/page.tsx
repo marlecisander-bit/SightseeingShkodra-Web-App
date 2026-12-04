@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { RouteDraftEditor } from './route-draft-editor';
 import { listSeasonRoutes, readPublicMap } from '@/modules/tracking/public-map-server';
 import { PublishedRoutePreview } from '@/modules/tracking/shared-map';
-import { LiveServiceMap } from '../../../live-service-map';
 import { routeItinerary } from '@/modules/tracking/route-itinerary';
 import styles from './live-map.module.css';
 import { TrackingSignInDialog } from './tracking-sign-in-dialog';
@@ -26,16 +25,13 @@ const messages: Record<string, string> = {
 export default async function Page(props: SectionProps) {
   const context = await sectionAccess('live-map', props);
   const operatorId = context.operatorId;
-  const { mapVersion, editDraft, result } = await props.searchParams;
+  const { mapVersion, editDraft, result, view } = await props.searchParams;
   const enabled = trackingAdminEnabled(operatorId);
   const session = enabled ? await trackingAdminSession(operatorId).catch(() => null) : null;
   const owner = context.role === 'owner';
-  const [tracking, seasonRoutes] = await Promise.all([
-    owner || enabled ? readPublicMap(undefined,false,undefined,false) : null,
-    owner ? listSeasonRoutes(operatorId).catch(() => null) : [],
-  ]);
   const liveMapUrl = `/admin/${encodeURIComponent(operatorId)}/live-map`;
-  const selected = owner && mapVersion ? seasonRoutes?.find(route => String(route.id) === mapVersion) : undefined;
+  const seasonRoutes = owner && mapVersion ? await listSeasonRoutes(operatorId).catch(() => null) : null;
+  const selected = seasonRoutes?.find(route => String(route.id) === mapVersion);
   const editing = editDraft === '1' && !!selected;
   const preview = selected ? await readPublicMap(undefined,false,selected.id,false,editing) : null;
   const shared = editing && selected && session ? await session.client.rpc('read_tracking_route_draft',{
@@ -50,31 +46,15 @@ export default async function Page(props: SectionProps) {
   const showWorkspace = !!session && !mapVersion;
 
   return <div className={styles.workspace} data-live-map-workspace={showWorkspace || undefined}>
-    {showWorkspace && <iframe className={styles.editorFrame} src={workspaceUrl} title="Live Map editing workspace" />}
+    {showWorkspace && <iframe className={styles.editorFrame} src={view === 'routes' ? workspaceUrl + '?view=routes' : workspaceUrl} title="Live Map editing workspace" />}
     <header>
       <h1>Live Map admin</h1>
       {!session && <Link href="/route" target="_blank" rel="noopener noreferrer">Open public route map</Link>}
     </header>
     {owner && <Link href={`/admin/${operatorId}/live-operations`}>Open Live Operations</Link>}
-    <LiveServiceMap operatorId={operatorId}/>
-    {owner && <section aria-labelledby="published-routes">
-      <h2 id="published-routes">Published routes</h2>
-      {seasonRoutes === null ? <p>Published routes are temporarily unavailable.</p> :
-        seasonRoutes.length === 0 ? <p>No published routes are available.</p> :
-        <ul className={styles.routeLibrary}>{seasonRoutes.map(route=><li key={route.id}>
-          <div><strong>{route.name}</strong><p>Version {route.id}{tracking?.mapVersion === route.id ? ' · Public default' : ''}</p></div>
-          <div className={styles.workspaceLinks}>
-            <Link href={`${liveMapUrl}?mapVersion=${route.id}`} aria-current={selected?.id === route.id ? 'true' : undefined}>
-              Preview <span className={styles.visuallyHidden}>{route.name}, version {route.id}</span>
-            </Link>
-            <Link href={`${liveMapUrl}?mapVersion=${route.id}&editDraft=1`}>Edit draft <span className={styles.visuallyHidden}>{route.name}, version {route.id}</span></Link>
-            <Link href={`/admin/${encodeURIComponent(operatorId)}/seasons?route=${route.id}`}>Use in season plan <span className={styles.visuallyHidden}>{route.name}, version {route.id}</span></Link>
-          </div>
-        </li>)}</ul>}
-    </section>}
     {owner && mapVersion && <section aria-labelledby="route-preview">
       <h2 id="route-preview">{selected ? `${selected.name} · Version ${selected.id}` : 'Route preview'}</h2>
-      <Link href={liveMapUrl}>Close route preview</Link>
+      <Link href={liveMapUrl + '?view=routes'}>Back to Route tools</Link>
       {selected && preview?.map.state === 'ready' ? editing ? <RouteDraftEditor key={selected.id}
         draftKey={`live-map-draft:${operatorId}:${context.userId}:${selected.id}`} version={selected.id} source={preview.source} operatorId={operatorId}
         sharedAvailable={!!shared&&!shared.error} sharedDraft={shared?.error ? null : shared?.data}/> : <div className={styles.routePreview}>
