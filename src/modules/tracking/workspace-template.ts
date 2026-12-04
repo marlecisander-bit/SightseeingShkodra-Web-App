@@ -251,6 +251,7 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
 
             <div class="section-title">Routes</div>
             <div id="route-list"></div>
+            <!-- PUBLISHED_ROUTE_TOOLS -->
 
         </section>
 

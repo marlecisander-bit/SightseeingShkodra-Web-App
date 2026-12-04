@@ -48,5 +48,5 @@
  document.addEventListener('adminsessionended',()=>select('map'));
  // Associate legacy form labels without changing input IDs or action bindings.
  document.querySelectorAll('.form-group').forEach(group=>{const label=group.querySelector('label'),input=group.querySelector('input:not([type=hidden]),select,textarea');if(label&&input?.id&&!label.htmlFor)label.htmlFor=input.id;});
- window.adminShell={select};select('map');
+ window.adminShell={select};select(window.liveMapWorkspace?.initialPage || 'map');
 })();
