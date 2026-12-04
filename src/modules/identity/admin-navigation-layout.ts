@@ -2,10 +2,10 @@ import {hasPermission, type StaffRole} from './roles';
 import {navigationFor} from './admin-navigation';
 import type {AmenityIconName} from '@/modules/content/hero-amenities';
 
-export type AdminArea = 'overview'|'bookings'|'tours'|'products'|'website'|'more';
+export type AdminArea = 'overview'|'bookings'|'tours'|'products'|'website'|'live-map'|'more';
 export type AdminNavItem = {id:string;label:string;section?:string;context?:string;href:string;external?:boolean;note?:string};
 export type AdminNavGroup = {id:AdminArea;label:string;icon:AmenityIconName;items:AdminNavItem[]};
-export const adminAreaLabels:Record<AdminArea,string>={overview:'Today',bookings:'Bookings',tours:'Schedule',products:'Products',website:'Website',more:'Settings'};
+export const adminAreaLabels:Record<AdminArea,string>={overview:'Today',bookings:'Bookings',tours:'Schedule',products:'Products',website:'Website','live-map':'Live Map',more:'Settings'};
 // Presentation only: every destination and action retains independent server authorization.
 export function adminNavigationGroups(operatorId:string,role:StaffRole):AdminNavGroup[]{
  const root=`/admin/${encodeURIComponent(operatorId)}`;
@@ -15,11 +15,8 @@ export function adminNavigationGroups(operatorId:string,role:StaffRole):AdminNav
  const groups:AdminNavGroup[]=[
   {id:'overview',label:'Today',icon:'info',items:[link('overview','Today','overview')]},
   {id:'bookings',label:'Bookings',icon:'ticket',items:[link('bookings','Bookings','bookings')]},
-  {id:'tours',label:'Schedule',icon:'van',items:[
-   tour('availability','Day agenda','agenda','availability'),
-   ...(hasPermission(role,'tracking.manage')?[
-    link('map-admin','Live service','live-map')
-   ]:[])]},
+  {id:'tours',label:'Schedule',icon:'van',items:[tour('availability','Day agenda','agenda','availability')]},
+  {id:'live-map',label:'Live Map',icon:'van',items:[link('live-map','Live Map','live-map')]},
   {id:'products',label:'Products',icon:'ticket',items:[link('products','All products','products'),link('catalog','Suppliers','catalog')]},
   {id:'website',label:'Website',icon:'camera',items:[
    link('content','Page editor','content'),link('route-stops','Stops & destinations','route-stops'),

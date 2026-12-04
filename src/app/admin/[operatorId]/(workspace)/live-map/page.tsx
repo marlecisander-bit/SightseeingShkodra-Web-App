@@ -51,6 +51,7 @@ export default async function Page(props: SectionProps) {
     </header>
     <ScheduleViewNav operatorId={operatorId} role={context.role} view="live" date={date} schedule={schedule} product={product}/>
     {owner && <Link href={`/admin/${operatorId}/live-operations`}>Open Live Operations</Link>}
+    {session && !mapVersion && <iframe className={styles.editorFrame} src={workspaceUrl} title="Live Map editing workspace" />}
     <LiveServiceMap operatorId={operatorId}/>
     {owner && <section aria-labelledby="published-routes">
       <h2 id="published-routes">Published routes</h2>
