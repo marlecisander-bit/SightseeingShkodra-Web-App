@@ -258,12 +258,47 @@ private enum OperationsPalette {
     static let canvas = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.08, green: 0.09, blue: 0.11, alpha: 1)
-            : UIColor(red: 0.99, green: 0.97, blue: 0.93, alpha: 1)
+            : UIColor(red: 1, green: 248.0 / 255, blue: 236.0 / 255, alpha: 1)
     })
     static let card = Color(uiColor: .secondarySystemGroupedBackground)
+
+    static let ink = Color(hex: 0x19243A)
+
+    enum Accent {
+        case booked, open, attention, closed
+
+        var surface: Color {
+            switch self {
+            case .booked: Color(hex: 0xDAEAFF)
+            case .open: Color(hex: 0xD6F5E6)
+            case .attention: Color(hex: 0xFFE69A)
+            case .closed: Color(hex: 0xFFE0E2)
+            }
+        }
+
+        var ink: Color {
+            switch self {
+            case .booked: Color(hex: 0x224EAE)
+            case .open: Color(hex: 0x116249)
+            case .attention: Color(hex: 0x704700)
+            case .closed: Color(hex: 0xA8283F)
+            }
+        }
+    }
+}
+
+private extension Color {
+    init(hex: UInt32) {
+        self.init(
+            red: Double((hex >> 16) & 0xff) / 255,
+            green: Double((hex >> 8) & 0xff) / 255,
+            blue: Double(hex & 0xff) / 255
+        )
+    }
 }
 
 private struct TodaySummary: View {
+    @Environment(\.colorScheme) private var colorScheme
     let board: Board
     let calendar: Calendar
 
@@ -274,35 +309,54 @@ private struct TodaySummary: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("\(board.date) · Shkodër local time")
                 .font(.subheadline).foregroundStyle(.secondary)
-            HStack(spacing: 12) {
-                metric("Booked", value: board.departures.reduce(0) { $0 + $1.booked }, color: .blue)
-                metric("Available", value: board.departures.compactMap(\.available).reduce(0, +), color: .green)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { metrics }
+                VStack(spacing: 12) { metrics }
             }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Label("Next departure", systemImage: "clock")
+                Label("Next departure", systemImage: colorScheme == .light ? "sun.max.fill" : "clock")
                     .font(.subheadline.weight(.medium))
                 Spacer()
                 Text(next?.time ?? "None today").font(.subheadline.monospacedDigit().weight(.semibold))
             }
             .padding(12)
-            .background(OperationsPalette.brand.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(colorScheme == .light ? OperationsPalette.Accent.attention.ink : .primary)
+            .background(
+                colorScheme == .light ? OperationsPalette.Accent.attention.surface : OperationsPalette.brand.opacity(0.10),
+                in: RoundedRectangle(cornerRadius: 12)
+            )
         }
         .padding(.vertical, 5)
     }
 
-    private func metric(_ label: String, value: Int, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+    @ViewBuilder private var metrics: some View {
+        metric("Booked", value: board.departures.reduce(0) { $0 + $1.booked },
+               icon: "person.2.fill", accent: .booked, darkTint: .blue)
+        metric("Available", value: board.departures.compactMap(\.available).reduce(0, +),
+               icon: "ticket.fill", accent: .open, darkTint: .green)
+    }
+
+    private func metric(_ label: String, value: Int, icon: String, accent: OperationsPalette.Accent, darkTint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            if colorScheme == .light {
+                Image(systemName: icon).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
+            }
             Text(value, format: .number).font(.title.monospacedDigit().weight(.bold))
-            Text(label).font(.subheadline).foregroundStyle(.secondary)
+            Text(label).font(.subheadline.weight(.medium))
+                .foregroundStyle(colorScheme == .light ? accent.ink : .secondary)
         }
+        .foregroundStyle(colorScheme == .light ? accent.ink : .primary)
+        .fixedSize(horizontal: true, vertical: false)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(color.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+        .background(colorScheme == .light ? accent.surface : darkTint.opacity(0.10),
+                    in: RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .combine)
     }
 }
 
 private struct DepartureCard: View {
+    @Environment(\.colorScheme) private var colorScheme
     let departure: Departure
     let date: String
     let model: Operations
@@ -321,7 +375,7 @@ private struct DepartureCard: View {
                         .foregroundStyle(.secondary)
                     if departure.booked + available > 0 {
                         ProgressView(value: Double(departure.booked), total: Double(departure.booked + available))
-                            .tint(available > 0 ? .blue : OperationsPalette.brand)
+                            .tint(available > 0 ? (colorScheme == .light ? OperationsPalette.Accent.booked.ink : .blue) : OperationsPalette.brand)
                             .accessibilityHidden(true)
                     }
                 } else {
@@ -404,8 +458,18 @@ private struct DepartureDetails: View {
 }
 
 private struct ActivityCard: View {
+    @Environment(\.colorScheme) private var colorScheme
     let event: BookingEvent
     let timeZone: TimeZone
+
+    private var accent: OperationsPalette.Accent {
+        switch event.kind {
+        case "confirmed": .open
+        case "modified": .attention
+        case "cancelled": .closed
+        default: .booked
+        }
+    }
 
     private var tone: Color {
         switch event.kind {
@@ -448,12 +512,13 @@ private struct ActivityCard: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(colorScheme == .light ? accent.ink : .primary)
                 .frame(width: 40, height: 40)
-                .background(tone.opacity(0.18), in: RoundedRectangle(cornerRadius: 11))
+                .background(colorScheme == .light ? Color.white.opacity(0.55) : tone.opacity(0.18), in: RoundedRectangle(cornerRadius: 11))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(event.title).font(.headline)
+                    .foregroundStyle(colorScheme == .light ? OperationsPalette.ink : .primary)
                 if let summary, !summary.isEmpty {
                     Text(summary).font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -466,11 +531,16 @@ private struct ActivityCard: View {
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)
-        .background(OperationsPalette.card, in: RoundedRectangle(cornerRadius: 14))
+        .background(colorScheme == .light ? accent.surface : OperationsPalette.card, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
 private struct MonthPicker: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var bookingColor: Color { colorScheme == .light ? OperationsPalette.Accent.booked.ink : .blue }
+    private var partialColor: Color { colorScheme == .light ? OperationsPalette.Accent.attention.ink : .orange }
+    private var closedColor: Color { colorScheme == .light ? OperationsPalette.Accent.closed.ink : OperationsPalette.brand }
     let model: Operations
     let calendar: Calendar
     let selected: Date
@@ -503,15 +573,15 @@ private struct MonthPicker: View {
                                     Text(day, format: .number)
                                         .fontWeight(active ? .semibold : .regular)
                                     HStack(spacing: 4) {
-                                        Circle().fill(hasBookings ? Color.blue : Color.clear)
+                                        Circle().fill(hasBookings ? bookingColor : Color.clear)
                                             .frame(width: 5, height: 5)
-                                        Capsule().fill(closure == "closed" ? OperationsPalette.brand :
-                                                       closure == "partial" ? .orange : .clear)
+                                        Capsule().fill(closure == "closed" ? closedColor :
+                                                       closure == "partial" ? partialColor : .clear)
                                             .frame(width: 9, height: 5)
                                     }.accessibilityHidden(true)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(active ? Color.accentColor.opacity(0.15) : Color.clear,
+                                .background(active ? (colorScheme == .light ? OperationsPalette.Accent.booked.surface : Color.accentColor.opacity(0.15)) : Color.clear,
                                             in: RoundedRectangle(cornerRadius: 10))
                             }
                             .buttonStyle(.plain)
@@ -531,11 +601,11 @@ private struct MonthPicker: View {
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
                         Label("Confirmed bookings", systemImage: "circle.fill")
-                            .symbolRenderingMode(.palette).foregroundStyle(.blue)
+                            .symbolRenderingMode(.palette).foregroundStyle(bookingColor)
                         Label("Some departures closed", systemImage: "minus.circle")
-                            .symbolRenderingMode(.palette).foregroundStyle(.orange)
+                            .symbolRenderingMode(.palette).foregroundStyle(partialColor)
                         Label("Sales closed", systemImage: "minus.circle.fill")
-                            .symbolRenderingMode(.palette).foregroundStyle(OperationsPalette.brand)
+                            .symbolRenderingMode(.palette).foregroundStyle(closedColor)
                     }
                     .font(.caption)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -642,11 +712,11 @@ private struct AvailabilityEditor: View {
     }
 
     private var closeColor: Color {
-        colorScheme == .dark ? Color(red: 1, green: 0.48, blue: 0.54) : OperationsPalette.brand
+        colorScheme == .dark ? Color(red: 1, green: 0.48, blue: 0.54) : OperationsPalette.Accent.closed.ink
     }
 
     private var openColor: Color {
-        colorScheme == .dark ? Color(red: 0.52, green: 0.86, blue: 0.66) : Color(red: 0.10, green: 0.40, blue: 0.24)
+        colorScheme == .dark ? Color(red: 0.52, green: 0.86, blue: 0.66) : OperationsPalette.Accent.open.ink
     }
 
     var body: some View {
@@ -698,7 +768,9 @@ private struct AvailabilityEditor: View {
         let openSlots = schedule.closed ? 0 : schedule.slots.filter { !$0.closed }.count
         let visibleSlots = schedule.slots.filter { target == nil || $0.time == target?.time }
         let status = schedule.closed ? "Entire day closed" : "\(openSlots) of \(schedule.slots.count) departures open"
-        let statusColor = openSlots == 0 ? closeColor : openSlots == schedule.slots.count ? openColor : .orange
+        let dayAccent: OperationsPalette.Accent = openSlots == 0 ? .closed : openSlots == schedule.slots.count ? .open : .attention
+        let statusColor = colorScheme == .light ? dayAccent.ink :
+            openSlots == 0 ? closeColor : openSlots == schedule.slots.count ? openColor : .orange
         return VStack(alignment: .leading, spacing: 10) {
             Text(schedule.title).font(.headline).accessibilityAddTraits(.isHeader)
             ViewThatFits(in: .horizontal) {
@@ -713,7 +785,7 @@ private struct AvailabilityEditor: View {
                 }
             }
             .padding(12)
-            .background(OperationsPalette.card, in: RoundedRectangle(cornerRadius: 16))
+            .background(colorScheme == .light ? dayAccent.surface : OperationsPalette.card, in: RoundedRectangle(cornerRadius: 16))
 
             Text(target == nil ? "Departures" : "Departure").font(.headline).accessibilityAddTraits(.isHeader)
                 .padding(.top, 5)
@@ -751,7 +823,10 @@ private struct AvailabilityEditor: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(OperationsPalette.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(
+            colorScheme == .light ? (closed ? OperationsPalette.Accent.closed.surface : OperationsPalette.Accent.open.surface) : OperationsPalette.card,
+            in: RoundedRectangle(cornerRadius: 16)
+        )
     }
 
     private func departureStatus(_ slot: ClosureSlot, closed: Bool) -> some View {
