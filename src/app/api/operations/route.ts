@@ -3,6 +3,8 @@ import {authorizeStaff, AuthorizationError, type Membership} from '@/modules/ide
 import {canonicalAdminOrigin} from '@/modules/identity/admin-origin';
 import {readDailyDepartureBoard} from '@/modules/dashboard/daily-departures-server';
 
+import {liveOperationsPushEnabled} from '@/modules/operations/live-push';
+
 export const runtime = 'nodejs';
 const headers = {'Cache-Control':'private, no-store'};
 const respond = (data:unknown,status=200) => Response.json(data,{status,headers});
@@ -124,7 +126,7 @@ export async function POST(request:Request) {
       await owner(config,session.access_token);
       return respond({accessToken:session.access_token,refreshToken:session.refresh_token,userId:session.user.id});
     }
-    if (!config.isolated) return respond({message:'Device registration is unavailable.'},404);
+    if (!config.isolated && !liveOperationsPushEnabled() && input?.action !== 'unregister') return respond({message:'Device registration is unavailable.'},404);
     const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]??'';
     const context=await owner(config,token);
     if(!['register','unregister'].includes(input?.action)||typeof input.token!=='string'||!/^[a-f0-9]{32,256}$/.test(input.token)) {
