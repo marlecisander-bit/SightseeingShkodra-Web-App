@@ -13,7 +13,7 @@ export async function sectionAccess(section:string,props:SectionProps){
   if(error instanceof AuthorizationError){
    const search=await props.searchParams;const query=new URLSearchParams();
    if(section==='live-map'&&search.mapVersion&&/^[1-9]\d*$/.test(search.mapVersion)){query.set('mapVersion',search.mapVersion);if(search.editDraft==='1')query.set('editDraft','1');}
-   if(section==='products'){if(search.product)query.set('product',search.product);if(search.tab)query.set('tab',search.tab);}
+   if(section==='products'){if(search.product)query.set('product',search.product);if(search.tab)query.set('tab',search.tab);if(search.tab==='schedule'){if(search.date)query.set('date',search.date);if(search.schedule)query.set('schedule',search.schedule);}}
    if(section==='bookings'&&search.booking)query.set('booking',search.booking);
    if(['bookings','departures'].includes(section)&&search.date)query.set('date',search.date);
    if(section==='departures'&&search.fromBookings!=='1')for(const key of ['view','schedule','time','walkIn','departure','product'] as const)if(search[key])query.set(key,search[key]);

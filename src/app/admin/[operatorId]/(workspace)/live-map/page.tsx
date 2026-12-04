@@ -78,7 +78,7 @@ export default async function Page(props: SectionProps) {
       </TrackingSignInDialog> : <>
         <form action={disconnectMapAccount.bind(null, operatorId)}><button type="submit">Disconnect tracking account</button></form>
         <div className={styles.workspaceLinks}>
-          <Link href={`/admin/${encodeURIComponent(operatorId)}/departures?view=calendar`}>Back to Calendar</Link>
+          <Link href={`/admin/${encodeURIComponent(operatorId)}/products?tab=tracking-hours`}>Live Map operating hours</Link>
           <Link href={workspaceUrl} target="_blank" rel="noopener noreferrer">Open companion map tools</Link>
         </div>
       </>}

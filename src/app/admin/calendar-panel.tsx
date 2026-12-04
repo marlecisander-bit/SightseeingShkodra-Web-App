@@ -9,9 +9,9 @@ import type {ServiceSchedule} from './schedule-editor';
 import styles from './tours.module.css';
 
 export async function CalendarPanel({
- operatorId,date,result,fromBookings,view,history,time,schedule:requestedSchedule,product:requestedProduct,
+ operatorId,date,result,fromBookings,view,history,time,schedule:requestedSchedule,product:requestedProduct,productScope,
 }:{
- operatorId:string;date?:string;result?:string;fromBookings?:string;view?:string;history?:string;time?:string;schedule?:string;product?:string;
+ operatorId:string;date?:string;result?:string;fromBookings?:string;view?:string;history?:string;time?:string;schedule?:string;product?:string;productScope?:string;
 }) {
  const context=await requirePermission(operatorId,'departures.manage');
  const root=`/admin/${encodeURIComponent(context.operatorId)}`;
@@ -31,8 +31,10 @@ export async function CalendarPanel({
  }
  const data=await withOperatorService(operatorId,'departures.manage',async(client,ctx)=>{
   try {
+   const schedulesQuery=client.from('service_schedules').select('*',{count:'exact'}).eq('operator_id',operatorId);
+   if(productScope)schedulesQuery.eq('product_id',productScope);
    const [schedules,products,operator]=await Promise.all([
-    client.from('service_schedules').select('*',{count:'exact'}).eq('operator_id',operatorId).order('start_date').limit(101),
+    schedulesQuery.order('start_date').limit(101),
     client.from('products').select('id,title,status,active,availability_presentation,inventory_product_id',{count:'exact'}).eq('operator_id',operatorId).eq('type','van_tour').limit(101),
     client.from('operators').select('timezone').eq('id',operatorId).single(),
    ]);
@@ -55,7 +57,7 @@ export async function CalendarPanel({
   }catch{return null;}
  });
  return <div className={styles.tours} data-admin-context="availability">
-  <h1>Schedule</h1>
+  {productScope?<h2>Monthly operating calendar</h2>:<h1>Schedule</h1>}
   {data ? <>
    {result&&<p role="status">{result==='prepared'?'Existing schedule loaded for the selected date.':'Schedule updated.'}</p>}
    <OperatingCalendarWorkspace operatorId={operatorId} calendars={data.calendars} products={data.products}

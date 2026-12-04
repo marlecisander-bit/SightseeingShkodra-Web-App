@@ -13,7 +13,6 @@ export function adminNavigationGroups(operatorId:string,role:StaffRole):AdminNav
  const link=(id:string,label:string,section:string,context?:string,note?:string):AdminNavItem=>({id,label,section,context,href:`${root}/${section}${context?'#admin-nav='+context:''}`,note});
  const groups:AdminNavGroup[]=[
   {id:'bookings',label:'Bookings',icon:'ticket',items:[link('bookings','Bookings','bookings')]},
-  {id:'tours',label:'Schedule',icon:'van',items:[link('availability','Schedule','departures')]},
   {id:'live-map',label:'Live Map',icon:'van',items:[link('live-map','Live Map','live-map')]},
   {id:'products',label:'Products',icon:'ticket',items:[link('products','All products','products'),link('catalog','Suppliers','catalog')]},
   {id:'website',label:'Website',icon:'camera',items:[
@@ -25,7 +24,6 @@ export function adminNavigationGroups(operatorId:string,role:StaffRole):AdminNav
    link('seo','SEO & visibility','content','seo','Search titles and page visibility.')]},
   {id:'more',label:'Settings',icon:'info',items:[
    link('more','Settings & account','more'),
-   link('notifications','Notifications & devices','notifications'),
    link('email','Booking emails','email',undefined,'Delivery history and settings.')]
   },
  ];
