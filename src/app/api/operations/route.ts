@@ -1,3 +1,6 @@
+import {revalidatePath} from 'next/cache';
+import {hasPermission} from '@/modules/identity/roles';
+import {readClosureCalendar,saveOperationsClosure} from '@/modules/operations/closures';
 import {createClient} from '@supabase/supabase-js';
 import {authorizeStaff, AuthorizationError, type Membership} from '@/modules/identity/authorization';
 import {canonicalAdminOrigin} from '@/modules/identity/admin-origin';
@@ -89,6 +92,12 @@ export async function GET(request:Request) {
       if(contactError)throw contactError;
       return respond({reference:booking.booking_reference,status:booking.status,contact});
     }
+    if(query.get('view')==='closures') {
+      const date=query.get('date')??'';
+      if(!isOperationsDate(date))return respond({message:'Invalid service date.'},400);
+      const calendar=await readClosureCalendar(config.service,context,date);
+      return respond({editable:calendar.editable,schedules:calendar.schedules.map(({id,title,stamp,closed,slots})=>({id,title,stamp,closed,slots}))});
+    }
     if(query.get('view')==='month') {
       const monthStart=query.get('date')??'';
       if(!monthStart.endsWith('-01')||!isOperationsDate(monthStart))return respond({message:'Invalid service month.'},400);
@@ -141,6 +150,22 @@ export async function POST(request:Request) {
       const session=result.data.session;
       await owner(config,session.access_token);
       return respond({accessToken:session.access_token,refreshToken:session.refresh_token,userId:session.user.id});
+    }
+    if(input?.action==='setClosure') {
+      const context=await owner(config,request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]??'');
+      if(!hasPermission(context.role,'schedule.manage'))throw new AuthorizationError('FORBIDDEN');
+      const {date,schedule,stamp,time,closed,confirmed}=input;
+      if(typeof date!=='string'||!isOperationsDate(date)||
+        typeof schedule!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(schedule)||
+        typeof stamp!=='string'||!Number.isFinite(Date.parse(stamp))||
+        (time!==undefined&&(typeof time!=='string'||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)))||
+        !['true','false'].includes(closed)||!['true','false'].includes(confirmed)) {
+        return respond({message:'Invalid calendar change.'},400);
+      }
+      const outcome=await saveOperationsClosure(config.service,context,{date,schedule,stamp,time,closed:closed==='true',confirmed:confirmed==='true'});
+      if(outcome.status!==200)return respond({message:outcome.message},outcome.status);
+      revalidatePath('/','layout');
+      return respond({ok:true});
     }
     if (!config.isolated && !liveOperationsPushEnabled() && input?.action !== 'unregister') return respond({message:'Device registration is unavailable.'},404);
     const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]??'';

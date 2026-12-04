@@ -6,6 +6,8 @@ struct OperationsView: View {
     @State private var password = ""
     @State private var showSettings = false
     @State private var showCalendar = false
+    @State private var showAvailability = false
+    @State private var availabilityRevision = 0
     @State private var serviceDate: Date?
     @State private var departureNavigationID = UUID()
 
@@ -24,13 +26,20 @@ struct OperationsView: View {
                     NavigationStack {
                         Group {
                             if let serviceDate {
-                                DatedDepartures(model: model, date: serviceDate)
+                                DatedDepartures(model: model, date: serviceDate, revision: availabilityRevision)
                             } else {
                                 today
                             }
                         }
                         .navigationTitle(serviceDate?.formatted(Date.FormatStyle(timeZone: model.localTimeZone).month(.abbreviated).day()) ?? "Today")
-                        .toolbar { settings }
+                        .toolbar {
+                            settings
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button("Availability", systemImage: "calendar.badge.minus") {
+                                    showAvailability = true
+                                }
+                            }
+                        }
                     }
                     .id(departureNavigationID)
                     .tabItem { Label("Today", systemImage: "sun.max") }.tag(0)
@@ -58,6 +67,19 @@ struct OperationsView: View {
                                     showDepartures(for: nil)
                                 }
                                 .accessibilityIdentifier("returnToToday")
+                            }
+                        }
+                    }
+                }
+                .sheet(isPresented: $showAvailability) {
+                    NavigationStack {
+                        AvailabilityEditor(model: model, date: serviceDate ?? Date()) {
+                            availabilityRevision += 1
+                            Task { await model.sync() }
+                        }
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { showAvailability = false }
                             }
                         }
                     }
@@ -261,6 +283,7 @@ private func serviceDateKey(_ date: Date, in timeZone: TimeZone) -> String {
 private struct DatedDepartures: View {
     let model: Operations
     let date: Date
+    let revision: Int
     @State private var board: Board?
     @State private var unavailable = false
 
@@ -307,7 +330,7 @@ private struct DatedDepartures: View {
                 ProgressView("Loading departures…")
             }
         }
-        .task { await load() }
+        .task(id: revision) { await load() }
         .refreshable { await load() }
     }
 
@@ -325,6 +348,139 @@ private struct DatedDepartures: View {
             guard !Task.isCancelled, user == model.session?.userId else { return }
             unavailable = true
         }
+    }
+}
+
+private struct AvailabilityEditor: View {
+    let model: Operations
+    let date: Date
+    let changed: () -> Void
+    @State private var calendar: ClosureCalendar?
+    @State private var confirmation: ClosureChange?
+    @State private var saving = false
+    @State private var message: String?
+
+    var body: some View {
+        List {
+            if let message { Text(message).foregroundStyle(.secondary) }
+            if let calendar {
+                if !calendar.editable {
+                    Text("Past dates cannot be edited.")
+                } else if calendar.schedules.isEmpty {
+                    Text("No operating schedules for this date.")
+                }
+                ForEach(calendar.schedules) { schedule in
+                    Section(schedule.title) {
+                        LabeledContent("Day", value: schedule.closed ? "Closed" : "Open")
+                        action(schedule: schedule, slot: nil)
+                        if !schedule.closed {
+                            ForEach(schedule.slots) { slot in
+                                HStack {
+                                    LabeledContent(slot.time, value: slot.closed ? "Closed" : "Open")
+                                    action(schedule: schedule, slot: slot)
+                                        .buttonStyle(.borderless)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if message != nil {
+                Button("Try again") { Task { await load() } }
+            } else {
+                ProgressView("Loading availability…")
+            }
+        }
+        .navigationTitle("Availability")
+        .safeAreaInset(edge: .top) {
+            Text(date.formatted(Date.FormatStyle(timeZone: model.localTimeZone).weekday(.wide).day().month(.wide)))
+                .font(.subheadline).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 8)
+                .background(.regularMaterial)
+        }
+        .alert("Close sales?", isPresented: Binding(
+            get: { confirmation != nil },
+            set: { if !$0 { confirmation = nil } }
+        ), presenting: confirmation) { change in
+            Button("Close sales", role: .destructive) { Task { await save(change) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { change in
+            Text("Stop new bookings for \(change.slot?.time ?? "the entire day") on \(change.schedule.title). Existing bookings stay confirmed.")
+        }
+        .task { await load() }
+        .interactiveDismissDisabled(saving)
+    }
+
+    private func action(schedule: ClosureSchedule, slot: ClosureSlot?) -> some View {
+        let closing = !(slot?.closed ?? schedule.closed)
+        let label = if slot == nil { closing ? "Close day" : "Reopen day" }
+                    else { closing ? "Close" : "Reopen" }
+        return Button(label, role: closing ? .destructive : nil) {
+            let change = ClosureChange(schedule: schedule, slot: slot, closed: closing)
+            if closing { confirmation = change }
+            else { Task { await save(change) } }
+        }
+        .disabled(saving)
+        .accessibilityLabel(slot.map { "\(label) \($0.time)" } ?? label)
+    }
+
+    private func load() async {
+        do {
+            let next = try await model.authenticated(ClosureCalendar.self, query: [
+                .init(name: "view", value: "closures"),
+                .init(name: "date", value: serviceDateKey(date, in: model.localTimeZone)),
+            ])
+            if !Task.isCancelled { calendar = next }
+        } catch {
+            if !Task.isCancelled { message = "Availability could not be loaded." }
+        }
+    }
+
+    private func save(_ change: ClosureChange) async {
+        saving = true
+        message = nil
+        defer { saving = false }
+        var body = [
+            "action": "setClosure", "date": serviceDateKey(date, in: model.localTimeZone),
+            "schedule": change.schedule.id, "stamp": change.schedule.stamp,
+            "closed": String(change.closed), "confirmed": String(change.closed),
+        ]
+        body["time"] = change.slot?.time
+        do {
+            _ = try await model.authenticated([String: Bool].self, body: body)
+            message = change.closed ? "Sales closed. Existing bookings remain confirmed." : "Sales reopened."
+            changed()
+            await load()
+        } catch let error as APIError {
+            if error.status == 409 { await load() }
+            message = error.message
+        } catch {
+            await load()
+            message = "The update could not be confirmed. Check the current availability before trying again."
+        }
+    }
+
+    private struct ClosureCalendar: Decodable {
+        let editable: Bool
+        let schedules: [ClosureSchedule]
+    }
+
+    private struct ClosureSchedule: Decodable, Identifiable {
+        let id, title, stamp: String
+        let closed: Bool
+        let slots: [ClosureSlot]
+    }
+
+    private struct ClosureSlot: Decodable, Identifiable {
+        var id: String { time }
+        let time: String
+        let closed: Bool
+    }
+
+    private struct ClosureChange {
+        let schedule: ClosureSchedule
+        let slot: ClosureSlot?
+        let closed: Bool
     }
 }
 
