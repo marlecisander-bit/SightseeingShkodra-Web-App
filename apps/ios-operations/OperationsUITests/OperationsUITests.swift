@@ -1,6 +1,42 @@
 import XCTest
 
 final class OperationsUITests: XCTestCase {
+    @MainActor func testCalendarOpensDatesFromTodayAndActivity() throws {
+        let app = XCUIApplication()
+        let environment = ProcessInfo.processInfo.environment
+        guard let email = environment["OPERATIONS_TEST_EMAIL"],
+              let password = environment["OPERATIONS_TEST_PASSWORD"],
+              let testDate = environment["OPERATIONS_TEST_SERVICE_DATE"],
+              let date = ISO8601DateFormatter().date(from: testDate + "T12:00:00Z") else {
+            throw XCTSkip("An isolated account and current-month booking date are required.")
+        }
+        let timeZone = TimeZone(identifier: "Europe/Tirane")!
+        let label = date.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.wide).month(.wide).day())
+        app.launch()
+        if app.textFields["Staff email"].exists {
+            app.textFields["Staff email"].tap()
+            app.textFields["Staff email"].typeText(email)
+            app.secureTextFields["Password"].tap()
+            app.secureTextFields["Password"].typeText(password)
+            app.buttons["Sign in"].tap()
+        }
+        let calendar = app.tabBars.buttons["Calendar"]
+        XCTAssertTrue(calendar.waitForExistence(timeout: 20))
+        calendar.tap()
+        let day = app.buttons[label]
+        XCTAssertTrue(day.waitForExistence(timeout: 5))
+        day.tap()
+        let party = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Synthetic Native Booking")).firstMatch
+        XCTAssertTrue(party.waitForExistence(timeout: 15))
+        party.tap()
+        XCTAssertTrue(app.navigationBars["Booking"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Activity"].tap()
+        calendar.tap()
+        XCTAssertTrue(day.waitForExistence(timeout: 5))
+        app.buttons["returnToToday"].tap()
+        XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testOwnerCanReadTodayAndOpenBookingChange() throws {
         let app = XCUIApplication()
         guard let email = ProcessInfo.processInfo.environment["OPERATIONS_TEST_EMAIL"],

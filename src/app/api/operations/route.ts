@@ -3,6 +3,7 @@ import {authorizeStaff, AuthorizationError, type Membership} from '@/modules/ide
 import {canonicalAdminOrigin} from '@/modules/identity/admin-origin';
 import {readDailyDepartureBoard} from '@/modules/dashboard/daily-departures-server';
 
+import {isOperationsDate,readOperationsDay} from '@/modules/operations/day-manifest';
 import {liveOperationsPushEnabled} from '@/modules/operations/live-push';
 
 export const runtime = 'nodejs';
@@ -87,6 +88,12 @@ export async function GET(request:Request) {
         .select('name,email,phone').eq('operator_id',context.operatorId).eq('id',order.customer_id).maybeSingle();
       if(contactError)throw contactError;
       return respond({reference:booking.booking_reference,status:booking.status,contact});
+    }
+    if(query.get('view')==='day') {
+      const date=query.get('date')??'';
+      if(!isOperationsDate(date))return respond({message:'Invalid service date.'},400);
+      const board=await readOperationsDay(config.service,context,date,new Date());
+      return board?respond(board):respond({message:'Bookings are temporarily unavailable.'},503);
     }
     if(query.get('view')==='today') {
       const board=await readDailyDepartureBoard(config.service,context,new Date());

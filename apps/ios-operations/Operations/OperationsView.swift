@@ -5,16 +5,62 @@ struct OperationsView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var showSettings = false
+    @State private var showCalendar = false
+    @State private var serviceDate: Date?
+    @State private var departureNavigationID = UUID()
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = model.localTimeZone
+        calendar.firstWeekday = 2
+        return calendar
+    }
 
     var body: some View {
         Group {
             if model.session == nil { signIn }
             else {
                 TabView(selection:$model.tab) {
-                    NavigationStack { today.navigationTitle("Today").toolbar { settings } }
-                        .tabItem { Label("Today",systemImage:"calendar") }.tag(0)
+                    NavigationStack {
+                        Group {
+                            if let serviceDate {
+                                DatedDepartures(model: model, date: serviceDate)
+                            } else {
+                                today
+                            }
+                        }
+                        .navigationTitle(serviceDate?.formatted(Date.FormatStyle(timeZone: model.localTimeZone).month(.abbreviated).day()) ?? "Today")
+                        .toolbar { settings }
+                    }
+                    .id(departureNavigationID)
+                    .tabItem { Label("Today", systemImage: "sun.max") }.tag(0)
+                    Color.clear.tabItem { Label("Calendar", systemImage: "calendar") }.tag(2)
                     NavigationStack { activity.navigationTitle("Activity").toolbar { settings } }
                         .tabItem { Label("Activity",systemImage:"clock.arrow.circlepath") }.tag(1)
+                }
+                .onChange(of: model.tab) { previous, tab in
+                    if tab == 2 {
+                        model.tab = previous
+                        showCalendar = true
+                    }
+                }
+                .sheet(isPresented: $showCalendar) {
+                    NavigationStack {
+                        MonthPicker(calendar: calendar, selected: serviceDate ?? Date()) { date in
+                            showDepartures(for: date)
+                        }
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Cancel") { showCalendar = false }
+                            }
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Today") {
+                                    showDepartures(for: nil)
+                                }
+                                .accessibilityIdentifier("returnToToday")
+                            }
+                        }
+                    }
                 }
                 .sheet(item:$model.selected) { event in
                     NavigationStack { eventDetail(event).navigationTitle(event.title).navigationBarTitleDisplayMode(.inline)
@@ -33,6 +79,14 @@ struct OperationsView: View {
                 }
             }
         }
+        .onChange(of: model.session?.userId) { _, _ in serviceDate = nil }
+    }
+
+    private func showDepartures(for date: Date?) {
+        serviceDate = date
+        departureNavigationID = UUID()
+        model.tab = 0
+        showCalendar = false
     }
 
     private var signIn: some View {
@@ -66,7 +120,9 @@ struct OperationsView: View {
                         VStack(alignment:.leading,spacing:6) {
                             Text(departure.time).font(.title2.monospacedDigit().weight(.semibold))
                             Text(departure.title)
-                            Text("\(departure.booked) booked · \(departure.available) available").foregroundStyle(.secondary)
+                            if let available = departure.available {
+                                Text("\(departure.booked) booked · \(available) available").foregroundStyle(.secondary)
+                            }
                         }.padding(.vertical,4)
                     }
                 }
@@ -114,6 +170,120 @@ struct OperationsView: View {
     private var settings: some ToolbarContent {
         ToolbarItem(placement:.topBarTrailing) {
             Button("Settings",systemImage:"gearshape") { showSettings = true }
+        }
+    }
+}
+
+private struct MonthPicker: View {
+    let calendar: Calendar
+    let selected: Date
+    let select: (Date) -> Void
+
+    var body: some View {
+        let month = calendar.dateInterval(of: .month, for: Date())
+        ScrollView {
+            if let month, let days = calendar.range(of: .day, in: .month, for: month.start) {
+                let offset = (calendar.component(.weekday, from: month.start) - calendar.firstWeekday + 7) % 7
+                let weekdays = calendar.veryShortStandaloneWeekdaySymbols
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
+                    ForEach(0..<7) { index in
+                        Text(weekdays[(calendar.firstWeekday - 1 + index) % 7])
+                            .font(.caption).foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    ForEach(0..<offset, id: \.self) { _ in Color.clear.accessibilityHidden(true) }
+                    ForEach(days, id: \.self) { day in
+                        if let date = calendar.date(byAdding: .day, value: day - 1, to: month.start) {
+                            let active = calendar.isDate(date, inSameDayAs: selected)
+                            Button { select(date) } label: {
+                                Text(day, format: .number)
+                                    .fontWeight(active ? .semibold : .regular)
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .background(active ? Color.accentColor.opacity(0.15) : Color.clear,
+                                                in: RoundedRectangle(cornerRadius: 10))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(date.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month(.wide).day()))
+                            .accessibilityAddTraits(active ? .isSelected : [])
+                        }
+                    }
+                }
+                .padding()
+                .navigationTitle(month.start.formatted(Date.FormatStyle(timeZone: calendar.timeZone).month(.wide).year()))
+            }
+        }
+    }
+}
+
+private struct DatedDepartures: View {
+    let model: Operations
+    let date: Date
+    @State private var board: Board?
+    @State private var unavailable = false
+
+    var body: some View {
+        List {
+            if let board {
+                if board.departures.isEmpty { Text("No departures for this date") }
+                ForEach(board.departures) { departure in
+                    Section {
+                        if let available = departure.available {
+                            Text("\(departure.booked) booked · \(available) available")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("\(departure.booked) booked").foregroundStyle(.secondary)
+                        }
+                        if let parties = departure.parties, !parties.isEmpty {
+                            ForEach(parties) { party in
+                                NavigationLink {
+                                    List {
+                                        BookingContactSection(model: model, bookingID: party.id)
+                                        if let url = URL(string: party.adminPath, relativeTo: model.origin) {
+                                            Link("Open in Admin", destination: url)
+                                        }
+                                    }.navigationTitle("Booking")
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(party.name)
+                                        Text("\(party.guests) guests · \(party.seats) seats")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        } else {
+                            Text("No confirmed bookings").foregroundStyle(.secondary)
+                        }
+                    } header: {
+                        Text("\(departure.time) · \(departure.title)")
+                    }
+                }
+            } else if unavailable {
+                Text("Bookings for this date are unavailable.")
+                Button("Try again") { Task { await load() } }
+            } else {
+                ProgressView("Loading departures…")
+            }
+        }
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private func load() async {
+        unavailable = false
+        let user = model.session?.userId
+        let formatter = ISO8601DateFormatter()
+        formatter.timeZone = model.localTimeZone
+        formatter.formatOptions = [.withFullDate]
+        let dateKey = formatter.string(from: date)
+        do {
+            let result = try await model.authenticated(
+                Board.self, query: [.init(name: "view", value: "day"), .init(name: "date", value: dateKey)]
+            )
+            guard !Task.isCancelled, user == model.session?.userId else { return }
+            board = result
+        } catch {
+            guard !Task.isCancelled, user == model.session?.userId else { return }
+            unavailable = true
         }
     }
 }

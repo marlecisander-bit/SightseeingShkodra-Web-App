@@ -11,12 +11,12 @@ export function getDailyDepartures(operatorId:string,now:Date){
   (await readDailyDepartureBoard(client,context,now))?.summary ?? unavailableDepartures());
 }
 
-export async function readDailyDepartureBoard(client:SupabaseClient,context:StaffContext,now:Date){
+export async function readDailyDepartureBoard(client:SupabaseClient,context:StaffContext,now:Date,serviceDate?:string){
 
   try{
    const operator=await client.from('operators').select('timezone').eq('id',context.operatorId).abortSignal(AbortSignal.timeout(5000)).single();
    if(operator.error||!operator.data?.timezone)return null;
-   const date=dashboardDate(now,operator.data.timezone);
+   const date=serviceDate??dashboardDate(now,operator.data.timezone);
    const schedules=await client.from('service_schedules').select('id,product_id',{count:'exact'}).eq('operator_id',context.operatorId).eq('status','active').lte('start_date',date).gte('end_date',date).limit(101).abortSignal(AbortSignal.timeout(5000));
    if(schedules.error||schedules.count!==schedules.data?.length||schedules.data.length>100)return null;
    const products=await client.from('products').select('id,title,active,status,inventory_product_id',{count:'exact'}).eq('operator_id',context.operatorId).eq('type','van_tour').limit(101).abortSignal(AbortSignal.timeout(5000));

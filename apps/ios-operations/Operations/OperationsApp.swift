@@ -12,7 +12,14 @@ struct Session: Codable {
 
 struct Departure: Codable, Identifiable {
     let id, time, title: String
-    let booked, available: Int
+    let booked: Int
+    let available: Int?
+    let parties: [DepartureParty]?
+}
+
+struct DepartureParty: Codable, Identifiable {
+    let id, name, adminPath: String
+    let guests, seats: Int
 }
 
 struct Board: Codable {
