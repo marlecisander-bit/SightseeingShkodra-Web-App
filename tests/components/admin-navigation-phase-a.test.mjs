@@ -8,7 +8,7 @@ import {adminNavigationGroups} from '../../src/modules/identity/admin-navigation
 registerHooks({load(url,c,next){if(url.endsWith('.module.css'))return {format:'module',source:'export default new Proxy({}, {get:(_,key)=>String(key)})',shortCircuit:true};return next(url,c);}});
 const {AdminNavigation}=await import('../../src/app/admin/admin-navigation.tsx');
 const props={groups:adminNavigationGroups('fixture','owner'),section:'content',account:React.createElement('a',{href:'/admin'},'Switch workspace')};
-test('mobile task links and More preserve role-filtered desktop groups; canonical URLs and external behavior survive',()=>{
+test('desktop sidebar and compact menu preserve the same role-filtered destinations',()=>{
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(AdminNavigation,props))),d=dom.window.document;
  assert.equal(d.querySelectorAll('aside details.taskGroup').length,3);
  const home=d.querySelector('aside nav > a');
@@ -17,9 +17,11 @@ test('mobile task links and More preserve role-filtered desktop groups; canonica
  assert.equal(d.querySelector('a[href="/admin/fixture/overview"]'),null);
  assert.equal(d.querySelectorAll('aside details.taskGroup[open]').length,1);
  assert.equal(d.querySelector('.taskGroup[open] summary').textContent.trim(),'Website');
- const links=[...d.querySelectorAll('nav[aria-label="Primary admin navigation"] > a')];
- assert.deepEqual(links.map(x=>x.textContent),['Bookings','Live Map']);
- assert.deepEqual(links.map(x=>x.getAttribute('href')),['/admin/fixture/bookings','/admin/fixture/live-map']);
+ const compact=d.querySelector('nav[aria-label="Compact admin navigation"]');
+ assert.equal(compact.closest('details').open,false);
+ assert.equal(compact.closest('details').querySelector('summary').textContent.trim(),'Admin menu');
+ assert.deepEqual([...compact.querySelectorAll('a')].map(link=>link.getAttribute('href')),
+  [...d.querySelectorAll('aside nav a')].map(link=>link.getAttribute('href')));
  assert.equal(d.querySelectorAll('aside [aria-current=page]').length,1);
  const mapAdmin=d.querySelector('a[href="/admin/fixture/live-map"]');
  assert.equal(mapAdmin.target,'');
@@ -37,9 +39,6 @@ test('mobile task links and More preserve role-filtered desktop groups; canonica
  const products=[...d.querySelectorAll('aside details.taskGroup')].find(x=>x.querySelector('summary').textContent.trim()==='Products');
  assert.ok(products.querySelector('summary [data-admin-icon="package"]'));
  assert.deepEqual([...products.querySelectorAll('li a')].map(x=>x.textContent),['All products','Suppliers']);
- assert.ok(links[0].querySelector('[data-admin-icon="users"]'));
- assert.equal(d.querySelector('nav[aria-label="Primary admin navigation"] > button').textContent,'More');
- assert.deepEqual([...d.querySelectorAll('#mobile-admin-more a')].map(link=>link.textContent),['Products','Website','Settings']);
  const bookings=new JSDOM(renderToStaticMarkup(React.createElement(AdminNavigation,{...props,section:'bookings'})));
  assert.deepEqual([...bookings.window.document.querySelectorAll('[aria-current="page"]')].map(x=>x.textContent),['Bookings','Bookings']);
  bookings.window.close();
@@ -58,6 +57,6 @@ test('same-page contexts retain filters, respect dirty state and update active s
   await act(async()=>document.querySelector('aside a[href$="admin-nav=faq"]').click());
   assert.equal(window.location.search,'?existing=kept');assert.equal(window.location.hash,'#admin-nav=faq');
   assert.match(document.querySelector('aside [aria-current=page]').textContent,/FAQ & policies/);
-  assert.equal(document.querySelector('.bottomNavigation [aria-current=page]').textContent,'More');
+  assert.match(document.querySelector('.compactNavigation [aria-current=page]').textContent,/FAQ & policies/);
  }finally{await act(async()=>root.unmount());dom.window.close();for(const [name,descriptor]of saved){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}}
 });

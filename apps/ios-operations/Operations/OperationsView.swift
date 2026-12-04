@@ -79,11 +79,6 @@ struct OperationsView: View {
                             availabilityRevision += 1
                             Task { await model.sync() }
                         }
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { showAvailability = false }
-                            }
-                        }
                     }
                 }
                 .sheet(item:$model.selected) { event in
@@ -580,6 +575,8 @@ private struct DatedDepartures: View {
 }
 
 private struct AvailabilityEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     let model: Operations
     let date: Date
     let target: Departure?
@@ -589,72 +586,186 @@ private struct AvailabilityEditor: View {
     @State private var saving = false
     @State private var message: String?
 
+    private var dateLabel: String {
+        date.formatted(Date.FormatStyle(timeZone: model.localTimeZone).weekday(.wide).day().month(.wide))
+    }
+
+    private var closeColor: Color {
+        colorScheme == .dark ? Color(red: 1, green: 0.48, blue: 0.54) : OperationsPalette.brand
+    }
+
+    private var openColor: Color {
+        colorScheme == .dark ? Color(red: 0.52, green: 0.86, blue: 0.66) : Color(red: 0.10, green: 0.40, blue: 0.24)
+    }
+
     var body: some View {
-        List {
-            if let message { Text(message).foregroundStyle(.secondary) }
-            if let calendar {
-                if !calendar.editable {
-                    Text("Past dates cannot be edited.")
-                } else if calendar.schedules.isEmpty {
-                    Text("No operating schedules for this date.")
-                }
-                let displayed = calendar.schedules.filter { target?.scheduleId == nil || $0.id == target?.scheduleId }
-                if calendar.editable && !calendar.schedules.isEmpty && displayed.isEmpty {
-                    Text("This departure is no longer available to edit.")
-                }
-                ForEach(displayed) { schedule in
-                    Section(schedule.title) {
-                        LabeledContent("Day", value: schedule.closed ? "Closed" : "Open")
-                        if target == nil || schedule.closed { action(schedule: schedule, slot: nil) }
-                        if !schedule.closed {
-                            ForEach(schedule.slots.filter { target == nil || $0.time == target?.time }) { slot in
-                                HStack {
-                                    LabeledContent(slot.time, value: slot.closed ? "Closed" : "Open")
-                                    action(schedule: schedule, slot: slot)
-                                        .buttonStyle(.borderless)
-                                }
-                            }
-                        }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text(dateLabel).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                if let message { Text(message).font(.subheadline).foregroundStyle(.secondary) }
+                if saving { ProgressView("Updating availability…").font(.subheadline) }
+                if let calendar {
+                    if !calendar.editable {
+                        Text("Past dates cannot be edited.")
+                    } else if calendar.schedules.isEmpty {
+                        Text("No operating schedules for this date.")
+                    } else {
+                        let schedules = calendar.schedules.filter { target == nil || $0.id == target?.scheduleId }
+                        if schedules.isEmpty { Text("This departure is no longer available to edit.") }
+                        ForEach(schedules) { schedule in scheduleCard(schedule) }
                     }
+                } else if message != nil {
+                    Button("Try again") {
+                        message = nil
+                        Task { await load() }
+                    }
+                } else {
+                    ProgressView("Loading availability…")
                 }
-            } else if message != nil {
-                Button("Try again") { Task { await load() } }
-            } else {
-                ProgressView("Loading availability…")
+            }
+            .frame(maxWidth: 600, alignment: .leading)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity)
+        }
+        .background(OperationsPalette.canvas)
+        .navigationTitle("Availability")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }.disabled(saving)
             }
         }
-        .navigationTitle("Availability")
-        .safeAreaInset(edge: .top) {
-            Text(date.formatted(Date.FormatStyle(timeZone: model.localTimeZone).weekday(.wide).day().month(.wide)))
-                .font(.subheadline).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 8)
-                .background(.regularMaterial)
-        }
-        .alert("Close sales?", isPresented: Binding(
-            get: { confirmation != nil },
-            set: { if !$0 { confirmation = nil } }
-        ), presenting: confirmation) { change in
-            Button("Close sales", role: .destructive) { Task { await save(change) } }
-            Button("Cancel", role: .cancel) {}
-        } message: { change in
-            Text("Stop new bookings for \(change.slot?.time ?? "the entire day") on \(serviceDateKey(date, in: model.localTimeZone)) for \(change.schedule.title). Existing bookings stay confirmed.")
+        .sheet(item: $confirmation) { change in
+            confirmationSheet(change)
         }
         .task { await load() }
         .interactiveDismissDisabled(saving)
     }
 
+    private func scheduleCard(_ schedule: ClosureSchedule) -> some View {
+        let openSlots = schedule.closed ? 0 : schedule.slots.filter { !$0.closed }.count
+        let visibleSlots = schedule.slots.filter { target == nil || $0.time == target?.time }
+        let status = schedule.closed ? "Entire day closed" : "\(openSlots) of \(schedule.slots.count) departures open"
+        let statusColor = openSlots == 0 ? closeColor : openSlots == schedule.slots.count ? openColor : .orange
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(schedule.title).font(.headline).accessibilityAddTraits(.isHeader)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    dayStatus(status, color: statusColor).fixedSize()
+                    Spacer(minLength: 0)
+                    if target == nil || schedule.closed { action(schedule: schedule, slot: nil).fixedSize() }
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    dayStatus(status, color: statusColor)
+                    if target == nil || schedule.closed { action(schedule: schedule, slot: nil) }
+                }
+            }
+            .padding(12)
+            .background(OperationsPalette.card, in: RoundedRectangle(cornerRadius: 16))
+
+            Text(target == nil ? "Departures" : "Departure").font(.headline).accessibilityAddTraits(.isHeader)
+                .padding(.top, 5)
+            if visibleSlots.isEmpty { Text("No departures available to edit.").foregroundStyle(.secondary) }
+            ForEach(visibleSlots) { slot in
+                departureCard(schedule: schedule, slot: slot)
+            }
+            if schedule.closed && !visibleSlots.isEmpty {
+                Text("Reopen the day before changing individual departures.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func dayStatus(_ status: String, color: Color) -> some View {
+        Label {
+            Text(status).font(.subheadline.weight(.semibold))
+        } icon: {
+            Image(systemName: "circle.fill").font(.caption2).foregroundStyle(color).accessibilityHidden(true)
+        }
+    }
+
+    private func departureCard(schedule: ClosureSchedule, slot: ClosureSlot) -> some View {
+        let closed = schedule.closed || slot.closed
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                departureStatus(slot, closed: closed).fixedSize()
+                Spacer(minLength: 0)
+                if !schedule.closed { action(schedule: schedule, slot: slot).fixedSize() }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                departureStatus(slot, closed: closed)
+                if !schedule.closed { action(schedule: schedule, slot: slot) }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(OperationsPalette.card, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func departureStatus(_ slot: ClosureSlot, closed: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(slot.time).font(.title3.monospacedDigit().bold())
+            Text(closed ? "Closed" : "Open")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(closed ? closeColor : openColor)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     private func action(schedule: ClosureSchedule, slot: ClosureSlot?) -> some View {
         let closing = !(slot?.closed ?? schedule.closed)
-        let label = if slot == nil { closing ? "Close day" : "Reopen day" }
+        let label = if slot == nil { closing ? "Close entire day" : "Reopen day" }
                     else { closing ? "Close" : "Reopen" }
-        return Button(label, role: closing ? .destructive : nil) {
+        let color = closing ? closeColor : openColor
+        return Button {
             let change = ClosureChange(schedule: schedule, slot: slot, closed: closing)
             if closing { confirmation = change }
             else { Task { await save(change) } }
+        } label: {
+            Text(label)
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .foregroundStyle(color)
+                .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(color.opacity(0.65)))
         }
+        .buttonStyle(.plain)
         .disabled(saving)
         .accessibilityLabel(slot.map { "\(label) \($0.time)" } ?? label)
+    }
+
+    private func confirmationSheet(_ change: ClosureChange) -> some View {
+        let title = change.slot.map { "Close \($0.time) departure?" } ?? "Close the entire day?"
+        let actionTitle = change.slot.map { "Close \($0.time)" } ?? "Close entire day"
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                Text(dateLabel).font(.headline)
+                Text(change.schedule.title).font(.subheadline).foregroundStyle(.secondary)
+                Text("New bookings will stop. Existing bookings stay confirmed.")
+                    .font(.subheadline)
+                Button {
+                    confirmation = nil
+                    Task { await save(change) }
+                } label: {
+                    Text(actionTitle).fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(OperationsPalette.brand)
+                .accessibilityIdentifier("availability-confirm-close")
+                Button {
+                    confirmation = nil
+                } label: {
+                    Text("Cancel").frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+            }
+            .padding(22)
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     private func load() async {
@@ -670,6 +781,7 @@ private struct AvailabilityEditor: View {
     }
 
     private func save(_ change: ClosureChange) async {
+        guard !saving else { return }
         saving = true
         message = nil
         defer { saving = false }
@@ -710,7 +822,8 @@ private struct AvailabilityEditor: View {
         let closed: Bool
     }
 
-    private struct ClosureChange {
+    private struct ClosureChange: Identifiable {
+        var id: String { schedule.id + ":" + (slot?.time ?? "day") }
         let schedule: ClosureSchedule
         let slot: ClosureSlot?
         let closed: Bool

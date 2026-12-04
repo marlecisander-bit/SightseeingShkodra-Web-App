@@ -38,14 +38,20 @@ function Times({ initial, vehicles }: { initial: ScheduleTime[]; vehicles: Choic
 export function ScheduleEditor({operatorId, schedule, products, vehicles,workspaceProduct}: {workspaceProduct?:string;operatorId:string; schedule?:ServiceSchedule; products:Choice[]; vehicles:Choice[]}) {
   return <MutationForm action={saveServiceSchedule.bind(null,operatorId)} className={styles.form}>
     {workspaceProduct&&<input type="hidden" name="workspace_product" value={workspaceProduct}/>}<input type="hidden" name="updated_at" value={schedule?.updated_at ?? ''}/>
-    <label>Product<select name="product_id" required defaultValue={schedule?.product_id ?? (products.length===1?products[0].id:'')} disabled={!!schedule}><option value="">Choose product</option>{products.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
-    {schedule && <input type="hidden" name="product_id" value={schedule.product_id}/>}
-    <h3>Service operating period</h3>
-    <div className={styles.pair}><label>Start date<input type="date" name="start_date" required defaultValue={schedule?.start_date}/></label><label>End date<input type="date" name="end_date" required defaultValue={schedule?.end_date}/></label></div>
-    <fieldset className={styles.weekdays}><legend>Operating days</legend>{['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((day,i)=><label key={day}><input name="weekdays" type="checkbox" value={i+1} defaultChecked={schedule ? schedule.weekdays.includes(i+1) : true}/>{day}</label>)}</fieldset>
-    <div className={styles.pair}><label>Usual maximum seats per departure<input type="number" name="default_capacity" min="1" max="2147483647" step="1" required defaultValue={schedule?.default_capacity ?? 8}/></label><label>Default vehicle<select name="vehicle_id" defaultValue={schedule?.vehicle_id ?? ''}><option value="">Unassigned</option>{vehicles.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select></label></div>
-    <Times initial={schedule?.departure_times ?? []} vehicles={vehicles}/>
-    <label>Usual schedule status<select name="status" defaultValue={schedule?.status ?? 'active'}><option value="active">Active</option><option value="paused">Paused</option></select></label>
+    <div className={styles.scheduleLayout}>
+      <div className={styles.scheduleDefaults}>
+        <div className={styles.pair}>
+          <label>Product<select name="product_id" required defaultValue={schedule?.product_id ?? (products.length===1?products[0].id:'')} disabled={!!schedule}><option value="">Choose product</option>{products.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+          {schedule && <input type="hidden" name="product_id" value={schedule.product_id}/>}
+          <label>Usual schedule status<select name="status" defaultValue={schedule?.status ?? 'active'}><option value="active">Active</option><option value="paused">Paused</option></select></label>
+        </div>
+        <h3>Service operating period</h3>
+        <div className={styles.pair}><label>Start date<input type="date" name="start_date" required defaultValue={schedule?.start_date}/></label><label>End date<input type="date" name="end_date" required defaultValue={schedule?.end_date}/></label></div>
+        <fieldset className={styles.weekdays}><legend>Operating days</legend>{['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((day,i)=><label key={day}><input name="weekdays" type="checkbox" value={i+1} defaultChecked={schedule ? schedule.weekdays.includes(i+1) : true}/>{day}</label>)}</fieldset>
+        <div className={styles.pair}><label>Usual maximum seats per departure<input type="number" name="default_capacity" min="1" max="2147483647" step="1" required defaultValue={schedule?.default_capacity ?? 8}/></label><label>Default vehicle<select name="vehicle_id" defaultValue={schedule?.vehicle_id ?? ''}><option value="">Unassigned</option>{vehicles.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select></label></div>
+      </div>
+      <Times initial={schedule?.departure_times ?? []} vehicles={vehicles}/>
+    </div>
     <p>Changes affect future departures. Existing reservations must be resolved before closing a departure or lowering capacity below reserved seats.</p>
     <SubmitButton disabled={!products.length}>Save usual schedule</SubmitButton>
   </MutationForm>;
