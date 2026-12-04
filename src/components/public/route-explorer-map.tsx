@@ -250,7 +250,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     if (!displayed) { van.current?.remove(); van.current = null; return; }
     if (!map.current) return;
     const point: Coordinate = [displayed.lat, displayed.lng];
-    const label = vehicle ? 'Live sightseeing van' : 'Last known sightseeing van position';
+    const label = vehicle ? 'Live sightseeing van' : 'Sightseeing van, GPS updates unavailable';
     if (!van.current) {
       van.current = L.marker(point, {
         icon: L.icon({ iconUrl: '/live-map-workspace/assets/brand/sightseeing-van.svg', className: styles.vanMarker,
@@ -260,11 +260,8 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     } else van.current.setLatLng(point);
     const icon = van.current.getElement();
     icon?.setAttribute('alt', label);
-    icon?.setAttribute('title', label);
-    if (vehicle) van.current.unbindTooltip();
-    else if (!van.current.getTooltip()) van.current.bindTooltip('Last known', {
-      permanent: true, direction: 'bottom', offset: [0, 17],
-    });
+    if (vehicle) icon?.setAttribute('title', label);
+    else icon?.removeAttribute('title');
   }, [vehicle, lastKnownVehicle]);
 
   useEffect(() => {

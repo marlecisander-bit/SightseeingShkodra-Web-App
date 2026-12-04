@@ -38,7 +38,7 @@ export default async function Page(props:SectionProps){
  if(search.date)scheduleQuery.set('date',search.date);
  if(search.fromBookings==='1')scheduleQuery.set('fromBookings','1');
  const edit=hasPermission(context.role,'catalog.manage'),content=hasPermission(context.role,'content.draft'),publish=hasPermission(context.role,'content.publish');
- return <div className={styles.workspace} data-products-workspace><AdminSectionContext identity={context}/><header className={styles.header}><div><h1>{selected?productDraft(selected.product).title:'Products'}</h1>{!selected&&context.role==='owner'&&<Link href={`/admin/${context.operatorId}/seasons`}>Season plans</Link>}<p>{selected?'Everything for this experience, in one place.':'Create, configure and publish your bookable experiences.'}</p></div>{!selected&&canTrack&&<Link href={`${root}?tab=tracking-hours`}>Live Map operating hours</Link>}{selected ? <Link prefetch={false} href={root}>← All products</Link> : edit && (
+ return <div className={styles.workspace} data-products-workspace><AdminSectionContext identity={context}/><header className={styles.header}><div><h1>{selected?productDraft(selected.product).title:'Products'}</h1><p>{selected?'Everything for this experience, in one place.':'Create, configure and publish your bookable experiences.'}</p></div>{!selected&&canTrack&&<Link href={`${root}?tab=tracking-hours`}>Live Map operating hours</Link>}{selected ? <Link prefetch={false} href={root}>← All products</Link> : edit && (
   <AdminFormDialog label="Add product" title="Add a product"
     action={saveProductWorkspace.bind(null,context.operatorId,null)} submitLabel="Create product">
    <p>New products start as drafts.</p>

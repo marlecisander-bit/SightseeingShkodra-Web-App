@@ -242,9 +242,8 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
       <div className={styles.map}>
         {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} zoom={zoom} onSelect={choose} /></MapBoundary>}
-        {!preview && <p className={styles.mapStatus}>{vehicle ? 'Live position' : lastKnownVehicle ? 'Last-known position' : 'Route preview'}</p>}
+        {!preview && !lastKnownVehicle && <p className={styles.mapStatus}>{vehicle ? 'Live position' : 'Route preview'}</p>}
         {!preview && <div className={styles.mapTools} role="group" aria-label="Map view" data-map-obstacle data-map-tools>
-          {boarding && <button type="button" onClick={() => choose('boarding')}>Boarding directions</button>}
           {trackingError && !staticMap && <button type="button" onClick={() => refreshTracking.current?.()}>Retry tracking</button>}
           <div className={styles.zoomControls}>
             <button type="button" aria-label="Zoom in" onClick={() => { setFollowingVan(false); setZoom({ delta: 1 }); }}>+</button>
@@ -300,7 +299,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, fall
               <button type="button" onClick={findMe}>Try again</button>}
           </>}
           {panel === 'tracking' && <><h2>Tracking details</h2>
-            <p role="status">{live.closed ? 'Tracking is outside scheduled operating hours.' : vehicle ? live.movement ?? 'Van location live' : lastKnownVehicle ? 'Showing the last known van position. Live updates are unavailable.' : 'Live location unavailable'}</p>
+            <p role="status">{live.closed ? 'Tracking is outside scheduled operating hours.' : vehicle ? live.movement ?? 'Van location live' : 'Live location unavailable'}</p>
             {lastKnownTime && <p>Last GPS update at {lastKnownTime}, Shkodra time.</p>}
             {vehicle && eta && <p>Next stop in {eta}.</p>}
           </>}

@@ -10,3 +10,40 @@
 .timeRow button { background:var(--brand-red-soft); color:var(--brand-text); }
 .addTime { display:flex; gap:12px; align-items:end; margin:16px 0; }
 @media(max-width:650px) { .pair { grid-template-columns:1fr; } .timeRow { grid-template-columns:60px 1fr; } }
+
+.form { container-type:inline-size; }
+.scheduleLayout { display:grid; gap:20px; align-items:start; }
+.scheduleLayout > *, .timeRow > *, .hoursGrid > *, .hoursTimes > * { min-width:0; }
+.scheduleDefaults .weekdays { margin-block:12px; }
+.scheduleLayout .times > h3 { margin-top:0; }
+.addTime { flex-wrap:wrap; }
+.timeRow { grid-template-columns:3.5rem minmax(0,1fr) minmax(0,1.35fr) auto; }
+@container (min-width: 920px) {
+ .scheduleLayout { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:24px; }
+ .scheduleLayout .times { border-inline-start:1px solid var(--ss-border); padding-inline-start:20px; }
+}
+@container (max-width: 460px) {
+ .form .pair, .timeRow { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .timeRow > strong { grid-column:1/-1; }
+ .timeRow > button { justify-self:start; }
+}
+@container (max-width: 340px) {
+ .form .pair { grid-template-columns:minmax(0,1fr); }
+}
+.hoursGrid {
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));
+ gap:14px;
+}
+.hoursGrid > fieldset {
+ display:grid;
+ align-content:start;
+ gap:8px;
+ margin:0;
+ padding:10px 12px 12px;
+ border:1px solid var(--ss-border);
+ border-radius:10px;
+}
+.hoursTimes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.hoursGrid .hoursCheck, label.hoursCheck { display:flex; align-items:center; }
+.hoursCheck input[type=checkbox] { margin:0; min-height:0; }

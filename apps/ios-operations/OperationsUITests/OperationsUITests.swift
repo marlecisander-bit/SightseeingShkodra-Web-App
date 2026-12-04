@@ -43,13 +43,24 @@ final class OperationsUITests: XCTestCase {
         app.buttons["returnToToday"].tap()
         XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 5))
         app.buttons["Availability"].tap()
-        let closeDay = app.buttons["Close day"]
+        let closeDay = app.buttons["Close entire day"]
         XCTAssertTrue(closeDay.waitForExistence(timeout: 10))
         closeDay.tap()
-        let confirmation = app.alerts["Close sales?"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
-        confirmation.buttons["Cancel"].tap()
-        XCTAssertTrue(closeDay.exists)
+        let confirm = app.buttons["availability-confirm-close"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Close the entire day?"].exists)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(closeDay.waitForExistence(timeout: 5))
+
+        let closeDeparture = app.buttons.matching(NSPredicate(format: "label MATCHES %@", #"Close [0-9]{2}:[0-9]{2}"#)).firstMatch
+        XCTAssertTrue(closeDeparture.waitForExistence(timeout: 5))
+        let departureTime = String(closeDeparture.label.suffix(5))
+        closeDeparture.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Close \(departureTime) departure?"].exists)
+        XCTAssertTrue(app.staticTexts["New bookings will stop. Existing bookings stay confirmed."].exists)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(closeDeparture.waitForExistence(timeout: 5))
     }
 
     @MainActor func testOwnerCanReadTodayAndOpenBookingChange() throws {
