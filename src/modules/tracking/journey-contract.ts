@@ -7,7 +7,7 @@ function validDisplay(value:unknown):value is EmbeddedDisplay {
  const ids=new Set<string>();
  return d.stops.every(s=>{if(!s||!['id','number','name','label'].every(key=>{const field=s[key as keyof typeof s];return typeof field==='string'&&field.length<=180;})||(s.checked!==undefined&&typeof s.checked!=='boolean')||(s.skipped!==undefined&&typeof s.skipped!=='boolean')||(s.color!==undefined&&!/^#[0-9a-f]{6}$/i.test(s.color))||(s.photoUrl!==undefined&&!safePhoto(s.photoUrl))||!s.id||ids.has(s.id)||!['unknown','current','approaching','next','completed','upcoming'].includes(s.state))return false;ids.add(s.id);return true;});
 }
-export type JourneyStop = {id:string;number?:string;label:string;state:'current'|'next'|'departed'|'upcoming';eta:string};
+export type JourneyStop = {id:string;number?:string;label:string;state:'current'|'next'|'departed'|'upcoming';eta:string;passed?:boolean};
 export type JourneySnapshot = {type:'shkodra:journey';version:1;unavailable:boolean;stops:JourneyStop[];embeddedDisplay?:EmbeddedDisplay;movement?:string;presentationKind?:'fresh'|'reported_stopped'|'historical_stopped'|'historical_location'|'unavailable';phase?:'ARRIVING'|'PARKED'|'LEAVING'|'EN_ROUTE'|'UNKNOWN';statusValidUntil?:string|null;lastObservationAt?:string|null;confidence?:{position:'live'|'delayed'|'unavailable';eta?:'valid'|'unavailable'|'historical'}};
 export function parseJourney(value:unknown):JourneySnapshot|null {
  if(!value||typeof value!=='object')return null;
@@ -22,7 +22,7 @@ export function parseJourney(value:unknown):JourneySnapshot|null {
  if(d.phase!==undefined&&!['ARRIVING','PARKED','LEAVING','EN_ROUTE','UNKNOWN'].includes(d.phase))return null;
  if(d.statusValidUntil!=null&&(typeof d.statusValidUntil!=='string'||d.statusValidUntil.length>40||!Number.isFinite(Date.parse(d.statusValidUntil))))return null;
  const ids=new Set<string>();
- for(const s of d.stops){if(!s||typeof s.id!=='string'||!s.id||s.id.length>180||ids.has(s.id)||(s.number!==undefined&&(typeof s.number!=='string'||s.number.length>30))||typeof s.label!=='string'||s.label.length>180||typeof s.eta!=='string'||s.eta.length>80||!['current','next','departed','upcoming'].includes(s.state))return null;ids.add(s.id);}
+ for(const s of d.stops){if(!s||typeof s.id!=='string'||!s.id||s.id.length>180||ids.has(s.id)||(s.number!==undefined&&(typeof s.number!=='string'||s.number.length>30))||typeof s.label!=='string'||s.label.length>180||typeof s.eta!=='string'||s.eta.length>80||(s.passed!==undefined&&typeof s.passed!=='boolean')||!['current','next','departed','upcoming'].includes(s.state))return null;ids.add(s.id);}
  return d;
 }
 

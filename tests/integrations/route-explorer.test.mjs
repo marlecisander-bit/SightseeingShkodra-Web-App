@@ -128,10 +128,10 @@ test('van bearing uses ordered GPS movement and ignores drift or stale fixes', (
 
 test('the stop rail closes the loop and highlights the return to stop one', () => {
   const stops = Array.from({ length: 5 }, (_, index) => ({ id: String(index + 1), name: '' }));
-  const journey = { unavailable: false, stops: [{ id: '1', state: 'next' }, { id: '5', state: 'departed' }] };
+  const journey = { unavailable: false, stops: [{ id: '1', state: 'next', passed: true }, { id: '5', state: 'departed' }] };
   const progress = routeStopProgress(stops, journey);
   assert.deepEqual(progress.map(stop => stop.number), [1, 2, 3, 4, 5, 1]);
-  assert.deepEqual(progress.map(stop => stop.state), [undefined, undefined, undefined, undefined, 'departed', 'next']);
+  assert.deepEqual(progress.map(stop => stop.state), ['departed', undefined, undefined, undefined, 'departed', 'next']);
   assert.ok(routeStopProgress(stops, null).every(stop => stop.state === undefined));
   journey.stops[0].state = 'current';
   assert.equal(routeStopProgress(stops, journey).at(-1).state, 'current');

@@ -53,6 +53,7 @@ export function projectNativeJourney(
       eta.eta_seconds === seconds;
   const showEta = moving && etaMatches && typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0;
   const departed = points.find(point => point.id === stop.last_completed_stop_id && point.number === String(op.lastDeparted));
+  const visited = Array.isArray(op.completedStops) ? new Set(op.completedStops.filter(Number.isInteger)) : new Set();
 
   return {
     type: 'shkodra:journey', version: 1, unavailable: false,
@@ -64,6 +65,7 @@ export function projectNativeJourney(
     stops: points.map((point): JourneyStop => ({
       id: point.id, number: point.number, label: point.name,
       state: parked && point === current ? 'current' : point === next ? 'next' : point === departed ? 'departed' : 'upcoming',
+      ...(point !== current && visited.has(Number(point.number)) ? { passed: true } : {}),
       eta: showEta && point === next ? seconds < 60 ? 'Less than 1 min' : `~${Math.round(seconds / 60)} min` : '',
     })),
   };
