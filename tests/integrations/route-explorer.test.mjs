@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { freshRoutePosition, nearestRouteStop, lastKnownRoutePosition, routeBoarding, routeEta, routeItinerary, walkingBoarding, walkingToNearestStop } from '../../src/modules/tracking/route-itinerary.ts';
+import { freshRoutePosition, nearestRouteStop, lastKnownRoutePosition, routeBoarding, routeEta, routeItinerary, routeStopProgress, routeVehicleDirection, walkingBoarding, walkingToNearestStop } from '../../src/modules/tracking/route-itinerary.ts';
 
 const point = (id, number) => ({ id, name: id, number, kind: 'stop', coordinate: [42, 19] });
 const lines = [[[42, 19], [42.1, 19.1]]];
@@ -94,8 +94,8 @@ test('live vehicle fixes reject invalid coordinates even when the timestamp is f
 test('Find me links the visitor to the nearest mapped stop on foot', () => {
   const stops = [
     { id: 'unmapped', name: 'Unmapped' },
-    { id: 'centre', name: 'Centre', coordinate: [42.068, 19.512] },
-    { id: 'lake', name: 'Lake', coordinate: [42.048, 19.472] },
+    { id: 'centre', name: 'Centre', stopType: 'boarding', coordinate: [42.068, 19.512] },
+    { id: 'lake', name: 'Lake', stopType: 'photo_stop', coordinate: [42.048, 19.472] },
   ];
   const visitor = { coordinate: [42.049, 19.473], accuracy: 20 };
   const nearest = walkingToNearestStop(stops, visitor);
@@ -105,6 +105,34 @@ test('Find me links the visitor to the nearest mapped stop on foot', () => {
   assert.equal(url.searchParams.get('origin'), '42.049,19.473');
   assert.equal(url.searchParams.get('destination'), '42.048,19.472');
   assert.equal(url.searchParams.get('travelmode'), 'walking');
+  assert.equal(url.searchParams.get('dir_action'), 'navigate');
   assert.equal(walkingToNearestStop(stops, { ...visitor, accuracy: 300 }), null);
   assert.equal(walkingToNearestStop(stops.slice(0, 1), visitor), null);
+});
+
+
+test('van bearing uses ordered GPS movement and ignores drift or stale fixes', () => {
+  const start = { vehicleId: 'van', lat: 42, lng: 19, updatedAt: '2026-12-06T10:00:00Z' };
+  const initial = routeVehicleDirection(null, start);
+  const drift = { ...start, lng: 19.00001, updatedAt: '2026-12-06T10:00:10Z' };
+  assert.equal(initial.bearing, null);
+  assert.equal(routeVehicleDirection(initial, drift), initial);
+  const east = routeVehicleDirection(initial, { ...drift, lng: 19.001 });
+  assert.ok(Math.abs(east.bearing - 90) < 0.01);
+  const south = routeVehicleDirection(east, { ...east.fix, lat: 41.999, updatedAt: '2026-12-06T10:00:20Z' });
+  assert.equal(south.bearing, 180);
+  assert.equal(routeVehicleDirection(south, east.fix), south);
+  assert.equal(routeVehicleDirection(south, { ...start, updatedAt: '2026-12-06T10:02:00Z' }).bearing, null);
+});
+
+
+test('the stop rail closes the loop and highlights the return to stop one', () => {
+  const stops = Array.from({ length: 5 }, (_, index) => ({ id: String(index + 1), name: '' }));
+  const journey = { unavailable: false, stops: [{ id: '1', state: 'next' }, { id: '5', state: 'departed' }] };
+  const progress = routeStopProgress(stops, journey);
+  assert.deepEqual(progress.map(stop => stop.number), [1, 2, 3, 4, 5, 1]);
+  assert.deepEqual(progress.map(stop => stop.state), [undefined, undefined, undefined, undefined, 'departed', 'next']);
+  assert.ok(routeStopProgress(stops, null).every(stop => stop.state === undefined));
+  journey.stops[0].state = 'current';
+  assert.equal(routeStopProgress(stops, journey).at(-1).state, 'current');
 });

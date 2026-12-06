@@ -23,6 +23,27 @@ export function freshRoutePosition(position?: Position | null, now = Date.now())
   return position && Number.isFinite(age) && age >= 0 && age < routeLivePositionMs ? position : null;
 }
 
+export function routeVehicleDirection(previous: { fix: Position; bearing: number | null } | null, fix: Position) {
+  if (!previous || previous.fix.vehicleId !== fix.vehicleId) return { fix, bearing: null };
+  const elapsed = Date.parse(fix.updatedAt) - Date.parse(previous.fix.updatedAt);
+  if (elapsed <= 0) return previous;
+  if (elapsed >= routeLivePositionMs) return { fix, bearing: null };
+
+  const radians = Math.PI / 180;
+  const from = previous.fix.lat * radians;
+  const to = fix.lat * radians;
+  const longitudeDelta = (fix.lng - previous.fix.lng) * radians;
+  const a = Math.sin((to - from) / 2) ** 2 +
+    Math.cos(from) * Math.cos(to) * Math.sin(longitudeDelta / 2) ** 2;
+  const distance = 12_742_000 * Math.asin(Math.sqrt(Math.min(a, 1)));
+  // Keep the reference fix until movement exceeds typical GPS drift.
+  if (distance < 12) return previous;
+
+  const east = Math.sin(longitudeDelta) * Math.cos(to);
+  const north = Math.cos(from) * Math.sin(to) - Math.sin(from) * Math.cos(to) * Math.cos(longitudeDelta);
+  return { fix, bearing: (Math.atan2(east, north) / radians + 360) % 360 };
+}
+
 export function lastKnownRoutePosition(position?: Position | null, now = Date.now()) {
   const age = positionAge(position, now);
   return position && Number.isFinite(age) && age >= 0 ? position : null;
@@ -64,6 +85,27 @@ export function routeItinerary(publishedStops: DayPlannerData['stops'], map: Pub
   return { stops, pois: (map?.points ?? []).filter(point => point.kind === 'poi'), lines: routes.flatMap(route => route.lines) };
 }
 
+export function routeStopProgress(stops: RouteStop[], journey: JourneySnapshot | null) {
+  if (!stops.length) return [];
+  const liveStops = journey && !journey.unavailable ? journey.stops : [];
+  const byId = new Map(liveStops.map(stop => [stop.id, stop.state]));
+  const last = stops.at(-1);
+  const route = stops.map((stop, index) => ({ id: stop.id, name: stop.place?.name ?? stop.name, number: index + 1, returning: false }));
+  if (stops.length > 1) route.push({ ...route[0], returning: true });
+
+  const first = byId.get(stops[0].id);
+  const returning = stops.length > 1 && (first === 'next' ||
+    (first === 'current' && last && byId.get(last.id) === 'departed'));
+
+  return route.map(({ id, name, number, returning: endpoint }) => {
+    const state = byId.get(id);
+    return {
+      id, name, number, returning: endpoint,
+      state: (number !== 1 || endpoint === Boolean(returning)) && state !== 'upcoming' ? state : undefined,
+    };
+  });
+}
+
 export function nearestRouteStop(location: Coordinate, stops: RouteStop[]) {
   const radians = Math.PI / 180;
   let nearest: { stop: RouteStop; coordinate: Coordinate; distance: number } | null = null;
@@ -90,6 +132,7 @@ export function walkingToNearestStop(stops: RouteStop[], visitor: { coordinate: 
     origin: visitor.coordinate.join(','),
     destination: nearest.coordinate.join(','),
     travelmode: 'walking',
+    dir_action: 'navigate',
   });
   return { ...nearest, url: `https://www.google.com/maps/dir/?${query}` };
 }
