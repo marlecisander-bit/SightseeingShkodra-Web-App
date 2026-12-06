@@ -590,6 +590,9 @@
   padding-block: 65px;
   border-bottom: 1px solid var(--p-line);
 }
+.public-site .p-guide-story > .p-media {
+  border-radius: var(--ss-radius);
+}
 .public-site .p-guide-story h2 {
   font-size: 48px;
 }
