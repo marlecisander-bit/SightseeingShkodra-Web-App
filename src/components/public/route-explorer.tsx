@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BookButton, useBooking } from './booking';
 import { RouteControlIcon } from './route-control-icon';
 import { ProductBookingLink } from './product-booking-link';
@@ -57,6 +57,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const stopLine = useRef<HTMLOListElement>(null);
   const [reset, setReset] = useState(0);
   const [zoom, setZoom] = useState<{delta: number} | null>(null);
+  const panelElement = useRef<HTMLElement>(null);
   const panelClose = useRef<HTMLButtonElement>(null);
   const previousControl = useRef<HTMLElement | null>(null);
   const [findVehicle, setFindVehicle] = useState(0);
@@ -230,6 +231,18 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     }, { enableHighAccuracy: true, timeout: 15_000, maximumAge: 5_000 });
   }
 
+  const dismissPanelOutside = useEffectEvent((event: MouseEvent) => {
+    if (!(event.target instanceof Element) || panelElement.current?.contains(event.target) ||
+        event.target.closest('[aria-controls="route-panel"]')) return;
+    close(false);
+  });
+  useEffect(() => {
+    if (!panel || preview) return;
+    const onClick = (event: MouseEvent) => dismissPanelOutside(event);
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [panel, preview]);
+
   useEffect(() => {
     if (revealedStop === null) return;
     function dismissOutside(event: PointerEvent) {
@@ -280,7 +293,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
           </div>
         </div>}
       </div>
-      {panel && <section className={styles.panel} id="route-panel" aria-label={panel === 'stop' ? selected?.name ?? selectedPoi?.name : panel === 'location' ? 'Boarding directions' : panel === 'tracking' ? 'Tracking details' : panel} data-map-obstacle>
+      {panel && <section ref={panelElement} className={styles.panel} id="route-panel" aria-label={panel === 'stop' ? selected?.name ?? selectedPoi?.name : panel === 'location' ? 'Boarding directions' : panel === 'tracking' ? 'Tracking details' : panel} data-map-obstacle>
         <button ref={panelClose} className={styles.close} type="button" aria-label="Close panel" onClick={() => close()}>×</button>
         <div className={styles.panelBody} data-panel-scroll>
           {panel === 'stop' && selected && <>
