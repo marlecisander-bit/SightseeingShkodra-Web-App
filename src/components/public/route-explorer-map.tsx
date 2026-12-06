@@ -8,7 +8,7 @@ import 'leaflet/dist/leaflet.css';
 import '../../../public/live-map-workspace/css/stop-design.css';
 import type { Position } from '@/modules/tracking/positions';
 import type { Coordinate, PublishedMap, StopDesign } from '@/modules/tracking/published-map';
-import type { RouteBoarding, RouteStop } from '@/modules/tracking/route-itinerary';
+import { routeVehicleDirection, type RouteBoarding, type RouteStop } from '@/modules/tracking/route-itinerary';
 import styles from './route-explorer.module.css';
 
 type Props = {
@@ -17,6 +17,7 @@ type Props = {
   zoom: { delta: number } | null;
   visitor: { coordinate: Coordinate; accuracy: number } | null; centerVisitor: boolean; locationTarget?: Coordinate;
   onSelect: (id: string) => void;
+  attachStopNames?: boolean;
 };
 
 function mapObstacles(canvas: HTMLElement) {
@@ -55,11 +56,12 @@ const initialCenter: Coordinate = [42.069, 19.512];
 const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, zoom, visitor, centerVisitor, locationTarget, onSelect }: Props) {
+export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, zoom, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const pins = useRef(new Map<string, L.Marker>());
   const van = useRef<L.Marker | null>(null);
+  const vanDirection = useRef<ReturnType<typeof routeVehicleDirection> | null>(null);
   const lastFit = useRef<number | null>(null);
   const lastFind = useRef(0);
   const vehicleLat = (vehicle ?? lastKnownVehicle)?.lat;
@@ -81,6 +83,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     });
     const obstacles = [
       ...symbols,
+      ...Array.from(canvas.querySelectorAll('[data-attached-stop-name]'), label => label.getBoundingClientRect()),
       ...mapObstacles(canvas),
     ];
     for (const [id, marker] of markers) {
@@ -129,7 +132,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     const markers = pins.current;
     for (const route of routes) for (const line of route.lines) {
       L.polyline(line, {
-        color: route.color === 'var(--ss-route)' ? '#d90000' : route.color,
+        color: route.color === 'var(--ss-route)' ? 'var(--ss-route-red, #d90000)' : route.color,
         weight: route.weight ?? 6, opacity: .92,
         dashArray: route.lineStyle === 'dashed' ? '12 8' : route.lineStyle === 'dotted' ? '2 8' : undefined,
         interactive: false,
@@ -141,8 +144,10 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       const content = document.createElement('span');
       const label = document.createElement('span');
       label.className = design ? `stop-name-pill ${styles.photoCaption}` : styles.pinCaption;
-      label.dataset.mapCaption = '';
-      label.textContent = start ? 'Start here' : name;
+      const attachName = Boolean(design && attachStopNames);
+      if (attachName) label.dataset.attachedStopName = '';
+      else label.dataset.mapCaption = '';
+      label.textContent = start && !attachName ? 'Start here' : name;
       if (design) {
         content.className = 'stop-marker-shell';
         const portrait = document.createElement('span');
@@ -209,7 +214,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     if (boarding?.coordinate) addPin('boarding', boarding.coordinate, '●', boarding.name, stops.find(stop => stop.id === boarding.stopId)?.design);
     placeLabels();
     return () => { group.remove(); markers.clear(); };
-  }, [boarding, pois, routes, stops]);
+  }, [attachStopNames, boarding, pois, routes, stops]);
 
   useEffect(() => {
     const instance = map.current;
@@ -255,21 +260,39 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
 
   useEffect(() => {
     const displayed = vehicle ?? lastKnownVehicle;
-    if (!displayed) { van.current?.remove(); van.current = null; return; }
+    if (!displayed) {
+      van.current?.remove();
+      van.current = null;
+      vanDirection.current = null;
+      return;
+    }
     if (!map.current) return;
     const point: Coordinate = [displayed.lat, displayed.lng];
     const label = vehicle ? 'Live sightseeing van' : 'Sightseeing van, GPS updates unavailable';
     if (!van.current) {
+      const image = document.createElement('img');
+      image.src = '/live-map-workspace/assets/brand/sightseeing-van.svg';
+      image.className = styles.vanMarker;
       van.current = L.marker(point, {
-        icon: L.icon({ iconUrl: '/live-map-workspace/assets/brand/sightseeing-van.svg', className: styles.vanMarker,
+        icon: L.divIcon({ html: image, className: '',
           iconSize: [58, 38], iconAnchor: [29, 19] }),
         pane: 'tourVehicle', keyboard: false, interactive: false,
       }).addTo(map.current);
     } else van.current.setLatLng(point);
-    const icon = van.current.getElement();
-    icon?.setAttribute('alt', label);
-    if (vehicle) icon?.setAttribute('title', label);
-    else icon?.removeAttribute('title');
+    const icon = van.current.getElement()?.querySelector('img');
+    if (vehicle) vanDirection.current = routeVehicleDirection(vanDirection.current, vehicle);
+    if (icon) {
+      icon.alt = label;
+      if (vehicle) {
+        icon.title = label;
+        const bearing = vanDirection.current?.bearing;
+        // The artwork faces west at zero rotation.
+        icon.style.rotate = bearing == null ? '' : `${bearing - 270}deg`;
+      } else {
+        icon.removeAttribute('title');
+      }
+    }
+    if (!vehicle) vanDirection.current = null;
   }, [vehicle, lastKnownVehicle]);
 
   useEffect(() => {
