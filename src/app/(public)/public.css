@@ -153,6 +153,22 @@
   padding: 8px 0;
   color:var(--brand-text);
 }
+.public-site .p-boarding-pass-actions > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ss-touch);
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--brand-red);
+  border-radius: var(--ss-radius-control);
+  background: var(--ss-white);
+  color: var(--brand-text);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.public-site .p-boarding-pass-actions > a:hover { background: var(--brand-red-soft); }
 .public-site .p-media {
   position: relative;
   width: 100%;
