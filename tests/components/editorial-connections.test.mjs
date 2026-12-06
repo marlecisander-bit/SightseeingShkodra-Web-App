@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
+import {JSDOM} from 'jsdom';
 import {initialWebsiteContent as initial,editableWebsiteSections} from '../../src/modules/content/website-schema.ts';
 import {editorialMetadata} from '../../src/modules/content/seo.ts';
 import {emptyHomepage} from '../../src/modules/content/homepage.ts';
@@ -26,6 +27,26 @@ test('real public components consume edited route presentation, labels and canon
  assert.ok(render(ExploreView,{c,places:[place]}).includes(c['labels.guide']));
  const hidden=render(HomepageView,{home,content:{...c,'intro.showOnHomepage':'false'},planner,places:[],reviews});
  assert.equal(hidden.includes('id="home-ticket"'),false);assert.equal(hidden.includes(home.product.description),false);
+});
+test('Explore attraction pins prefer published Maps links, then coordinates, then a local search', () => {
+ const custom='https://maps.app.goo.gl/Test123';
+ const places=[
+  {...place, name:'Custom attraction', mapsUrl:custom, lat:42, lng:19},
+  {...place, id:'coordinates', name:'Coordinate attraction', lat:42, lng:19},
+  {...place, id:'search', name:'Search attraction'},
+ ];
+ const {window}=new JSDOM(render(ExploreView,{c,places}));
+ try {
+  const pins=[...window.document.querySelectorAll('.p-guide-map-pin')];
+  assert.equal(pins.length,3);
+  assert.equal(pins[0].href,custom);
+  assert.equal(new URL(pins[1].href).searchParams.get('query'),'42,19');
+  assert.equal(new URL(pins[2].href).searchParams.get('query'),'Search attraction, Shkodra, Albania');
+  for (const [index,pin] of pins.entries()) {
+   assert.equal(pin.target,'_blank');
+   assert.equal(pin.getAttribute('aria-label'),`Open ${places[index].name} in Google Maps`);
+  }
+ } finally {window.close();}
 });
 test('all four page SEO owners supply title, description and social image without changing robots',()=>{
  for(const prefix of ['bookPage','routePage','faqPage','explorePage']){const data={...initial,[prefix+'.seoTitle']:'Edited title',[prefix+'.seoDescription']:'Edited description',[prefix+'.seoImage']:'/images/castle.webp',[prefix+'.seoAlt']:'Edited alt'};const meta=editorialMetadata('/test',prefix,data,false);assert.equal(meta.title,'Edited title');assert.equal(meta.description,'Edited description');assert.deepEqual(meta.openGraph.images,[{url:'/images/castle.webp',alt:'Edited alt'}]);assert.equal(meta.robots.index,false);}
