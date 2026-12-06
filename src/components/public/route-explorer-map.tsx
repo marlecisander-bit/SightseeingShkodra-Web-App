@@ -14,7 +14,6 @@ import styles from './route-explorer.module.css';
 type Props = {
   routes: PublishedMap['routes']; stops: RouteStop[]; pois: PublishedMap['points']; boarding: RouteBoarding | null;
   vehicle: Position | null; lastKnownVehicle: Position | null; findVehicle: number; followingVan: boolean; onManualView: () => void; selected: string | null; reset: number;
-  zoom: { delta: number } | null;
   visitor: { coordinate: Coordinate; accuracy: number } | null; centerVisitor: boolean; locationTarget?: Coordinate;
   onSelect: (id: string) => void;
   attachStopNames?: boolean;
@@ -56,7 +55,7 @@ const initialCenter: Coordinate = [42.069, 19.512];
 const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, zoom, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false }: Props) {
+export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false }: Props) {
   const surface = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const pins = useRef(new Map<string, L.Marker>());
@@ -346,10 +345,6 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     });
     return () => cancelAnimationFrame(frame);
   }, [centerVisitor, visitor, targetLat, targetLng]);
-
-  useEffect(() => {
-    if (zoom && map.current) map.current.setZoom(map.current.getZoom() + zoom.delta, { animate: false });
-  }, [zoom]);
 
   return <div ref={surface} className={styles.canvas} role="region" aria-label="Interactive tour map"
     onWheelCapture={onManualView} onDoubleClickCapture={onManualView}

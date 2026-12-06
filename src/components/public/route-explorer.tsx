@@ -56,7 +56,6 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const [revealedStop, setRevealedStop] = useState<string | null>(null);
   const stopLine = useRef<HTMLOListElement>(null);
   const [reset, setReset] = useState(0);
-  const [zoom, setZoom] = useState<{delta: number} | null>(null);
   const panelElement = useRef<HTMLElement>(null);
   const panelClose = useRef<HTMLButtonElement>(null);
   const previousControl = useRef<HTMLElement | null>(null);
@@ -267,8 +266,8 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     <div className={styles.workspace}>
       <div className={styles.map}>
         {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map attachStopNames routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
-          selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} zoom={zoom} onSelect={choose} /></MapBoundary>}
-        {!preview && !lastKnownVehicle && <p className={styles.mapStatus}>{vehicle ? 'Live position' : 'Route preview'}</p>}
+          selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose} /></MapBoundary>}
+        {!preview && vehicle && <p className={styles.mapStatus}>Live position</p>}
         {!preview && stopProgress.length > 0 && <ol ref={stopLine} className={styles.stopProgress} aria-label="Route progress" data-map-obstacle>
           {stopProgress.map(({ id, name, number, state, returning }, index) => {
             const key = returning ? 'return' : id;
@@ -285,13 +284,9 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
             </li>;
           })}
         </ol>}
-        {!preview && <div className={styles.mapTools} role="group" aria-label="Map view" data-map-obstacle data-map-tools>
-          {trackingError && !staticMap && <button type="button" onClick={() => refreshTracking.current?.()}>Retry tracking</button>}
-          <div className={styles.zoomControls}>
-            <button type="button" aria-label="Zoom in" onClick={() => { setFollowingVan(false); setZoom({ delta: 1 }); }}>+</button>
-            <button type="button" aria-label="Zoom out" onClick={() => { setFollowingVan(false); setZoom({ delta: -1 }); }}>−</button>
-          </div>
-        </div>}
+        {!preview && trackingError && !staticMap &&
+          <button className={styles.retryTracking} type="button" data-map-obstacle
+            onClick={() => refreshTracking.current?.()}>Retry tracking</button>}
       </div>
       {panel && <section ref={panelElement} className={styles.panel} id="route-panel" aria-label={panel === 'stop' ? selected?.name ?? selectedPoi?.name : panel === 'location' ? 'Boarding directions' : panel === 'tracking' ? 'Tracking details' : panel} data-map-obstacle>
         <button ref={panelClose} className={styles.close} type="button" aria-label="Close panel" onClick={() => close()}>×</button>
