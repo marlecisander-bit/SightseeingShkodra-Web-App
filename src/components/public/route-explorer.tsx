@@ -85,7 +85,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const canTrack = routes.length > 0 && live.mapVersion !== null;
   const vehicle = canTrack ? live.position : null;
   const lastKnownVehicle = canTrack && !vehicle ? live.lastKnown : null;
-  const stopProgress = routeStopProgress(stops, vehicle && map === data.map ? live.journey : null);
+  const stopProgress = routeStopProgress(stops, vehicle ? live.journey : null);
   const lastKnownTime = observedAt ? new Intl.DateTimeFormat('en-GB', {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Tirane',
   }).format(new Date(observedAt)) : null;
