@@ -20,3 +20,18 @@
  --ss-destination-lake:var(--ss-turquoise); --ss-destination-castle:var(--ss-yellow); --ss-destination-centre:var(--ss-primary); --ss-destination-bridge:var(--ss-green); --ss-route:var(--ss-turquoise);
  --brand-red:var(--ss-primary); --brand-red-hover:var(--ss-primary-hover); --brand-red-active:var(--ss-primary-active); --brand-red-soft:var(--ss-primary-soft); --brand-red-border:var(--ss-primary-border); --brand-on-red:var(--ss-white); --brand-text:var(--ss-primary); --brand-focus:var(--ss-focus);
 }
+
+.public-site {
+ --ss-primary:var(--ss-route-red);
+ --ss-primary-hover:#BF0000;
+ --ss-primary-active:#A60000;
+ --ss-primary-soft:#FDEBEB;
+ --ss-primary-border:#F3B8B8;
+ --ss-destination-centre:var(--ss-primary);
+ --brand-red:var(--ss-primary);
+ --brand-red-hover:var(--ss-primary-hover);
+ --brand-red-active:var(--ss-primary-active);
+ --brand-red-soft:var(--ss-primary-soft);
+ --brand-red-border:var(--ss-primary-border);
+ --brand-text:var(--ss-primary);
+}

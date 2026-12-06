@@ -1,4 +1,5 @@
 "use client";
+import { bookYourDay } from '@/modules/content/website-schema';
 import { reservationLabel } from '@/modules/booking/products';
 import { normalizeCustomerPhone } from "@/modules/booking/customer-phone";
 import { trackBookingEvent } from "@/modules/analytics/browser";
@@ -339,7 +340,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
               {order.bookingStatus === "confirmed"
                 ? <CompactBookingPass order={order} title={product?.title} customerName={submitted?.name??customer.name}/>
                 : <BookingPassCard order={order}/>}
-              {(!compactTickets || order.bookingStatus !== "confirmed") && <Button className="p-button p-button-booking" onClick={reset}>Book another day</Button>}
+              {(!compactTickets || order.bookingStatus !== "confirmed") && <Button className="p-button p-button-booking" onClick={reset}>{bookYourDay}</Button>}
             </>
           ) : active ? (
             <form id={checkoutFormId}

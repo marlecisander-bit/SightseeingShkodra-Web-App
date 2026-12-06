@@ -1,3 +1,4 @@
+import { bookYourDay } from '@/modules/content/website-schema';
 import Link from 'next/link';
 import {availabilityPresentation} from '@/modules/booking/product-availability';
 import type {BookableProduct} from '@/modules/booking/products';
@@ -22,7 +23,7 @@ export function TourSummary({products,content,meeting,inclusions}:{products:Book
  {inclusions[product.id]&&<><h4>Inclusions</h4><p className={styles.copy}>{inclusions[product.id]}</p></>}
  {meeting&&<><h4>Boarding point</h4><p>{meeting.name}{meeting.directions&&<> — {meeting.directions}</>}</p><a href={meeting.url}>{meeting.label}</a></>}
  <p>Check your selected date for operating departures, current prices and available seats. Your confirmation contains the exact meeting details.</p>
- {product.active===false?<p>{product.unavailableMessage||'Temporarily unavailable'}</p>:<Link href={'/book?productId='+product.id} scroll={false}>Book {product.title}</Link>}
+ {product.active===false?<p>{product.unavailableMessage||'Temporarily unavailable'}</p>:<Link href={'/book?productId='+product.id} scroll={false}>{bookYourDay}</Link>}
  {url&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd({'@context':'https://schema.org','@type':'TouristTrip','@id':url,url,name:product.title,description,provider:{'@id':origin+'/#organization'},...(stops.length?{itinerary:{'@type':'ItemList',itemListElement:stops.map((name,index)=>({'@type':'ListItem',position:index+1,name}))}}:{})})}}/>}
  </article>;
  })}</div></details>;

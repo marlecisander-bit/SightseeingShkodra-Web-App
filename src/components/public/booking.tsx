@@ -10,7 +10,7 @@ import { passengerCount, type PassengerCounts } from "@/modules/booking/passenge
 
 import Link from "next/link";
 import { activeNavigation, publicNavigation } from "@/modules/content/navigation";
-import { visibleWebsiteLink, homepageVisible, initialWebsiteContent, type WebsiteContent } from "@/modules/content/website-schema";
+import { bookYourDay, visibleWebsiteLink, homepageVisible, initialWebsiteContent, type WebsiteContent } from "@/modules/content/website-schema";
 import { BrandLogo } from "./brand-logo";
 import {
   createContext,
@@ -248,7 +248,7 @@ export function BookButton({
   children, className = "", ariaLabel, onClick,
 }: {children?:ReactNode;className?:string;ariaLabel?:string;onClick?:()=>void}) {
   const {product,preview,open}=useBooking();
-  const label=children??(product?.mode==="selected_departure"&&/panorama/i.test(product.title)?"Book Panorama Tour":"Book your day");
+  const label=children??bookYourDay;
   if(preview)return <button type="button" aria-haspopup="dialog" aria-label={ariaLabel}
     className={`p-button p-button-booking ${className}`} onClick={event=>{onClick?.();open(event.currentTarget,true);}}>{label}</button>;
   return <Link scroll={false} href={product?`/book?productId=${product.id}`:"/book"} aria-label={ariaLabel}
@@ -386,7 +386,6 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
   const pathname = previewPathname ?? currentPathname;
   const inBooking = pathname === "/book" || pathname.startsWith("/booking/");
   const [heroVisible, setHeroVisible] = useState(true);
-  const {product} = useBooking();
   const [hash, setHash] = useState("");
   const headerRef = useRef<HTMLElement>(null);
   const [mobileHeadlineCovered,setMobileHeadlineCovered]=useState(false);
@@ -477,7 +476,7 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
     <Link href="/" aria-label="Sightseeing Shkodra homepage" data-checkout-back><BrandLogo light/></Link>
     <Link href="/faq" target="_blank" rel="noopener noreferrer">Help</Link>
   </header>;
-  const bookingLabel=product?.mode==="selected_departure"&&/panorama/i.test(product.title)?"Book Panorama Tour":c["nav.book"];
+  const bookingLabel = previewPathname ? c["nav.book"] : bookYourDay;
   return (
     <>
       <header ref={headerRef}
@@ -519,7 +518,7 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
           {inBooking ? <Link className="p-menu-back" href="/" onClick={() => setMenu(false)}>Back to website</Link> : <Link href="/book" scroll={false} className="p-button p-button-booking p-menu-book" onClick={()=>setMenu(false)}>{bookingLabel}</Link>}
         </nav>
         <span className="p-language" title="More languages coming soon" aria-label="English; more languages coming soon">EN</span>
-        {inBooking ? <Link className="p-header-back" href="/">Back to website</Link> : <Link href="/book" scroll={false} className="p-button p-button-booking p-header-book" aria-label={bookingLabel}><span className="p-header-book-full">{bookingLabel}</span><span className="p-header-book-compact" aria-hidden="true">Book</span></Link>}
+        {inBooking ? <Link className="p-header-back" href="/">Back to website</Link> : <Link href="/book" scroll={false} className="p-button p-button-booking p-header-book">{bookingLabel}</Link>}
         <button
           ref={menuToggle}
           className="p-menu-toggle"

@@ -10,7 +10,7 @@ import { plannerClock, type DayPlannerData } from '@/modules/content/day-planner
 import type { StopPhotos } from '@/modules/content/stop-photos';
 import { nearbyBoardingAccuracy, routeBoarding, routeItinerary, routeStopProgress, walkingBoarding, walkingToNearestStop, type RoutePlace } from '@/modules/tracking/route-itinerary';
 import { expireRouteStatus, routeStatusDeadline, type RouteStatus } from '@/modules/tracking/route-status';
-import { safeWebsiteImage, sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
+import { bookYourDay, safeWebsiteImage, sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
 import type { MeetingPoint } from '@/modules/booking/meeting-point';
 import { mapForPublicOffer, type Coordinate, type PublishedMap } from '@/modules/tracking/published-map';
 import styles from './route-explorer.module.css';
@@ -346,8 +346,8 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
               {times?.length ? <ul className={styles.times} aria-label="Departure times">
                 {times.map(time => <li key={time}><time dateTime={time}>{time}</time></li>)}
               </ul> : <p>{times ? 'No service scheduled today.' : scheduleLoaded ? 'The timetable is currently unavailable.' : 'Loading the timetable…'}</p>}
-              {activeProduct ? <ProductBookingLink className="p-button p-button-booking" product={activeProduct}>Check availability</ProductBookingLink>
-                : <BookButton>Check availability</BookButton>}
+              {activeProduct ? <ProductBookingLink className="p-button p-button-booking" product={activeProduct}>{bookYourDay}</ProductBookingLink>
+                : <BookButton />}
             </div>
           </>}
         </div>
