@@ -1,6 +1,6 @@
 .section.section { background:#fff; padding:48px 0; }
 .heading { max-width:720px; margin:0 auto 28px; text-align:center; overflow-wrap:anywhere; }
-.heading .eyebrow { color:var(--ss-primary,#b6003e); }
+.heading .eyebrow { color:var(--ss-primary); }
 .heading.heading h2 { margin:8px 0 16px; }
 .heading > p:last-child { margin-bottom:0; color:#565656; line-height:1.6; }
 .grid { list-style:none; display:flex; flex-wrap:wrap; justify-content:center; align-items:stretch; gap:20px; padding:0; margin:0; }
@@ -10,9 +10,9 @@
 .logo { display:block; position:relative; width:min(100%,120px); height:80px; flex-shrink:0; }
 .name { font-size:14px; font-weight:600; line-height:1.4; }
 .card p { margin:10px 0 0; color:#565656; font-size:12px; line-height:1.5; }
-.card a:focus-visible,.cta:focus-visible { outline:3px solid #b6003e; outline-offset:4px; }
+.card a:focus-visible,.cta:focus-visible { outline:3px solid var(--ss-primary); outline-offset:4px; }
 .action { margin-top:28px; text-align:center; }
-.cta { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 20px; border:1px solid #b6003e; border-radius:8px; color:#b6003e; text-decoration:none; font-weight:600; overflow-wrap:anywhere; max-width:100%; box-sizing:border-box; }
-@media(hover:hover){.card a:hover .name{color:#b6003e;text-decoration:underline;}.cta:hover{background:#fff3f7;}}
+.cta { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 20px; border:1px solid var(--ss-primary); border-radius:8px; color:var(--ss-primary); text-decoration:none; font-weight:600; overflow-wrap:anywhere; max-width:100%; box-sizing:border-box; }
+@media(hover:hover){.card a:hover .name{color:var(--ss-primary);text-decoration:underline;}.cta:hover{background:var(--ss-primary-soft);}}
 @media(min-width:640px){.heading{margin-bottom:36px;}.grid{gap:24px;}.logo{height:88px;}.section.section{padding:64px 0;}.card{flex-basis:200px;width:200px;min-height:184px;padding:20px 24px;}}
 @media(min-width:1024px){.section.section{padding-bottom:80px;}}

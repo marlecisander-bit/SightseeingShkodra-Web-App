@@ -4,7 +4,7 @@
  .icons{display:flex;flex-wrap:wrap;gap:4px;}
  .icons button{display:grid;place-items:center;flex:0 0 44px;min-width:44px;min-height:44px;padding:10px;border:1px solid #e5e4dd;border-radius:11px;background:#f5f6f5;color:#3e4240;cursor:pointer;}
  .icons button[aria-expanded=true]{background:#fff3c1;border-color:#dfc64e;color:#4b3b06;}
- .icons button:focus-visible{outline:3px solid var(--ss-primary,#761e35);outline-offset:2px;}
+ .icons button:focus-visible{outline:3px solid var(--ss-primary);outline-offset:2px;}
  .icons svg{width:22px;height:22px;}
  .helper{font-size:.6875rem!important;line-height:1.4!important;color:#62665f;margin:5px 0 0!important;}
 }

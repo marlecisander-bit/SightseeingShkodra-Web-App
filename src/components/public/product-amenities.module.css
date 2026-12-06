@@ -31,13 +31,13 @@
 .sheet h2{margin:0;font-size:22px;line-height:1.25;}
 .sheet p{margin:6px 0 0;font-size:14px;line-height:1.4;overflow-wrap:anywhere;}
 .sheet button{display:grid;place-items:center;flex-shrink:0;min-width:44px;min-height:44px;border:0;border-radius:50%;background:#f3f6f6;color:inherit;font:inherit;font-size:28px;cursor:pointer;}
-.sheet button:focus-visible{outline:3px solid var(--ss-primary,#761e35);outline-offset:2px;}
+.sheet button:focus-visible{outline:3px solid var(--ss-primary);outline-offset:2px;}
 .contents{min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px 24px 24px;}
 .contents ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0;}
 .contents li{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px;border:1px solid #edf0f1;border-radius:8px;font-size:14px;line-height:1.5;overflow-wrap:anywhere;}
 .contents li svg{width:18px;height:18px;flex-shrink:0;}
 
-.contents:focus-visible{outline:2px solid var(--ss-primary,#761e35);outline-offset:-3px;}
+.contents:focus-visible{outline:2px solid var(--ss-primary);outline-offset:-3px;}
 
 @media(max-width:599px){.amenities{margin-top:0;}}
 

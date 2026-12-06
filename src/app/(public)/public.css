@@ -1172,7 +1172,6 @@ body:has(.p-booking-dialog[open]) {
 .public-site .p-legal-text{white-space:pre-wrap;overflow-wrap:anywhere;max-width:75ch;line-height:1.75;}
 
 /* One header and booking action; mobile CTA follows the actual hero action. */
-.public-site .p-header-book-compact{display:none}
 @media(max-width:900px){
  .public-site .p-header{--p-header-height:68px;gap:10px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
  .public-site .p-header .p-brand-logo{width:145px}
@@ -1181,8 +1180,6 @@ body:has(.p-booking-dialog[open]) {
  .public-site .p-header[data-mobile-book="true"] .p-header-book{visibility:visible;pointer-events:auto}
  .public-site .p-header .p-menu-toggle{order:2;margin-left:0;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0}
  .public-site .p-header:has(.p-header-back) .p-menu-toggle{margin-left:auto}
- .public-site .p-header-book-full{display:none}
- .public-site .p-header-book-compact{display:inline}
  .public-site .p-header.p-header-home[data-mobile-solid="false"]{background:transparent}
  .public-site .p-header.p-header-home[data-mobile-solid="true"]{background:var(--ss-route-red);text-shadow:none}
 }
@@ -1323,7 +1320,6 @@ body:has(.p-booking-dialog[open]) {
 .public-site .p-header .p-navigation{margin-left:auto;gap:26px;flex:0 1 auto;justify-content:flex-end;font-size:14px;font-weight:600;}
 .public-site .p-header .p-language{display:flex;align-items:center;min-height:44px;font-size:12px;padding:0 0 0 18px;margin:0;white-space:nowrap;}
 .public-site .p-header .p-header-book{display:inline-flex;visibility:visible;pointer-events:auto;height:44px;min-height:44px;padding:8px 18px;width:auto;white-space:nowrap;border-radius:11px;text-shadow:none;}
-.public-site .p-header-book-full{display:inline;}.public-site .p-header-book-compact{display:none;}
 .public-site .p-navigation a[aria-current] .p-nav-label::after{height:2px;}
 .public-site .p-header-home:not(.p-header-solid){background:linear-gradient(180deg,rgba(18,25,28,.42),transparent) no-repeat;}
 @media(min-width:1101px){.public-site .p-header .p-menu-toggle{display:none;}.public-site .p-header .p-navigation .p-menu-book,.public-site .p-header .p-navigation .p-menu-back{display:none;}}
@@ -1381,10 +1377,9 @@ body:has(.p-booking-dialog[open]) {
 /* Header shading belongs to the global public shell, not a CSS Module. */
 @media(min-width:901px){.public-site:has(#home-hero) .p-header-home:not(.p-header-solid){background:linear-gradient(180deg,rgba(18,25,28,.42),transparent) no-repeat;}}
 
-/* Compact homepage phone header; other routes and desktop keep their geometry. */
+/* Compact homepage phone header height. */
 @media(max-width:599px){
  .public-site:has(#home-hero) .p-header.p-header-home{--p-header-height:60px;height:calc(60px + env(safe-area-inset-top));padding-block:calc(8px + env(safe-area-inset-top)) 8px;}
- .public-site:has(#home-hero) .p-header .p-brand-logo{width:112px;}
 }
 
 /* Route controls own the map viewport and its safe-area clearance. */

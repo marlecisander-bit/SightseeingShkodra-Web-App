@@ -9,6 +9,8 @@ import { parseAmenities, focalPositions } from "./hero-amenities";
 import { pageSections } from "./page-sections";
 import { destinations } from "../public-preview/contracts";
 
+export const bookYourDay = "Book your day";
+
 export type WebsiteContent = Record<string, string>;
 export type WebsiteField = { key: string; label: string; initial: string; kind: "text" | "image" | "link" | "position" | "amenities" | "visibility" | "external" | "legal" | "publication" | "toggle" | "phone" | "faq" | "destination"; max: number; optional?: boolean };
 const field = (key: string, label: string, initial: string, kind: WebsiteField["kind"] = "text"): WebsiteField => ({ key, label, initial, kind, max: kind === "text" ? 700 : 2000 });
@@ -64,7 +66,7 @@ export const websiteSections: {id:string;title:string;fields:WebsiteField[]}[] =
     f("hero.desktop", "Desktop hero image", "/images/lake.webp", "image"), f("hero.mobile", "Mobile hero image", "/images/lake.webp", "image"),
     f("hero.desktopPosition", "Desktop focal position", "center center", "position"), f("hero.mobilePosition", "Mobile focal position", "center center", "position"),
     f("hero.alt", "Hero image description", "The Buna River and Lake Shkodra stretching towards the mountains, viewed from Rozafa Castle"),
-    f("hero.book", "Booking button label", "Book your day"), f("hero.track", "Map link label", "Track live"),
+    f("hero.book", "Booking button label", bookYourDay), f("hero.track", "Map link label", "Track live"),
     f("hero.discover", "Scroll link label", "Discover your day"),
   ] },
   { id: "heroAmenities", title: "Hero amenities", fields: [{key:"hero.amenities", label:"Hero amenities", initial:"[]", kind:"amenities" as const, max:30000}] },
@@ -102,7 +104,7 @@ export const websiteSections: {id:string;title:string;fields:WebsiteField[]}[] =
   { id: "final", title: "Final booking invitation", fields: [f("final.eyebrow", "Eyebrow", "LESS RUSH. MORE SHKODRA."), f("final.title", "Heading", "A day you’ll"), f("final.emphasis", "Emphasized heading", "make your own."), f("final.book", "Booking button label", "Book your day"), f("final.image", "Banner image", "/images/castle.webp", "image"), f("final.alt", "Image description", "Rozafa Castle and the green landscape around Shkodra")] },
   { id: "navigation", title: "Navigation", fields: [f("nav.home", "Home link label", "Home"),
     ...[["Home", "/"], ["Route", "/#route"], ["Explore Shkodra", "/explore"], ["Live map", "/live"], ["FAQ", "/faq"]].flatMap(([label, link], i) => [f(`nav.${i}.label`, `Link ${i + 1} label`, label), f(`nav.${i}.link`, `Link ${i + 1} destination`, link, "link")]),
-    f("nav.book", "Header booking button", "Book your day"), f("nav.mobileBook", "Mobile booking button", "Book your day"), f("nav.mobileMap", "Mobile map link label", "Live van"),
+    f("nav.book", "Header booking button", bookYourDay), f("nav.mobileBook", "Mobile booking button", bookYourDay), f("nav.mobileMap", "Mobile map link label", "Live van"),
   ] },
   { id: "footer", title: "Footer", fields: [f("footer.line1", "Tagline first line", "A little closer to the place."), f("footer.line2", "Tagline second line", "A little more of your own pace."),
     ...[["Route & Live Map", "/route"], ["Live map", "/live"], ["Explore Shkodra", "/explore"], ["Questions & answers", "/faq"], ["Photography credits", "/credits"], ["Staff sign-in", "/admin"]].flatMap(([label, link], i) => [f(`footer.${i}.label`, `Link ${i + 1} label`, label), f(`footer.${i}.link`, `Link ${i + 1} destination`, link, "link")]),
@@ -116,8 +118,8 @@ for (const section of websiteSections) {
 }
 // Retain the stored schema and historical showcase headings without offering obsolete controls.
 const homepageEditorOrder = ["hero","homeRoute","route","reviews","partners"];
-export const homepageEditorSections = websiteSections.filter(s => !["seasonal","heroAmenities","intro","how","live","departures","notebook","final","faq","whatsapp","destinations","navigation","footer","seo",...legalSections.map(s=>s.id),...pageSections.map(p=>p.id),...editorialSections.filter(p=>p.id!=="homeRoute").map(p=>p.id)].includes(s.id)).map(s => s.id === "hero" ? {...s,fields:s.fields.filter(f=>!["hero.description","hero.track","hero.discover"].includes(f.key))} : s.id === "reviews" ? {...s,title:"Guest Reviews",fields:s.fields.filter(f => f.key !== "reviews.second")} : s.id === "route" ? {...s,fields:s.fields.filter(f=>f.key!=="route.text")} : s.id === "how" ? {...s,title:"How it works"} : s).sort((a,b)=>homepageEditorOrder.indexOf(a.id)-homepageEditorOrder.indexOf(b.id));
-export const globalEditorSections = websiteSections.filter(s=>["seasonal","whatsapp","navigation","footer","seo",...legalSections.map(s=>s.id)].includes(s.id)).map(s=>s.id==="footer"?{...s,fields:footerFields}:s.id==="navigation"?{...s,fields:s.fields.filter(f=>!["nav.mobileBook","nav.mobileMap"].includes(f.key))}:s.id==="seo"?{...s,fields:s.fields.filter(f=>!["seo.image","seo.alt"].includes(f.key))}:s);
+export const homepageEditorSections = websiteSections.filter(s => !["seasonal","heroAmenities","intro","how","live","departures","notebook","final","faq","whatsapp","destinations","navigation","footer","seo",...legalSections.map(s=>s.id),...pageSections.map(p=>p.id),...editorialSections.filter(p=>p.id!=="homeRoute").map(p=>p.id)].includes(s.id)).map(s => s.id === "hero" ? {...s,fields:s.fields.filter(f=>!["hero.description","hero.track","hero.discover","hero.book"].includes(f.key))} : s.id === "reviews" ? {...s,title:"Guest Reviews",fields:s.fields.filter(f => f.key !== "reviews.second")} : s.id === "route" ? {...s,fields:s.fields.filter(f=>f.key!=="route.text")} : s.id === "how" ? {...s,title:"How it works"} : s).sort((a,b)=>homepageEditorOrder.indexOf(a.id)-homepageEditorOrder.indexOf(b.id));
+export const globalEditorSections = websiteSections.filter(s=>["seasonal","whatsapp","navigation","footer","seo",...legalSections.map(s=>s.id)].includes(s.id)).map(s=>s.id==="footer"?{...s,fields:footerFields}:s.id==="navigation"?{...s,fields:s.fields.filter(f=>!["nav.book","nav.mobileBook","nav.mobileMap"].includes(f.key))}:s.id==="seo"?{...s,fields:s.fields.filter(f=>!["seo.image","seo.alt"].includes(f.key))}:s);
 export const publicPageEditorSections = [...editorialSections.filter(s=>s.id!=="homeRoute").map(s=>s.id==="editorialLabels"?{...s,fields:s.fields.filter(f=>!["labels.tour","labels.ticket","labels.faq","bookingDialog.text","bookingDialog.title"].includes(f.key))}:s.id==="routePage"?{...s,fields:[...s.fields.filter(f=>f.key!=="routePage.mapAction"),...websiteSections.find(section=>section.id==="departures")!.fields.filter(f=>f.kind==="visibility")]}:s),...pageSections.filter(s=>!["tourPage","bookPage"].includes(s.id)),websiteSections.find(s=>s.id==="faq")!];
 export const editableWebsiteSections: {id:string;title:string;fields:WebsiteField[]}[] = [...homepageEditorSections, ...globalEditorSections, ...publicPageEditorSections];
 export const websiteEditorGroups = {homepage:homepageEditorSections,destinations:[],pages:publicPageEditorSections,global:globalEditorSections};
