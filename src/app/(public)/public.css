@@ -267,6 +267,23 @@
   align-items: center;
   gap: var(--ss-space-4);
 }
+.public-site .p-guide-story .p-button-group:has(> .p-button + .p-button) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  max-inline-size: 22rem;
+}
+.public-site .p-guide-story .p-button-group:has(> .p-button + .p-button) > .p-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: normal;
+}
 .public-site .p-booking-bar {
   padding: 28px 0 18px;
   display: grid;
