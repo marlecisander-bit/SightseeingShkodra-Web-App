@@ -4,14 +4,13 @@ import { editableWebsiteSections, initialWebsiteContent, validateWebsiteContent,
 
 test("hero amenities and obsolete mobile labels remain stored without active editors", () => {
   const editable = new Set(editableWebsiteSections.flatMap(section => section.fields.map(field => field.key)));
-  const saved = {...initialWebsiteContent, "nav.mobileBook":"Previously saved booking label", "nav.mobileMap":"Previously saved map label"};
-  for (const key of ["nav.mobileBook", "nav.mobileMap"]) {
+  const saved = {...initialWebsiteContent, "nav.mobileBook":"Previously saved booking label", "nav.mobileMap":"Previously saved map label", "nav.book":"Historical header label", "hero.book":"Historical tour label"};
+  for (const key of ["nav.mobileBook", "nav.mobileMap", "nav.book", "hero.book"]) {
     assert.equal(editable.has(key), false);
     assert.equal(validateWebsiteContent(saved)[key], saved[key]);
   }
   assert.equal(editable.has("hero.amenities"), false);
   assert.equal(validateWebsiteContent(saved)["hero.amenities"], saved["hero.amenities"]);
-  assert.equal(editable.has("nav.book"), true);
   assert.equal(editable.has("hero.title"), true);
 });
 

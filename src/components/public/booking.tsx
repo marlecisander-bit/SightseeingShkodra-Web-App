@@ -476,7 +476,7 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
     <Link href="/" aria-label="Sightseeing Shkodra homepage" data-checkout-back><BrandLogo light/></Link>
     <Link href="/faq" target="_blank" rel="noopener noreferrer">Help</Link>
   </header>;
-  const bookingLabel = previewPathname ? c["nav.book"] : bookYourDay;
+  const bookingLabel = bookYourDay;
   return (
     <>
       <header ref={headerRef}
