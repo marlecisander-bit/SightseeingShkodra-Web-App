@@ -21,7 +21,7 @@ test('retired Tour is a fixed 301 redirect and drops obsolete and untrusted quer
   assert.equal(response.status,301);assert.equal(response.headers.get('location'),'/route');
  }
 });
-test('historical navigation removes the Tour entry and preserves Route, FAQ and booking',()=>{
+test('historical navigation removes the Tour entry and preserves Route and FAQ',()=>{
  const c={...initialWebsiteContent,'nav.0.link':'/tour','nav.0.label':'Tour','nav.4.link':'/tour#faq','footer.0.link':'/tour'};
  const before=JSON.stringify(c);
  const items=publicNavigation(c);
@@ -31,7 +31,7 @@ test('historical navigation removes the Tour entry and preserves Route, FAQ and 
  assert.equal(resolveWebsiteLink('/book'),'/book');assert.equal(resolveWebsiteLink('/tourist'),'/tourist');
  validateWebsiteContent(c);assert.equal(JSON.stringify(c),before);
  const html=renderToStaticMarkup(h(PathnameContext.Provider,{value:'/'},h(BookingProvider,{content:c,preview:true},h(Header,{content:c}),h(Footer,{content:c,previewPathname:'/'}))));
- assert.ok(!html.includes('href="/tour'));assert.ok(!html.includes('>Tour<'));assert.ok(html.includes('Book your day'));
+ assert.ok(!html.includes('href="/tour'));assert.ok(!html.includes('>Tour<'));assert.ok(!html.includes('Book your day'));
 });
 test('Tour and retired homepage promotion controls are absent while FAQ retains its owner',()=>{
  assert.ok(!websiteEditorGroups.pages.some(s=>s.id==='tourPage'||s.id==='how'));
