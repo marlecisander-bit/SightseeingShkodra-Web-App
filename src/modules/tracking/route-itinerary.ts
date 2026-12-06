@@ -88,20 +88,22 @@ export function routeItinerary(publishedStops: DayPlannerData['stops'], map: Pub
 export function routeStopProgress(stops: RouteStop[], journey: JourneySnapshot | null) {
   if (!stops.length) return [];
   const liveStops = journey && !journey.unavailable ? journey.stops : [];
-  const byId = new Map(liveStops.map(stop => [stop.id, stop.state]));
+  const byId = new Map(liveStops.map(stop => [stop.id, stop]));
   const last = stops.at(-1);
   const route = stops.map((stop, index) => ({ id: stop.id, name: stop.place?.name ?? stop.name, number: index + 1, returning: false }));
   if (stops.length > 1) route.push({ ...route[0], returning: true });
 
-  const first = byId.get(stops[0].id);
+  const first = byId.get(stops[0].id)?.state;
   const returning = stops.length > 1 && (first === 'next' ||
-    (first === 'current' && last && byId.get(last.id) === 'departed'));
+    (first === 'current' && last && byId.get(last.id)?.state === 'departed'));
 
   return route.map(({ id, name, number, returning: endpoint }) => {
-    const state = byId.get(id);
+    const reported = byId.get(id);
+    const state = (number !== 1 || endpoint === Boolean(returning)) && reported?.state !== 'upcoming'
+      ? reported?.state : undefined;
     return {
       id, name, number, returning: endpoint,
-      state: (number !== 1 || endpoint === Boolean(returning)) && state !== 'upcoming' ? state : undefined,
+      state: state ?? (!endpoint && reported?.passed ? 'departed' : undefined),
     };
   });
 }

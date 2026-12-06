@@ -24,6 +24,25 @@ test('uses published stop IDs and never infers a skipped stop was visited', () =
     ['departed', ''], ['upcoming', ''], ['next', '~2 min'],
   ]);
 });
+test('keeps confirmed earlier stops departed and excludes the current stop from passed stops', () => {
+  const snapshot = fixture();
+  snapshot.stop.current_stop_id = 'stop-3';
+  snapshot.stop.expected_next_stop_id = 'stop-1';
+  snapshot.stop.last_completed_stop_id = 'stop-2';
+  Object.assign(snapshot.stop.operational_state, {
+    currentStop: 3, nextStop: 1, lastDeparted: 2, movement: 'STATIONARY', outside: 0,
+    completedStops: [1, 2, 3, 99, 'bad'],
+  });
+  const journey = project(snapshot);
+  assert.deepEqual(journey.stops.map(({ state, passed }) => [state, passed]),
+    [['next', true], ['departed', true], ['current', undefined]]);
+
+  snapshot.stop.expected_next_stop_id = null;
+  snapshot.stop.last_completed_stop_id = null;
+  Object.assign(snapshot.stop.operational_state, { nextStop: null, lastDeparted: null, completedStops: [1, 3] });
+  assert.deepEqual(project(snapshot).stops.map(stop => stop.passed), [true, undefined, undefined]);
+});
+
 test('drops estimates with mismatched provenance and expires stale progress', () => {
   const snapshot = fixture();
   snapshot.eta.next_stop_number = 2;
