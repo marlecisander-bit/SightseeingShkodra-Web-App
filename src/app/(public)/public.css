@@ -596,6 +596,27 @@
 .public-site .p-guide-story h2 {
   font-size: 48px;
 }
+.public-site .p-guide-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 1.5rem;
+}
+.public-site .p-guide-title h2 { margin: 0; }
+.public-site .p-guide-map-pin {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ss-touch);
+  height: var(--ss-touch);
+  border: 1px solid var(--brand-red-border);
+  border-radius: 50%;
+  background: var(--ss-white);
+  color: var(--brand-red);
+}
+.public-site .p-guide-map-pin:hover { background: var(--brand-red-soft); }
+.public-site .p-guide-map-pin svg { width: 20px; height: 20px; }
 .public-site .p-credit {
   padding: 30px 0;
   border-bottom: 1px solid var(--p-line);
