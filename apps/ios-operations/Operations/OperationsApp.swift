@@ -53,6 +53,9 @@ struct Departure: Codable, Identifiable {
     let scheduleId: String?
     let booked: Int
     let available: Int?
+    let capacity: Int?
+    let status: String?
+    let salesClosed: Bool?
     let parties: [DepartureParty]?
 }
 
@@ -90,6 +93,7 @@ struct EventChanges: Codable {
 struct BookingEvent: Codable, Identifiable {
     let id, booking_id, kind, occurred_at, adminPath: String
     let changes: EventChanges
+    var sequence: Int64? = nil
     var title: String { "Booking " + kind }
     var date: Date? {
         let parser = ISO8601DateFormatter()
@@ -152,6 +156,9 @@ enum SessionVault {
     var deviceToken: String? = UserDefaults.standard.string(forKey: "operations.apnsToken")
     var registeredToken: String?
     var banner: String?
+    var lastSuccessfulSync: Date?
+    var online: Bool?
+    var activityLoaded = false
     var pushMessage: String?
     var notificationAuthorization: UNAuthorizationStatus?
     var notificationSoundEnabled = false
@@ -161,6 +168,8 @@ enum SessionVault {
     var toneMessage: String?
     private var apnsTimeout: Task<Void, Never>?
     private var registeringDevice = false
+    private var uploadingBadge = false
+    private var uploadedBadge: BadgeSnapshot?
     var syncing = false
     var signingIn = false
     var tab = 0
@@ -170,7 +179,11 @@ enum SessionVault {
 
     init() {
         monitor.pathUpdateHandler = { [weak self] path in
-            if path.status == .satisfied { Task { @MainActor in await self?.sync() } }
+            let connected = path.status == .satisfied
+            Task { @MainActor in
+                self?.online = connected
+                if connected { await self?.sync() }
+            }
         }
         monitor.start(queue: DispatchQueue(label: "operations.network"))
     }
@@ -228,7 +241,7 @@ enum SessionVault {
             banner = nil
             await enableAlerts(openSettingsIfDenied: false)
             await sync()
-        } catch { banner = (error as? APIError)?.message ?? "Could not reach the test server." }
+        } catch { banner = (error as? APIError)?.message ?? "Could not reach Operations." }
     }
 
     func signOut() async {
@@ -253,6 +266,10 @@ enum SessionVault {
         SessionVault.save(nil)
         board = nil
         events = []
+        activityLoaded = false
+        uploadedBadge = nil
+        updateIconBadge()
+        lastSuccessfulSync = nil
         selected = nil
         pendingEvent = nil
         registeredToken = nil
@@ -314,8 +331,9 @@ enum SessionVault {
                 await refreshNotificationSettings()
             }
             if notificationsAllowed {
+                if activityLoaded { updateIconBadge() }
                 if registeredToken != nil && UIApplication.shared.isRegisteredForRemoteNotifications {
-                    pushMessage = "This iPhone is ready for booking alerts."
+                    pushMessage = "Device registration saved."
                 } else {
                     requestAPNsRegistration()
                 }
@@ -358,7 +376,8 @@ enum SessionVault {
             let _ = try await authenticated([String:Bool].self, body:["action":"register","token":token])
             guard session?.userId == user, deviceToken == token else { return }
             registeredToken = token
-            pushMessage = "This iPhone is ready for booking alerts."
+            pushMessage = "Device registration saved."
+            await uploadBadge()
         } catch {
             if session?.userId == user { pushMessage = "Device registration could not be saved. Try again when connected." }
         }
@@ -420,7 +439,10 @@ enum SessionVault {
         do {
             let incoming = try await readActivity()
             guard user == session?.userId else { return }
-            events = incoming
+            var seen = Set<String>()
+            events = incoming.filter { seen.insert($0.id).inserted }
+            activityLoaded = true
+            reconcileBadge()
             if let current = selected, !incoming.contains(where: { $0.id == current.id }) {
                 selected = nil
             }
@@ -436,11 +458,119 @@ enum SessionVault {
         }
         do {
             let incoming = try await authenticated(Board.self, query:[.init(name:"view",value:"today")])
-            if user == session?.userId { board = incoming }
+            guard user == session?.userId else { return }
+            if board?.date != incoming.date { board = incoming }
+            do {
+                let manifest = try await dayBoard(incoming.date)
+                guard user == session?.userId else { return }
+                board = manifest
+                if banner == nil { lastSuccessfulSync = Date() }
+            } catch {
+                if user == session?.userId, banner == nil { banner = "Booking counts could not be refreshed." }
+            }
         } catch {
             if user == session?.userId && banner == nil { banner = "Today’s departures could not be refreshed." }
         }
         await registerDevice()
+    }
+
+    private var readRevision = 0
+
+    var readEventIDs: Set<String> {
+        _ = readRevision
+        guard let user = session?.userId else { return [] }
+        return Set(UserDefaults.standard.stringArray(forKey: "operations.readEvents.\(user)") ?? [])
+    }
+
+    var unreadEvents: Int {
+        let read = readEventIDs
+        return events.count { !read.contains($0.id) }
+    }
+
+    func markAllEventsRead() {
+        saveReadEvents(readEventIDs.union(events.map(\.id)))
+    }
+
+    private func saveReadEvents(_ ids: Set<String>) {
+        guard let user = session?.userId else { return }
+        UserDefaults.standard.set(Array(ids), forKey: "operations.readEvents.\(user)")
+        readRevision += 1
+        if activityLoaded { reconcileBadge() }
+    }
+
+    private struct BadgeSnapshot: Equatable {
+        let user: String
+        let token: String
+        let sequence: Int64
+        let unread: Int
+    }
+
+    private var badgeSnapshot: BadgeSnapshot? {
+        guard activityLoaded, let user = session?.userId, let token = registeredToken,
+              token == deviceToken else { return nil }
+        guard let sequence = events.first?.sequence ?? (events.isEmpty ? 0 : nil) else { return nil }
+        return BadgeSnapshot(user: user, token: token, sequence: sequence, unread: unreadEvents)
+    }
+
+    private func updateIconBadge() {
+        UNUserNotificationCenter.current().setBadgeCount(unreadEvents, withCompletionHandler: nil)
+    }
+
+    private func reconcileBadge() {
+        updateIconBadge()
+        Task { await uploadBadge() }
+    }
+
+    private func uploadBadge() async {
+        guard !uploadingBadge else { return }
+        uploadingBadge = true
+        defer { uploadingBadge = false }
+        while let snapshot = badgeSnapshot, snapshot != uploadedBadge {
+            do {
+                _ = try await authenticated([String: Bool].self, body: [
+                    "action": "updateBadge", "token": snapshot.token,
+                    "sequence": String(snapshot.sequence), "unread": String(snapshot.unread),
+                ])
+                guard snapshot.user == session?.userId else { continue }
+                uploadedBadge = snapshot
+            } catch { return }
+        }
+    }
+
+    var notificationPermissionLabel: String {
+        switch notificationAuthorization {
+        case .authorized: "Allowed"
+        case .provisional: "Provisional"
+        case .ephemeral: "Temporary"
+        case .denied: "Denied"
+        case .notDetermined: "Not requested"
+        default: "Checking…"
+        }
+    }
+
+    var notificationRegistrationLabel: String {
+        if !pushEnabled { return "Unavailable in this build" }
+        if waitingForAPNs || registeringDevice { return "Connecting…" }
+        return registeredToken != nil ? "Registered" : "Not verified"
+    }
+
+    func dayBoard(_ date: String) async throws -> Board {
+        try await authenticated(Board.self, query: [
+            .init(name: "view", value: "day"), .init(name: "date", value: date),
+            .init(name: "includeClosed", value: "1"),
+        ])
+    }
+
+    var timeZone: TimeZone {
+        board.flatMap { TimeZone(identifier: $0.timezone) } ?? localTimeZone
+    }
+
+    var syncStatus: String {
+        if online == false { return "Offline" }
+        if syncing { return "Updating…" }
+        if banner != nil { return "Refresh incomplete" }
+        guard let lastSuccessfulSync else { return "Waiting to sync" }
+        return "Updated " + lastSuccessfulSync.formatted(Date.FormatStyle(timeZone: timeZone).hour().minute())
     }
 
     func openEvent(_ id: String) async {
@@ -452,10 +582,16 @@ enum SessionVault {
             let result = try await authenticated(ActivityPage.self, query:[.init(name:"event",value:id)])
             guard user == session?.userId, pendingEvent == id else { return }
             selected = result.items.first
+            if selected != nil {
+                let missingFromFeed = !events.contains(where: { $0.id == id })
+                saveReadEvents(readEventIDs.union([id]))
+                if missingFromFeed { Task { await sync() } }
+            }
             pendingEvent = nil
             if selected == nil {
                 if let booking = events.first(where: { $0.id == id })?.booking_id {
                     events.removeAll { $0.booking_id == booking }
+                    reconcileBadge()
                 }
                 banner = "This change is unavailable."
             }
