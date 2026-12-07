@@ -11,16 +11,26 @@ export function getDailyDepartures(operatorId:string,now:Date){
   (await readDailyDepartureBoard(client,context,now))?.summary ?? unavailableDepartures());
 }
 
-export async function readDailyDepartureBoard(client:SupabaseClient,context:StaffContext,now:Date,serviceDate?:string,includeClosed=false){
+export async function resolveDepartureDay(client: SupabaseClient, context: StaffContext, now: Date, serviceDate?: string) {
+ const operator=await client.from('operators').select('timezone').eq('id',context.operatorId).abortSignal(AbortSignal.timeout(5000)).single();
+ if(operator.error||!operator.data?.timezone)return null;
+ const timezone=operator.data.timezone;
+ const today=dashboardDate(now,timezone);
+ return {date:serviceDate??today,today,timezone};
+}
+
+export async function readDailyDepartureBoard(client:SupabaseClient,context:StaffContext,now:Date,serviceDate?:string,includeClosed=false,
+ resolvedDay?: NonNullable<Awaited<ReturnType<typeof resolveDepartureDay>>>){
 
   try{
-   const operator=await client.from('operators').select('timezone').eq('id',context.operatorId).abortSignal(AbortSignal.timeout(5000)).single();
-   if(operator.error||!operator.data?.timezone)return null;
-   const today=dashboardDate(now,operator.data.timezone);
-   const date=serviceDate??today;
-   const schedules=await client.from('service_schedules').select('id,product_id',{count:'exact'}).eq('operator_id',context.operatorId).eq('status','active').lte('start_date',date).gte('end_date',date).limit(101).abortSignal(AbortSignal.timeout(5000));
+   const dayContext=resolvedDay??await resolveDepartureDay(client,context,now,serviceDate);
+   if(!dayContext)return null;
+   const {date,today,timezone}=dayContext;
+   const [schedules,products]=await Promise.all([
+    client.from('service_schedules').select('id,product_id',{count:'exact'}).eq('operator_id',context.operatorId).eq('status','active').lte('start_date',date).gte('end_date',date).limit(101).abortSignal(AbortSignal.timeout(5000)),
+    client.from('products').select('id,title,active,status,inventory_product_id',{count:'exact'}).eq('operator_id',context.operatorId).eq('type','van_tour').limit(101).abortSignal(AbortSignal.timeout(5000)),
+   ]);
    if(schedules.error||schedules.count!==schedules.data?.length||schedules.data.length>100)return null;
-   const products=await client.from('products').select('id,title,active,status,inventory_product_id',{count:'exact'}).eq('operator_id',context.operatorId).eq('type','van_tour').limit(101).abortSignal(AbortSignal.timeout(5000));
    if(products.error||products.count!==products.data?.length||products.data.length>100)return null;
    const enabled=schedules.data.map(schedule=>({schedule,offers:activeScheduleOffers(schedule.product_id,products.data)})).filter(item=>item.offers.length);
    const calendars=await Promise.all(enabled.map(async ({schedule,offers})=>{
@@ -28,7 +38,7 @@ export async function readDailyDepartureBoard(client:SupabaseClient,context:Staf
     if(response.error||!Array.isArray(response.data?.days))throw Error('Schedule unavailable');
     return {id:schedule.id,title:offers.map(p=>p.title).join(' / '),days:response.data.days as CalendarDay[]};
    }));
-   const localTime=new Intl.DateTimeFormat('en-GB',{timeZone:operator.data.timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+   const localTime=new Intl.DateTimeFormat('en-GB',{timeZone:timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
    const summary=summarizeDepartures(calendars,date,localTime);
    const departures=calendars.flatMap(calendar=>{
     const day=calendar.days.find(value=>value.date===date);
@@ -44,6 +54,6 @@ export async function readDailyDepartureBoard(client:SupabaseClient,context:Staf
     });
    })
     .sort((a,b)=>a.time.localeCompare(b.time)||a.id.localeCompare(b.id));
-   return {date,timezone:operator.data.timezone,summary,departures};
+   return {date,timezone,summary,departures};
   }catch{return null;}
 }

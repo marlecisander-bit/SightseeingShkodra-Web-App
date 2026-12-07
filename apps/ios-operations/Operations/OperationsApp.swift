@@ -80,6 +80,7 @@ struct DepartureParty: Codable, Identifiable {
 struct Board: Codable {
     let date, timezone: String
     let departures: [Departure]
+    var manifestIncluded: Bool? = nil
 }
 
 struct BookingSnapshot: Codable {
@@ -184,6 +185,7 @@ enum SessionVault {
     private var uploadingBadge = false
     private var uploadedBadge: BadgeSnapshot?
     var syncing = false
+    var refreshingDepartures = false
     var signingIn = false
     var tab = 0
     private var syncRequested = false
@@ -194,8 +196,9 @@ enum SessionVault {
         monitor.pathUpdateHandler = { [weak self] path in
             let connected = path.status == .satisfied
             Task { @MainActor in
+                let reconnected = self?.online == false && connected
                 self?.online = connected
-                if connected { await self?.sync() }
+                if connected { await self?.sync(followUpIfBusy: reconnected) }
             }
         }
         monitor.start(queue: DispatchQueue(label: "operations.network"))
@@ -224,7 +227,8 @@ enum SessionVault {
         do { return try await request(type, query: query, body: body, token: session.accessToken) }
         catch let error as APIError where error.status == 401 {
             let renewed: Session
-            if let active = self.session, active.accessToken != session.accessToken { renewed = active }
+            guard let active = self.session, active.userId == session.userId else { throw error }
+            if active.accessToken != session.accessToken { renewed = active }
             else { renewed = try await refresh(session) }
             return try await request(type, query: query, body: body, token: renewed.accessToken)
         }
@@ -252,7 +256,7 @@ enum SessionVault {
             session = result
             SessionVault.save(result)
             banner = nil
-            await enableAlerts(openSettingsIfDenied: false)
+            Task { await enableAlerts(openSettingsIfDenied: false) }
             await sync()
         } catch { banner = (error as? APIError)?.message ?? "Could not reach Operations." }
     }
@@ -437,9 +441,12 @@ enum SessionVault {
         return result
     }
 
-    func sync() async {
+    func sync(followUpIfBusy: Bool = false) async {
         guard let user = session?.userId else { return }
-        if syncing { syncRequested = true; return }
+        if syncing {
+            syncRequested = syncRequested || followUpIfBusy
+            return
+        }
         syncing = true
         defer {
             syncing = false
@@ -448,43 +455,61 @@ enum SessionVault {
                 Task { await sync() }
             }
         }
-        // Refresh independently so a departure failure never prevents Activity catch-up.
+
+        async let activityError = refreshActivity(for: user)
+        async let departureError = refreshToday(for: user)
+        let (activityMessage, departureMessage) = await (activityError, departureError)
+        guard user == session?.userId else { return }
+        banner = activityMessage ?? departureMessage
+        if banner == nil { lastSuccessfulSync = Date() }
+        Task { await registerDevice() }
+    }
+
+    private func refreshActivity(for user: String) async -> String? {
         do {
             let incoming = try await readActivity()
-            guard user == session?.userId else { return }
+            guard user == session?.userId else { return nil }
             var seen = Set<String>()
             events = incoming.filter { seen.insert($0.id).inserted }
             activityLoaded = true
             reconcileBadge()
-            if let current = selected, !incoming.contains(where: { $0.id == current.id }) {
-                selected = nil
-            }
-            banner = nil
-            if let id = pendingEvent { await openEvent(id) }
+            if let current = selected, !seen.contains(current.id) { selected = nil }
+            if let id = pendingEvent { Task { await openEvent(id) } }
+            return nil
         } catch {
+            guard user == session?.userId else { return nil }
             if let error = error as? APIError, [401,403].contains(error.status) {
                 clearSession()
                 banner = "Sign in again to view Operations."
-                return
+                return nil
             }
-            banner = "Could not refresh Activity. Pull to refresh when connected."
+            return "Could not refresh Activity. Pull to refresh when connected."
         }
+    }
+
+    private func refreshToday(for user: String) async -> String? {
+        refreshingDepartures = true
+        defer { refreshingDepartures = false }
         do {
-            let incoming = try await authenticated(Board.self, query:[.init(name:"view",value:"today")])
-            guard user == session?.userId else { return }
+            let incoming = try await authenticated(Board.self, query: [
+                .init(name: "view", value: "today"), .init(name: "includeManifest", value: "1"),
+            ])
+            guard user == session?.userId else { return nil }
+            if incoming.manifestIncluded == true {
+                board = incoming
+                return nil
+            }
             if board?.date != incoming.date { board = incoming }
+            if incoming.manifestIncluded == false { return "Booking counts could not be refreshed." }
+
+            // Continue to support a server that predates the combined Today response.
             do {
                 let manifest = try await dayBoard(incoming.date)
-                guard user == session?.userId else { return }
+                guard user == session?.userId else { return nil }
                 board = manifest
-                if banner == nil { lastSuccessfulSync = Date() }
-            } catch {
-                if user == session?.userId, banner == nil { banner = "Booking counts could not be refreshed." }
-            }
-        } catch {
-            if user == session?.userId && banner == nil { banner = "Today’s departures could not be refreshed." }
-        }
-        await registerDevice()
+                return nil
+            } catch { return "Booking counts could not be refreshed." }
+        } catch { return "Today’s departures could not be refreshed." }
     }
 
     private var readRevision = 0
@@ -598,7 +623,7 @@ enum SessionVault {
             if selected != nil {
                 let missingFromFeed = !events.contains(where: { $0.id == id })
                 saveReadEvents(readEventIDs.union([id]))
-                if missingFromFeed { Task { await sync() } }
+                if missingFromFeed { Task { await sync(followUpIfBusy: true) } }
             }
             pendingEvent = nil
             if selected == nil {
@@ -639,7 +664,7 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         if notification.request.identifier != "operations-tone-test" {
-            Task { @MainActor in await Operations.shared.sync() }
+            Task { @MainActor in await Operations.shared.sync(followUpIfBusy: true) }
         }
         return [.banner,.sound,.list]
     }
@@ -654,10 +679,10 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         WindowGroup {
             OperationsView(model:model)
                 .preferredColorScheme(appearance.colorScheme)
-                .task { await model.refreshAlertsOnActivation(); await model.sync() }
-                .onChange(of: phase) { _, phase in
+                .onChange(of: phase, initial: true) { _, phase in
                     if phase == .active {
-                        Task { await model.refreshAlertsOnActivation(); await model.sync() }
+                        Task { await model.refreshAlertsOnActivation() }
+                        Task { await model.sync() }
                     }
                 }
         }

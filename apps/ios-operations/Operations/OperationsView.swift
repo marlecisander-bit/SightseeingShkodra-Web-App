@@ -57,7 +57,7 @@ struct OperationsView: View {
                     NavigationStack {
                         AvailabilityEditor(model: model, date: availabilityDate, target: availabilityDeparture) {
                             availabilityRevision += 1
-                            Task { await model.sync() }
+                            Task { await model.sync(followUpIfBusy: true) }
                         }
                     }
                     .preferredColorScheme(appearance.colorScheme)
@@ -202,7 +202,7 @@ struct OperationsView: View {
                 DateBoard(model: model, date: serviceDate, revision: availabilityRevision,
                           manage: showAvailabilityFor) { todayHeader(for: selected) }
             } else {
-                BoardRows(board: model.board, busy: model.syncing, unavailable: model.banner != nil || model.online == false,
+                BoardRows(board: model.board, busy: model.refreshingDepartures, unavailable: model.banner != nil || model.online == false,
                           model: model, manage: showAvailabilityFor, retry: { await model.sync() }) {
                     todayHeader(for: selected)
                 }
