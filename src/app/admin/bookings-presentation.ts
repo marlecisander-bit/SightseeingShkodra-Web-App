@@ -8,7 +8,7 @@ export function bookingAmount(minor:number,currency:string){
 }
 export type BookingItemView={scheduleId?:string|null;product:string;productId?:string;date?:string;time?:string;quantity:number;seats:number;status:string;snapshot:PassengerSnapshot|null};
 export type BookingPaymentView={status:string;amount:number;currency:string};
-export type BookingRecordView={id:string;bookingId?:string;reference:string;name:string;email?:string|null;phone?:string|null;status:string;orderStatus:string;total:number;currency:string;collectionMode:string;items:BookingItemView[];payments:BookingPaymentView[];checkedInAt?:string|null;hasQr:boolean};
+export type BookingRecordView={id:string;bookingId?:string;reference:string;name:string;email?:string|null;phone?:string|null;status:string;orderStatus:string;total:number;currency:string;collectionMode:string;items:BookingItemView[];payments:BookingPaymentView[];paymentVisible?:boolean;checkedInAt?:string|null;hasQr:boolean};
 /** Presentation only. Financial eligibility remains in existing server actions/domain functions. */
 export function bookingPaymentLabel(row:Pick<BookingRecordView,'payments'|'collectionMode'|'orderStatus'>){
  if(new Set(row.payments.map(p=>p.status)).size>1)return 'Review payment records';

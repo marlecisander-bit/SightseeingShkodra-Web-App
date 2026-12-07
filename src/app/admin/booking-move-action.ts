@@ -3,7 +3,7 @@ import { withOperatorService } from "@/modules/identity/operator-service";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
-export async function moveStaffBooking(operatorId:string, bookingId:string, version:number, total:number, form:FormData) {
+export async function moveStaffBooking(operatorId:string, bookingId:string, version:number, total:number, filters:string, form:FormData) {
   try {
     const departure = form.get('departure');
     const request = form.get('request_id');
@@ -20,5 +20,8 @@ export async function moveStaffBooking(operatorId:string, bookingId:string, vers
   }
   const path = `/admin/${encodeURIComponent(operatorId)}/bookings`;
   revalidatePath(`/admin/${encodeURIComponent(operatorId)}`,'layout');
-  redirect(`${path}?booking=${encodeURIComponent(bookingId)}&result=moved`);
+  const params=new URLSearchParams(filters);
+  params.set('booking',bookingId);
+  params.set('result','moved');
+  redirect(`${path}?${params}`);
 }

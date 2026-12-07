@@ -23,7 +23,7 @@ function fixture({role='owner',capTable,failedTable,orderCount=1,paid=false,allo
  if(unprepared){data.bookings=[];data.orders[0].status='pending';data.inventory_holds=[{order_id:'order-1',status:'active',expires_at:'2026-10-24T12:00Z'}];}
  const client=createClient('https://fixture.invalid','synthetic-key',{auth:{persistSession:false},global:{fetch:async(input,init)=>{
   const url=new URL(String(input)),table=url.pathname.split('/').at(-1);calls.push({url,method:init.method,table,body:init.body?JSON.parse(init.body):null});
-  if(table==='search_admin_orders_v1')return new Response(JSON.stringify({ids:['order-1'],total:orderCount,page:1,pageSize:25}),{status:200,headers:{'content-type':'application/json'}});
+  if(table==='search_admin_orders_v1')return new Response(JSON.stringify({ids:['order-1'],total:orderCount,page:init.body?JSON.parse(init.body).p_page:1,pageSize:25}),{status:200,headers:{'content-type':'application/json'}});
   if(url.pathname.includes('/rpc/')){if(!allowRpc)throw Error('Unexpected RPC during reading');return new Response(JSON.stringify(table==='passenger_categories_v1'?{adult:{min:13,max:null,price:6000},child:{min:3,max:12,price:3000},infant:{min:0,max:2,price:0}}:table==='read_operations_calendar_v1'?{days:[],categories:{}}:null),{status:200,headers:{'content-type':'application/json'}});}
   const count=table===capTable?1001:table==='orders'?orderCount:Array.isArray(data[table])?data[table].length:1;
   let body=data[table];if(table==='bookings'&&url.searchParams.get('select')==='order_id')body={order_id:'order-1'};
@@ -42,7 +42,10 @@ test('list uses only scoped SELECTs and the read-only search RPC; no preparation
 });
 test('canonical detail scopes booking ID, loads existing communications and retains authoritative stored amounts',async()=>{
  const f=fixture({paid:true}),view=await BookingsPanel({operatorId:op,booking});
- assert.equal(view.props.entries[0].content.props.selected,true);const row=view.props.entries[0].content.props.row;
+ const entry=view.props.entries[0];
+ assert.equal(entry.active,true);
+ assert.equal(entry.detail.props.selected,true);
+ const row=entry.detail.props.row;
  assert.equal(row.total,9000);assert.equal(row.items[0].quantity,3);assert.equal(row.payments[0].status,'paid');
  assert.ok(f.calls.some(c=>c.table==='notification_deliveries'));assert.ok(f.calls.some(c=>c.table==='inventory_holds'));
  assert.ok(f.calls.some(c=>c.table==='bookings'&&c.url.searchParams.get('id')===`eq.${booking}`));
@@ -137,9 +140,9 @@ test('departure history reads never prepare service dates and navigation preserv
 test('booking details retain the validated list query and page for the return link',async()=>{
  fixture();
  const view=await BookingsPanel({operatorId:op,booking,q:' guest ',status:'confirmed',date:'2026-10-24',page:'3'});
- const query=new URLSearchParams(view.props.entries[0].content.props.listQuery);
+ const query=new URL(view.props.entries[0].detail.props.listHref,'https://fixture.invalid').searchParams;
  assert.deepEqual(Object.fromEntries(query),{date:'2026-10-24',q:'guest',status:'confirmed',page:'3'});
- assert.equal(view.props.serverSearch.page,1);
+ assert.equal(view.props.serverSearch.page,3);
 });
 
 test('walk-in lookup is constrained to the selected departure identity',async()=>{

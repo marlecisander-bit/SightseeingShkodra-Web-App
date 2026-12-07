@@ -1,7 +1,35 @@
-import {BookingConfirmation} from './booking-confirmation';
+'use client';
+
+import {useRef} from 'react';
+import {AdminDialog} from './admin-dialog';
+import {AdminButton,AdminButtonGroup} from './admin-controls';
 import {MutationForm,type MutationFailure} from './mutation-form';
 import {SubmitButton} from './submit-button';
-import styles from './bookings.module.css';
-export function BookingDeletionForm({reference,action}:{reference:string;action:(form:FormData)=>Promise<MutationFailure|void>}){
- return <details className={styles.cancel}><summary>Delete booking permanently</summary><p>This removes the reservation from the database and invalidates its pass and management link. Seats are released. Payment, refund and audit history remain; no refund is issued. This cannot be undone.</p><BookingConfirmation destructive title="Permanently delete booking?" confirmLabel="Delete permanently" message={`Permanently delete ${reference}? This cannot be undone. Financial history is retained; no refund is issued.`}><MutationForm action={action}><label>Type booking reference {reference}<input name="reference" required maxLength={200} autoComplete="off" spellCheck={false}/></label><label>Reason for deletion<textarea name="reason" required maxLength={500}/></label><label className={styles.check}><input type="checkbox" name="confirm" value="yes" required/>I understand this permanently deletes the booking</label><SubmitButton variant="danger-outline">Delete booking permanently</SubmitButton></MutationForm></BookingConfirmation></details>;
+
+export function BookingDeletionForm({reference,name,departure,seats,passengers,financial,action}:{
+ reference:string;name:string;departure:string;seats:number;passengers:number;financial:boolean;
+ action:(form:FormData)=>Promise<MutationFailure|void>;
+}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ const keep=useRef<HTMLButtonElement>(null);
+ const warning=`This booking will be permanently deleted. ${seats>0?'Any occupied seats will be released. ':''}This action cannot be undone.`;
+ return <>
+  <AdminButton variant="danger-outline" aria-haspopup="dialog" onClick={()=>{
+   dialog.current?.showModal();
+   keep.current?.focus();
+  }}>Delete permanently</AdminButton>
+  <AdminDialog dialogRef={dialog} size="small" title="Delete this booking?" description={warning}
+   onCancel={()=>{if(!dialog.current?.querySelector('form[aria-busy="true"]'))dialog.current?.close();}}>
+   <p><strong>{name}</strong> · {reference}</p>
+   <p>{departure} · {passengers} {passengers===1?'passenger':'passengers'}</p>
+   {financial&&<p>Payment and refund records are kept. Deleting this booking does not issue a refund.</p>}
+   <MutationForm action={action}>
+    <input type="hidden" name="confirm" value="yes"/>
+    <AdminButtonGroup align="end">
+     <AdminButton ref={keep} variant="secondary" onClick={()=>dialog.current?.close()}>Keep booking</AdminButton>
+     <SubmitButton variant="danger">Delete permanently</SubmitButton>
+    </AdminButtonGroup>
+   </MutationForm>
+  </AdminDialog>
+ </>;
 }

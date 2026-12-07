@@ -123,20 +123,21 @@ async function prepareBookingDepartures(operatorId:string,returnTo:string|null,f
 }
 
 
-export async function deleteBooking(operatorId:string,bookingId:string,form:FormData){
+export async function deleteBooking(operatorId:string,bookingId:string,reference:string,filters:string,form:FormData){
  try{
   if(form.get('confirm')!=='yes')return {error:'Confirm permanent deletion before continuing.'};
-  const reference=form.get('reference'),reason=form.get('reason');
-  if(typeof reference!=='string'||typeof reason!=='string')return {error:'Enter the booking reference and a reason.'};
   const {deleteBookingRecord}=await import('@/modules/booking/deletion-server');
-  await deleteBookingRecord(operatorId,bookingId,reference,reason);
+  await deleteBookingRecord(operatorId,bookingId,reference,'Owner confirmed permanent deletion in booking details.');
  }catch(error){
   const {BookingDeletionError}=await import('@/modules/booking/deletion-server');
-  return {error:error instanceof BookingDeletionError&&error.code==='BUSY'?'A payment or message delivery is in progress. Wait for it to finish, then retry.':error instanceof BookingDeletionError&&error.code==='NOT_FOUND'?'The booking reference does not match. Review it and retry.':'Booking was not deleted. Check your owner access, the reference and the latest booking details.'};
+  return {error:error instanceof BookingDeletionError&&error.code==='BUSY'?'A payment or message delivery is in progress. Wait for it to finish, then retry.':error instanceof BookingDeletionError&&error.code==='NOT_FOUND'?'This booking is no longer available. Refresh the list before trying again.':'Booking was not deleted. Check your owner access and refresh the booking before trying again.'};
  }
  const path=`/admin/${encodeURIComponent(operatorId)}/bookings`;
  revalidatePath("/","layout");revalidatePath(`/admin/${encodeURIComponent(operatorId)}/departures`);
- redirect(`${path}?result=deleted`);
+ const params=new URLSearchParams(filters);
+ for(const key of [...params.keys()])if(!['q','status','date','email','page'].includes(key))params.delete(key);
+ params.set('result','deleted');
+ redirect(`${path}?${params}`);
 }
 
 /** Uses the existing locked booking-pass write. Attendance is recorded on the party. */
