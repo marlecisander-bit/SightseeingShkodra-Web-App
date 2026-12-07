@@ -105,14 +105,10 @@ struct OperationsView: View {
                                 }
                             }
                             Section("Notification sound") {
-                                Picker("Tone", selection: Binding(
-                                    get: { model.tone }, set: { model.selectTone($0) }
-                                )) {
-                                    ForEach(OperationsTone.allCases) { option in
-                                        Text(option.rawValue).tag(option)
-                                    }
-                                }
-                                .accessibilityIdentifier("notification-tone-picker")
+                                LabeledContent("Tone", value: "iPhone Default Alerts")
+                                    .accessibilityIdentifier("notification-tone-system")
+                                Text("Choose a classic tone in iPhone Settings → Sounds & Haptics → Default Alerts → Classic. This choice applies to other apps that use Default Alerts.")
+                                    .font(.footnote).foregroundStyle(.secondary)
                                 Button("Play local test notification") { Task { await model.testNotification() } }
                                 if let notice = model.toneMessage {
                                     Text(notice).font(.footnote).foregroundStyle(.secondary)

@@ -16,45 +16,6 @@ enum OperationsAppearance: String, CaseIterable, Identifiable {
     }
 }
 
-enum OperationsTone: String, CaseIterable, Identifiable {
-    case system = "System Default", chime = "Chime", pulse = "Pulse"
-    case bell = "Bell", echo = "Echo", rise = "Rise", tap = "Tap", beacon = "Beacon"
-    static let activeFileName = "operations-alert.wav"
-    static let preferenceKey = "operations.alertTone"
-    var id: Self { self }
-
-    private var resourceName: String? {
-        switch self {
-        case .system: nil
-        case .chime: "operations-chime"
-        case .pulse: "operations-pulse"
-        case .bell: "operations-bell"
-        case .echo: "operations-echo"
-        case .rise: "operations-rise"
-        case .tap: "operations-tap"
-        case .beacon: "operations-beacon"
-        }
-    }
-
-    func install() throws {
-        let directory = try FileManager.default.url(for: .libraryDirectory, in: .userDomainMask,
-                                                     appropriateFor: nil, create: true)
-            .appending(path: "Sounds", directoryHint: .isDirectory)
-        let target = directory.appending(path: Self.activeFileName)
-        guard let resourceName else {
-            if FileManager.default.fileExists(atPath: target.path) {
-                try FileManager.default.removeItem(at: target)
-            }
-            return
-        }
-        guard let source = Bundle.main.url(forResource: resourceName, withExtension: "wav") else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try Data(contentsOf: source).write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-    }
-}
-
 struct Session: Codable {
     let accessToken: String
     let refreshToken: String
@@ -178,7 +139,6 @@ enum SessionVault {
     var notificationSoundEnabled = false
     var enablingAlerts = false
     var waitingForAPNs = false
-    var tone = OperationsTone(rawValue: UserDefaults.standard.string(forKey: OperationsTone.preferenceKey) ?? "") ?? .system
     var toneMessage: String?
     private var apnsTimeout: Task<Void, Never>?
     private var registeringDevice = false
@@ -193,6 +153,13 @@ enum SessionVault {
     private let monitor = NWPathMonitor()
 
     init() {
+        // Older pushes referenced this file. Removing it also retires the previous tone on upgrade.
+        if let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first {
+            let oldSound = library.appending(path: "Sounds", directoryHint: .isDirectory)
+                .appending(path: "operations-alert.wav")
+            try? FileManager.default.removeItem(at: oldSound)
+        }
+        UserDefaults.standard.removeObject(forKey: "operations.alertTone")
         monitor.pathUpdateHandler = { [weak self] path in
             let connected = path.status == .satisfied
             Task { @MainActor in
@@ -400,15 +367,6 @@ enum SessionVault {
         }
     }
 
-    func selectTone(_ choice: OperationsTone) {
-        do {
-            try choice.install()
-            tone = choice
-            UserDefaults.standard.set(choice.rawValue, forKey: OperationsTone.preferenceKey)
-            toneMessage = nil
-        } catch { toneMessage = "The sound could not be saved. Your previous selection is still active." }
-    }
-
     func testNotification() async {
         let center = UNUserNotificationCenter.current()
         await refreshNotificationSettings()
@@ -424,7 +382,7 @@ enum SessionVault {
             let content = UNMutableNotificationContent()
             content.title = "Sightseeing Shkodra"
             content.body = "Test notification"
-            content.sound = tone == .system ? .default : UNNotificationSound(named: UNNotificationSoundName(rawValue: OperationsTone.activeFileName))
+            content.sound = .default
             try await center.add(UNNotificationRequest(identifier: "operations-tone-test", content: content, trigger: nil))
             toneMessage = "Test notification sent on this iPhone."
         } catch { toneMessage = "The test notification could not be sent." }

@@ -119,7 +119,7 @@ export async function runLiveOperationsPush() {
       stream.end(JSON.stringify({
         aps: {
           alert: {title: 'Sightseeing Shkodra', body: 'Booking activity updated. Open Operations to view.'},
-          sound: 'operations-alert.wav',
+          sound: 'default',
           ...(badge === undefined ? {} : {badge}),
         },
         eventId: job.event_id,
