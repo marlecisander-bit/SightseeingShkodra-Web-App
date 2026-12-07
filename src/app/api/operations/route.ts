@@ -110,7 +110,7 @@ export async function GET(request:Request) {
     if(query.get('view')==='day') {
       const date=query.get('date')??'';
       if(!isOperationsDate(date))return respond({message:'Invalid service date.'},400);
-      const board=await readOperationsDay(config.service,context,date,new Date());
+      const board=await readOperationsDay(config.service,context,date,new Date(),query.get('includeClosed')==='1');
       return board?respond(board):respond({message:'Bookings are temporarily unavailable.'},503);
     }
     if(query.get('view')==='today') {
@@ -173,11 +173,23 @@ export async function POST(request:Request) {
     if (!config.isolated && !liveOperationsPushEnabled() && input?.action !== 'unregister') return respond({message:'Device registration is unavailable.'},404);
     const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]??'';
     const context=await owner(config,token);
-    if(!['register','unregister'].includes(input?.action)||typeof input.token!=='string'||!/^[a-f0-9]{32,256}$/.test(input.token)) {
+    if(!['register','unregister','updateBadge'].includes(input?.action)||typeof input.token!=='string'||!/^[a-f0-9]{32,256}$/.test(input.token)) {
       return respond({message:'Invalid device.'},400);
     }
     const devices=()=>config.service.from('operations_devices');
     const scope={operator_id:context.operatorId,staff_id:context.staffProfileId,token:input.token};
+    if(input.action==='updateBadge') {
+      const {sequence,unread}=input;
+      if(typeof sequence!=='string'||!/^\d{1,15}$/.test(sequence)||
+        typeof unread!=='string'||!/^\d{1,9}$/.test(unread)||Number(unread)>Number(sequence)) {
+        return respond({message:'Invalid badge count.'},400);
+      }
+      const {data,error}=await devices().update({
+        badge_sequence:Number(sequence), badge_unread:Number(unread),
+      }).match({...scope,enabled:true}).select('id').maybeSingle();
+      if(error)throw error;
+      return data?respond({ok:true}):respond({message:'Device registration is unavailable.'},404);
+    }
     const update=()=>devices().update({enabled:input.action==='register'}).match(scope).select('id').maybeSingle();
     const existing=await update();
     if(existing.error)throw existing.error;

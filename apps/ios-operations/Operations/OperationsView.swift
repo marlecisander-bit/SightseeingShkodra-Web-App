@@ -7,16 +7,18 @@ struct OperationsView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var showSettings = false
-    @State private var showCalendar = false
     @State private var showAvailability = false
     @State private var availabilityDeparture: Departure?
+    @State private var availabilityDate = Date()
+    @State private var calendarDate = Date()
+    @State private var activityFilter: ActivityFilter = .all
     @State private var availabilityRevision = 0
     @State private var serviceDate: Date?
     @State private var departureNavigationID = UUID()
 
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = model.localTimeZone
+        calendar.timeZone = model.timeZone
         calendar.firstWeekday = 2
         return calendar
     }
@@ -27,14 +29,9 @@ struct OperationsView: View {
             else {
                 TabView(selection:$model.tab) {
                     NavigationStack {
-                        Group {
-                            if let serviceDate {
-                                DatedDepartures(model: model, date: serviceDate, revision: availabilityRevision, manage: showAvailabilityFor)
-                            } else {
-                                today
-                            }
-                        }
-                        .navigationTitle(serviceDate?.formatted(Date.FormatStyle(timeZone: model.localTimeZone).month(.abbreviated).day()) ?? "Today")
+                        today
+                        .navigationTitle(serviceDate?.formatted(Date.FormatStyle(timeZone: model.timeZone).month(.abbreviated).day()) ?? "Today")
+                        .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
                             settings
                             ToolbarItem(placement: .topBarLeading) {
@@ -46,45 +43,29 @@ struct OperationsView: View {
                     }
                     .id(departureNavigationID)
                     .tabItem { Label("Today", systemImage: "sun.max") }.tag(0)
-                    Color.clear.tabItem { Label("Calendar", systemImage: "calendar") }.tag(2)
-                    NavigationStack { activity.navigationTitle("Activity").toolbar { settings } }
-                        .tabItem { Label("Activity",systemImage:"clock.arrow.circlepath") }.tag(1)
-                }
-                .onChange(of: model.tab) { previous, tab in
-                    if tab == 2 {
-                        model.tab = previous
-                        showCalendar = true
-                    }
-                }
-                .sheet(isPresented: $showCalendar) {
                     NavigationStack {
-                        MonthPicker(model: model, calendar: calendar, selected: serviceDate ?? Date()) { date in
-                            showDepartures(for: date)
-                        }
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("Cancel") { showCalendar = false }
-                            }
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Today") {
-                                    showDepartures(for: nil)
-                                }
-                                .accessibilityIdentifier("returnToToday")
-                            }
-                        }
+                        MonthPicker(model: model, calendar: calendar, selected: $calendarDate,
+                                    revision: availabilityRevision, manage: showAvailabilityFor)
+                            .toolbar { settings }
                     }
+                    .tabItem { Label("Calendar", systemImage: "calendar") }.tag(2)
+                    NavigationStack { activity.navigationTitle("Activity").navigationBarTitleDisplayMode(.inline).toolbar { settings } }
+                        .tabItem { Label("Activity",systemImage:"clock.arrow.circlepath") }
+                        .badge(model.unreadEvents).tag(1)
                 }
                 .sheet(isPresented: $showAvailability) {
                     NavigationStack {
-                        AvailabilityEditor(model: model, date: serviceDate ?? Date(), target: availabilityDeparture) {
+                        AvailabilityEditor(model: model, date: availabilityDate, target: availabilityDeparture) {
                             availabilityRevision += 1
                             Task { await model.sync() }
                         }
                     }
+                    .preferredColorScheme(appearance.colorScheme)
                 }
                 .sheet(item:$model.selected) { event in
                     NavigationStack { eventDetail(event).navigationTitle(event.title).navigationBarTitleDisplayMode(.inline)
                         .toolbar { Button("Done") { model.selected = nil } } }
+                    .preferredColorScheme(appearance.colorScheme)
                 }
                 .sheet(isPresented:$showSettings) {
                     NavigationStack {
@@ -97,8 +78,12 @@ struct OperationsView: View {
                                 }
                                 .pickerStyle(.segmented)
                             }
+                            Section("Account") {
+                                LabeledContent("Access", value: "Signed-in owner")
+                            }
                             Section("Notifications") {
-                                LabeledContent("Booking alerts", value: model.notificationStatus)
+                                LabeledContent("iPhone permission", value: model.notificationPermissionLabel)
+                                LabeledContent("Device registration", value: model.notificationRegistrationLabel)
                                 if model.pushEnabled && model.notificationAuthorization == .denied {
                                     Button("Open iPhone Notification Settings") {
                                         Task { await model.openNotificationSettings() }
@@ -128,10 +113,22 @@ struct OperationsView: View {
                                     }
                                 }
                                 .accessibilityIdentifier("notification-tone-picker")
-                                Button("Send test notification") { Task { await model.testNotification() } }
+                                Button("Play local test notification") { Task { await model.testNotification() } }
                                 if let notice = model.toneMessage {
                                     Text(notice).font(.footnote).foregroundStyle(.secondary)
                                 }
+                            }
+                            Section("Connection") {
+                                LabeledContent("Status", value: model.syncStatus)
+                                if let date = model.lastSuccessfulSync {
+                                    LabeledContent("Last synchronized", value: date.formatted(.dateTime.month().day().hour().minute()))
+                                }
+                                Button("Refresh bookings and activity") { Task { await model.sync() } }
+                                    .disabled(model.syncing)
+                            }
+                            Section("About") {
+                                LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
+                                LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—")
                             }
                             Section {
                                 Button("Sign out", role: .destructive) {
@@ -142,25 +139,37 @@ struct OperationsView: View {
                                 }
                             }
                         }
+                        .scrollContentBackground(.hidden)
+                        .background(OperationsPalette.canvas)
                         .navigationTitle("Settings")
                         .toolbar { Button("Done") { showSettings = false } }
                         .task { await model.refreshNotificationSettings() }
                     }
+                    .preferredColorScheme(appearance.colorScheme)
                 }
             }
         }
-        .onChange(of: model.session?.userId) { _, _ in serviceDate = nil }
+        .tint(OperationsPalette.brand)
+        .onChange(of: model.session?.userId) { _, _ in
+            serviceDate = nil
+            calendarDate = Date()
+            activityFilter = .all
+        }
     }
 
     private func showDepartures(for date: Date?) {
         serviceDate = date
         departureNavigationID = UUID()
         model.tab = 0
-        showCalendar = false
     }
 
     private func showAvailabilityFor(_ departure: Departure?) {
+        showAvailabilityFor(departure, on: serviceDate ?? Date())
+    }
+
+    private func showAvailabilityFor(_ departure: Departure?, on date: Date) {
         availabilityDeparture = departure
+        availabilityDate = date
         showAvailability = true
     }
 
@@ -186,55 +195,103 @@ struct OperationsView: View {
     }
 
     private var today: some View {
-        List {
-            if let notice=model.banner { Text(notice).foregroundStyle(.secondary) }
-            if let board=model.board {
-                TodaySummary(board: board, calendar: calendar)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                Section("Departures") {
-                    if board.departures.isEmpty {
-                        Text("No departures today").foregroundStyle(.secondary)
-                    }
-                    ForEach(board.departures) { departure in
-                        DepartureCard(departure: departure, date: board.date, model: model, manage: showAvailabilityFor)
-                    }
+        let selected = serviceDate ?? Date()
+        return List {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("SIGHTSEEING SHKODRA").font(.caption2.weight(.semibold)).tracking(1.4)
+                    Spacer()
+                    Label(model.syncStatus, systemImage: model.online == false ? "wifi.slash" : "arrow.trianglehead.clockwise")
+                        .font(.caption).monospacedDigit()
                 }
-            } else if model.syncing { ProgressView() }
-            else { Text("Departures unavailable") }
+                .foregroundStyle(.secondary)
+                Text(selected.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).day().month(.wide).year()))
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(OperationsPalette.ink)
+                DateStrip(calendar: calendar, date: selected) { date in
+                    showDepartures(for: calendar.isDateInToday(date) ? nil : date)
+                }
+            }
+            .listRowBackground(OperationsPalette.card)
+            if let notice = model.banner {
+                Label(notice, systemImage: "exclamationmark.circle").font(.footnote)
+                    .foregroundStyle(OperationsPalette.Accent.attention.ink)
+                    .listRowBackground(OperationsPalette.card)
+            }
+            if let serviceDate {
+                DateBoard(model: model, date: serviceDate, revision: availabilityRevision, manage: showAvailabilityFor)
+            } else {
+                BoardRows(board: model.board, busy: model.syncing, unavailable: model.banner != nil || model.online == false,
+                          model: model, manage: showAvailabilityFor, retry: { await model.sync() })
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(OperationsPalette.canvas)
+        .refreshable {
+            if serviceDate == nil { await model.sync() }
+            else { availabilityRevision += 1 }
+        }
+    }
+
+    private var activity: some View {
+        let events = model.events.filter { activityFilter == .all || $0.kind == activityFilter.rawValue }
+        let readEventIDs = model.readEventIDs
+        let groups = Dictionary(grouping: events) { $0.date.map { serviceDateKey($0, in: calendar.timeZone) } ?? "" }
+        return List {
+            Picker("Activity filter", selection: $activityFilter) {
+                ForEach(ActivityFilter.allCases) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(OperationsPalette.card)
+            if model.unreadEvents > 0 {
+                HStack {
+                    Text("\(model.unreadEvents) unread").font(.subheadline.monospacedDigit())
+                    Spacer()
+                    Button("Mark all as read") { model.markAllEventsRead() }.buttonStyle(.plain).foregroundStyle(OperationsPalette.brand)
+                }
+                .listRowBackground(OperationsPalette.card)
+            }
+            if let notice = model.banner {
+                Label(notice, systemImage: "exclamationmark.circle").font(.footnote)
+                    .listRowBackground(OperationsPalette.card)
+            }
+            if events.isEmpty {
+                if model.syncing && !model.activityLoaded { ProgressView("Loading activity…") }
+                else if !model.activityLoaded {
+                    OperationsEmpty(symbol: "wifi.slash", title: "Activity unavailable", message: "Reconnect or pull to refresh.")
+                } else {
+                    OperationsEmpty(symbol: "checkmark.circle", title: activityFilter == .all ? "You’re all caught up." : "No matching activity",
+                                    message: activityFilter == .all ? "New bookings, changes and cancellations will appear here." : "Choose another filter to see more booking activity.")
+                }
+            }
+            ForEach(groups.keys.sorted(by: >), id: \.self) { day in
+                Section {
+                    ForEach(groups[day, default: []]) { event in
+                        Button {
+                            Task { await model.openEvent(event.id) }
+                        } label: {
+                            ActivityCard(event: event, timeZone: calendar.timeZone, unread: !readEventIDs.contains(event.id))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("booking-event-\(event.kind)")
+                        .listRowBackground(OperationsPalette.card)
+                        .listRowSeparatorTint(OperationsPalette.separator)
+                    }
+                } header: {
+                    Text(groups[day]?.first?.date?.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month(.wide).day()) ?? "Date unavailable")
+                }
+            }
         }
         .scrollContentBackground(.hidden)
         .background(OperationsPalette.canvas)
         .refreshable { await model.sync() }
     }
 
-    private var activity: some View {
-        List {
-            if let notice=model.banner { Text(notice).foregroundStyle(.secondary) }
-            if model.events.isEmpty && model.syncing { ProgressView() }
-            if model.events.isEmpty && !model.syncing { Text("No booking changes yet") }
-            ForEach(model.events) { event in
-                Button {
-                    Task { await model.openEvent(event.id) }
-                } label: {
-                    ActivityCard(event: event, timeZone: model.localTimeZone)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("booking-event-\(event.kind)")
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(OperationsPalette.canvas)
-        .environment(\.timeZone,model.localTimeZone).refreshable { await model.sync() }
-    }
-
     private func eventDetail(_ event: BookingEvent) -> some View {
         List {
             BookingContactSection(model: model, bookingID: event.booking_id, adminPath: event.adminPath,
                                   summary: (event.changes.after ?? event.changes.before ?? event.changes.items?.first)?.description)
-            if let date=event.date { Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: model.localTimeZone))) }
+                .listRowBackground(OperationsPalette.card)
+            if let date=event.date { Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: model.timeZone))) }
             if let before=event.changes.before { Section("Before") { Text(before.description) } }
             if let after=event.changes.after { Section("After") { Text(after.description) } }
             if let items=event.changes.items {
@@ -243,7 +300,10 @@ struct OperationsView: View {
                 }
             }
             if event.changes.contactUpdated == true { Text("Customer contact details updated.") }
-        }.environment(\.timeZone,model.localTimeZone)
+        }
+        .scrollContentBackground(.hidden)
+        .background(OperationsPalette.canvas)
+        .environment(\.timeZone, model.timeZone)
     }
 
     private var settings: some ToolbarContent {
@@ -254,109 +314,169 @@ struct OperationsView: View {
 }
 
 private enum OperationsPalette {
-    static let brand = Color(red: 0.77, green: 0.15, blue: 0.20)
-    static let canvas = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.08, green: 0.09, blue: 0.11, alpha: 1)
-            : UIColor(red: 1, green: 248.0 / 255, blue: 236.0 / 255, alpha: 1)
-    })
-    static let card = Color(uiColor: .secondarySystemGroupedBackground)
+    static let brand = adaptive(light: 0x006C7C, dark: 0x35C6DC)
+    static let canvas = adaptive(light: 0xF4F7FA, dark: 0x0B111A)
+    static let card = adaptive(light: 0xFFFFFF, dark: 0x172330)
+    static let elevated = adaptive(light: 0xEAF0F4, dark: 0x202D3B)
+    static let ink = adaptive(light: 0x142436, dark: 0xF2F5F8)
+    static let muted = adaptive(light: 0x53677A, dark: 0x94A3B8)
+    static let separator = adaptive(light: 0xDFE7EE, dark: 0x2A3948)
+    static let capacityEmpty = adaptive(light: 0xD9E3EA, dark: 0x344251)
 
-    static let ink = Color(hex: 0x19243A)
+    private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        Color(uiColor: UIColor { traits in
+            let value = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255,
+                           blue: CGFloat(value & 255) / 255, alpha: 1)
+        })
+    }
 
     enum Accent {
-        case booked, open, attention, closed
-
-        var surface: Color {
-            switch self {
-            case .booked: Color(hex: 0xDAEAFF)
-            case .open: Color(hex: 0xD6F5E6)
-            case .attention: Color(hex: 0xFFE69A)
-            case .closed: Color(hex: 0xFFE0E2)
-            }
-        }
-
+        case booked, open, attention, closed, neutral
+        var surface: Color { ink.opacity(0.12) }
         var ink: Color {
             switch self {
-            case .booked: Color(hex: 0x224EAE)
-            case .open: Color(hex: 0x116249)
-            case .attention: Color(hex: 0x704700)
-            case .closed: Color(hex: 0xA8283F)
+            case .booked: OperationsPalette.brand
+            case .open: adaptive(light: 0x126747, dark: 0x36C98F)
+            case .attention: adaptive(light: 0x805000, dark: 0xF2AE54)
+            case .closed: adaptive(light: 0xA42640, dark: 0xF06470)
+            case .neutral: OperationsPalette.muted
             }
         }
     }
 }
 
-private extension Color {
-    init(hex: UInt32) {
-        self.init(
-            red: Double((hex >> 16) & 0xff) / 255,
-            green: Double((hex >> 8) & 0xff) / 255,
-            blue: Double(hex & 0xff) / 255
-        )
+private enum ActivityFilter: String, CaseIterable, Identifiable {
+    case all, confirmed, modified, cancelled
+    var id: Self { self }
+    var label: String {
+        switch self {
+        case .all: "All"
+        case .confirmed: "New"
+        case .modified: "Changes"
+        case .cancelled: "Cancelled"
+        }
+    }
+}
+
+private struct OperationsEmpty: View {
+    let symbol: String
+    let title: String
+    let message: String
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: symbol).font(.title2).foregroundStyle(OperationsPalette.brand).accessibilityHidden(true)
+            Text(title).font(.headline)
+            Text(message).font(.footnote).foregroundStyle(OperationsPalette.muted)
+        }
+        .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(16)
+        .listRowBackground(OperationsPalette.card)
+    }
+}
+
+private struct DateStrip: View {
+    let calendar: Calendar
+    let date: Date
+    let select: (Date) -> Void
+    var body: some View {
+        HStack(spacing: 4) {
+            dayButton(-1, symbol: "chevron.left", label: "Previous day")
+            DatePicker("Service date", selection: Binding(get: { date }, set: select), displayedComponents: .date)
+                .labelsHidden().datePickerStyle(.compact).frame(maxWidth: .infinity)
+            dayButton(1, symbol: "chevron.right", label: "Next day")
+            if !calendar.isDateInToday(date) {
+                Button("Today") { select(Date()) }.buttonStyle(.borderless)
+                    .font(.footnote.weight(.semibold)).frame(minHeight: 44)
+            }
+        }
+        .environment(\.calendar, calendar).environment(\.timeZone, calendar.timeZone)
+    }
+
+    private func dayButton(_ offset: Int, symbol: String, label: String) -> some View {
+        Button {
+            if let next = calendar.date(byAdding: .day, value: offset, to: date) {
+                UISelectionFeedbackGenerator().selectionChanged()
+                select(next)
+            }
+        } label: {
+            Image(systemName: symbol).frame(width: 44, height: 44).contentShape(Rectangle())
+        }.buttonStyle(.borderless).accessibilityLabel(label)
     }
 }
 
 private struct TodaySummary: View {
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let board: Board
-    let calendar: Calendar
 
     var body: some View {
-        let now = calendar.dateComponents([.hour, .minute], from: Date())
-        let time = String(format: "%02d:%02d", now.hour ?? 0, now.minute ?? 0)
-        let next = board.departures.first { $0.time > time }
-        VStack(alignment: .leading, spacing: 14) {
-            Text("\(board.date) · Shkodër local time")
-                .font(.subheadline).foregroundStyle(.secondary)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { metrics }
-                VStack(spacing: 12) { metrics }
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Label("Next departure", systemImage: colorScheme == .light ? "sun.max.fill" : "clock")
-                    .font(.subheadline.weight(.medium))
-                Spacer()
-                Text(next?.time ?? "None today").font(.subheadline.monospacedDigit().weight(.semibold))
-            }
-            .padding(12)
-            .foregroundStyle(colorScheme == .light ? OperationsPalette.Accent.attention.ink : .primary)
-            .background(
-                colorScheme == .light ? OperationsPalette.Accent.attention.surface : OperationsPalette.brand.opacity(0.10),
-                in: RoundedRectangle(cornerRadius: 12)
-            )
+        let manifests = board.departures.compactMap(\.parties)
+        let complete = manifests.count == board.departures.count
+        let parties = manifests.flatMap { $0 }
+        let bookedSeats = board.departures.reduce(0) { $0 + $1.booked }
+        let capacity = board.departures.allSatisfy { $0.capacity != nil }
+            ? board.departures.compactMap(\.capacity).reduce(0, +) : nil
+        let utilization = capacity.flatMap { $0 > 0 ? Double(bookedSeats) / Double($0) : nil }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { metrics(complete: complete, parties: parties, capacity: capacity, utilization: utilization) }
+            VStack(alignment: .leading, spacing: 12) { metrics(complete: complete, parties: parties, capacity: capacity, utilization: utilization) }
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, 8)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: utilization)
+        .listRowBackground(OperationsPalette.card)
     }
 
-    @ViewBuilder private var metrics: some View {
-        metric("Booked", value: board.departures.reduce(0) { $0 + $1.booked },
-               icon: "person.2.fill", accent: .booked, darkTint: .blue)
-        metric("Available", value: board.departures.compactMap(\.available).reduce(0, +),
-               icon: "ticket.fill", accent: .open, darkTint: .green)
+    @ViewBuilder private func metrics(complete: Bool, parties: [DepartureParty], capacity: Int?, utilization: Double?) -> some View {
+        metric("Bookings", complete ? Set(parties.map(\.id)).count.formatted() : "—")
+        metric("Passengers", complete ? parties.reduce(0) { $0 + $1.guests }.formatted() : "—")
+        HStack(spacing: 7) {
+            ZStack {
+                Circle().stroke(OperationsPalette.capacityEmpty, lineWidth: 4)
+                Circle().trim(from: 0, to: min(max(utilization ?? 0, 0), 1))
+                    .stroke(OperationsPalette.brand, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }.frame(width: 26, height: 26).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(utilization?.formatted(.percent.precision(.fractionLength(0))) ?? "—")
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .font(.headline.monospacedDigit().weight(.bold))
+                Text("Occupancy").font(.caption2).foregroundStyle(OperationsPalette.muted)
+                if let capacity { Text("\(board.departures.reduce(0) { $0 + $1.booked })/\(capacity) seats")
+                    .font(.caption2.monospacedDigit()).foregroundStyle(OperationsPalette.muted) }
+            }
+        }.accessibilityElement(children: .combine)
     }
 
-    private func metric(_ label: String, value: Int, icon: String, accent: OperationsPalette.Accent, darkTint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            if colorScheme == .light {
-                Image(systemName: icon).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
-            }
-            Text(value, format: .number).font(.title.monospacedDigit().weight(.bold))
-            Text(label).font(.subheadline.weight(.medium))
-                .foregroundStyle(colorScheme == .light ? accent.ink : .secondary)
+    private func metric(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value).font(.title3.monospacedDigit().weight(.bold))
+            Text(label).font(.caption).foregroundStyle(OperationsPalette.muted)
         }
-        .foregroundStyle(colorScheme == .light ? accent.ink : .primary)
-        .fixedSize(horizontal: true, vertical: false)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(colorScheme == .light ? accent.surface : darkTint.opacity(0.10),
-                    in: RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .combine)
     }
 }
 
+private struct SeatCapacityIndicator: View {
+    let booked: Int
+    let capacity: Int
+
+    var body: some View {
+        if capacity > 0 {
+            if capacity <= 12 {
+                HStack(spacing: 3) {
+                    ForEach(0..<capacity, id: \.self) { seat in
+                        Capsule().fill(seat < booked ? OperationsPalette.brand : OperationsPalette.capacityEmpty)
+                            .frame(width: 8, height: 6)
+                    }
+                }.accessibilityHidden(true)
+            } else {
+                ProgressView(value: Double(min(max(booked, 0), capacity)), total: Double(capacity))
+                    .tint(OperationsPalette.brand).accessibilityHidden(true)
+            }
+        }
+    }
+}
+
 private struct DepartureCard: View {
-    @Environment(\.colorScheme) private var colorScheme
     let departure: Departure
     let date: String
     let model: Operations
@@ -366,27 +486,59 @@ private struct DepartureCard: View {
         NavigationLink {
             DepartureDetails(model: model, departure: departure, date: date, manage: manage)
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(departure.time).font(.title2.monospacedDigit().weight(.bold))
-                    .foregroundStyle(.primary)
-                Text(departure.title).font(.subheadline.weight(.medium))
-                if let available = departure.available {
-                    Text("\(departure.booked) booked · \(available) available").font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    if departure.booked + available > 0 {
-                        ProgressView(value: Double(departure.booked), total: Double(departure.booked + available))
-                            .tint(available > 0 ? (colorScheme == .light ? OperationsPalette.Accent.booked.ink : .blue) : OperationsPalette.brand)
-                            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text(departure.time).font(.title3.monospacedDigit().weight(.semibold))
+                        Spacer(minLength: 8)
+                        DepartureStatus(departure: departure)
                     }
-                } else {
-                    Label("Closed · \(departure.booked) booked", systemImage: "lock.fill")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(departure.time).font(.title3.monospacedDigit().weight(.semibold))
+                        DepartureStatus(departure: departure)
+                    }
+                }
+                HStack(spacing: 8) {
+                    Text(departure.seatLabel).font(.subheadline.monospacedDigit()).foregroundStyle(OperationsPalette.muted)
+                    if let capacity = departure.capacity { SeatCapacityIndicator(booked: departure.booked, capacity: capacity) }
                 }
             }
-            .padding(.vertical, 6)
+            .frame(minHeight: 44, alignment: .leading)
+            .padding(.vertical, 4)
         }
         .accessibilityIdentifier(departure.booked > 0 ? "departure-with-bookings" : "departure")
         .listRowBackground(OperationsPalette.card)
+        .listRowSeparatorTint(OperationsPalette.separator)
+    }
+}
+
+private struct DepartureStatus: View {
+    let departure: Departure
+    var body: some View {
+        let status: (String, OperationsPalette.Accent) = switch departure.status {
+        case "completed": ("Completed", .booked)
+        case "cancelled": ("Cancelled", .closed)
+        case "in_progress": ("In progress", .booked)
+        case "boarding": ("Boarding", .attention)
+        default:
+            if departure.salesClosed == true {
+                ("Sales closed", .closed)
+            } else if let capacity = departure.capacity, capacity > 0, departure.booked >= capacity {
+                ("Sold out", .closed)
+            } else if let available = departure.available {
+                available == 0 ? ("No seats available", .attention) : available <= 2 ? ("Nearly full", .attention) : ("Open", .open)
+            } else { ("Availability unknown", .booked) }
+        }
+        Text(status.0).font(.caption.weight(.semibold)).foregroundStyle(status.1.ink)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(status.1.surface, in: Capsule())
+    }
+}
+
+private extension Departure {
+    var seatLabel: String {
+        if let available, salesClosed != true { return "\(booked) booked · \(available) available" }
+        return "\(booked) booked"
     }
 }
 
@@ -400,18 +552,23 @@ private struct DepartureDetails: View {
 
     var body: some View {
         List {
-            Section {
+            Section("Departure") {
                 Text(departure.title).font(.headline)
                 LabeledContent("Date", value: date)
-                LabeledContent("Booked seats", value: departure.booked.formatted())
-                if let scheduleId = departure.scheduleId, !scheduleId.isEmpty {
-                    Button {
-                        manage(departure)
-                    } label: {
-                        Label("Manage departure sales", systemImage: "calendar.badge.minus")
-                    }
+                DepartureStatus(departure: departure)
+                LabeledContent("Booked seats", value: departure.booked.formatted()).monospacedDigit()
+                if let available = departure.available, departure.salesClosed != true {
+                    LabeledContent("Remaining seats", value: available.formatted()).monospacedDigit()
                 }
-            }
+                if let capacity = departure.capacity {
+                    LabeledContent("Scheduled capacity", value: capacity.formatted()).monospacedDigit()
+                    SeatCapacityIndicator(booked: departure.booked, capacity: capacity)
+                }
+                if let manifest = parties ?? departure.parties {
+                    LabeledContent("Confirmed bookings", value: manifest.count.formatted()).monospacedDigit()
+                    LabeledContent("Booked passengers", value: manifest.reduce(0) { $0 + $1.guests }.formatted()).monospacedDigit()
+                }
+            }.listRowBackground(OperationsPalette.card)
             Section("Bookings") {
                 if let parties = parties ?? departure.parties {
                     if parties.isEmpty { Text("No confirmed bookings").foregroundStyle(.secondary) }
@@ -420,7 +577,10 @@ private struct DepartureDetails: View {
                             List {
                                 BookingContactSection(model: model, bookingID: party.id, adminPath: party.adminPath,
                                                       summary: "\(date) · \(departure.time) · \(party.guests) guests")
-                            }.navigationTitle("Booking")
+                            }
+                            .scrollContentBackground(.hidden)
+                            .background(OperationsPalette.canvas)
+                            .navigationTitle("Booking")
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(party.name)
@@ -435,6 +595,15 @@ private struct DepartureDetails: View {
                     ProgressView("Loading bookings…")
                 }
             }
+            if let scheduleId = departure.scheduleId, !scheduleId.isEmpty {
+                Section("Sales management") {
+                    Button {
+                        manage(departure)
+                    } label: {
+                        Label("Manage departure sales", systemImage: "calendar.badge.minus")
+                    }
+                }.listRowBackground(OperationsPalette.card)
+            }
         }
         .navigationTitle(departure.time)
         .scrollContentBackground(.hidden)
@@ -445,9 +614,7 @@ private struct DepartureDetails: View {
 
     private func load() async {
         do {
-            let board = try await model.authenticated(Board.self, query: [
-                .init(name: "view", value: "day"), .init(name: "date", value: date),
-            ])
+            let board = try await model.dayBoard(date)
             guard !Task.isCancelled else { return }
             parties = board.departures.first(where: { $0.id == departure.id })?.parties ?? []
             unavailable = false
@@ -458,25 +625,16 @@ private struct DepartureDetails: View {
 }
 
 private struct ActivityCard: View {
-    @Environment(\.colorScheme) private var colorScheme
     let event: BookingEvent
     let timeZone: TimeZone
+    let unread: Bool
 
     private var accent: OperationsPalette.Accent {
         switch event.kind {
         case "confirmed": .open
         case "modified": .attention
         case "cancelled": .closed
-        default: .booked
-        }
-    }
-
-    private var tone: Color {
-        switch event.kind {
-        case "confirmed": .green
-        case "modified": .orange
-        case "cancelled": OperationsPalette.brand
-        default: .blue
+        default: .neutral
         }
     }
 
@@ -491,36 +649,37 @@ private struct ActivityCard: View {
 
     private var summary: String? {
         if let before = event.changes.before, let after = event.changes.after {
-            if let oldTime = before.time, let newTime = after.time,
-               oldTime != newTime || before.date != after.date {
-                let old = String(oldTime.prefix(5)), new = String(newTime.prefix(5))
-                if before.date != after.date, let oldDate = before.date, let newDate = after.date {
-                    return "\(oldDate) \(old) → \(newDate) \(new)"
-                }
-                return "\(old) → \(new)"
+            var differences: [String] = []
+            if let old = before.date, let new = after.date, old != new {
+                differences.append("Date: \(old) → \(new)")
             }
-            if let oldSeats = before.seats, let newSeats = after.seats, oldSeats != newSeats {
-                return "\(oldSeats) → \(newSeats) seats"
+            if let old = before.time?.prefix(5), let new = after.time?.prefix(5), old != new {
+                differences.append("Departure: \(old) → \(new)")
             }
-            return after.description
+            if let old = before.counts?.values.reduce(0, +), let new = after.counts?.values.reduce(0, +), old != new {
+                differences.append("Passengers: \(old) → \(new)")
+            } else if let old = before.seats, let new = after.seats, old != new {
+                differences.append("Seats: \(old) → \(new)")
+            }
+            return differences.isEmpty ? after.description : differences.joined(separator: "\n")
         }
         if event.changes.contactUpdated == true { return "Contact details updated" }
-        return event.changes.items?.first?.description
+        return (event.changes.after ?? event.changes.before ?? event.changes.items?.first)?.description
     }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(colorScheme == .light ? accent.ink : .primary)
+                .foregroundStyle(accent.ink)
                 .frame(width: 40, height: 40)
-                .background(colorScheme == .light ? Color.white.opacity(0.55) : tone.opacity(0.18), in: RoundedRectangle(cornerRadius: 11))
+                .background(accent.surface, in: RoundedRectangle(cornerRadius: 11))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(event.title).font(.headline)
-                    .foregroundStyle(colorScheme == .light ? OperationsPalette.ink : .primary)
+                    .foregroundStyle(OperationsPalette.ink)
                 if let summary, !summary.isEmpty {
-                    Text(summary).font(.subheadline).foregroundStyle(.secondary)
+                    Text(summary).font(.subheadline.monospacedDigit()).foregroundStyle(OperationsPalette.muted)
                 }
                 if let date = event.date {
                     Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: timeZone)))
@@ -528,112 +687,158 @@ private struct ActivityCard: View {
                 }
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+            if unread { Circle().fill(OperationsPalette.brand).frame(width: 7, height: 7).accessibilityLabel("Unread") }
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
         }
-        .padding(12)
-        .background(colorScheme == .light ? accent.surface : OperationsPalette.card, in: RoundedRectangle(cornerRadius: 14))
+        .padding(.vertical, 4)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 
 private struct MonthPicker: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var bookingColor: Color { colorScheme == .light ? OperationsPalette.Accent.booked.ink : .blue }
-    private var partialColor: Color { colorScheme == .light ? OperationsPalette.Accent.attention.ink : .orange }
-    private var closedColor: Color { colorScheme == .light ? OperationsPalette.Accent.closed.ink : OperationsPalette.brand }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: Operations
     let calendar: Calendar
-    let selected: Date
-    let select: (Date) -> Void
-    @State private var bookedDates: Set<String>?
-    @State private var closures: [String: String]?
+    @Binding var selected: Date
+    let revision: Int
+    let manage: (Departure?, Date) -> Void
+    @State private var visibleMonth: Date?
+    @State private var cachedMonths: [String: MonthBookings] = [:]
     @State private var indicatorsUnavailable = false
+    @State private var retry = 0
+
+    private var bookingColor: Color { OperationsPalette.Accent.booked.ink }
+    private var partialColor: Color { OperationsPalette.Accent.attention.ink }
+    private var closedColor: Color { OperationsPalette.Accent.closed.ink }
 
     var body: some View {
-        let month = calendar.dateInterval(of: .month, for: Date())
-        ScrollView {
+        let month = calendar.dateInterval(of: .month, for: visibleMonth ?? selected)
+        let monthKey = month.map { serviceDateKey($0.start, in: calendar.timeZone) } ?? ""
+        let indicators = cachedMonths[monthKey]
+        return List {
             if let month, let days = calendar.range(of: .day, in: .month, for: month.start) {
                 let offset = (calendar.component(.weekday, from: month.start) - calendar.firstWeekday + 7) % 7
                 let weekdays = calendar.veryShortStandaloneWeekdaySymbols
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
-                    ForEach(0..<7) { index in
-                        Text(weekdays[(calendar.firstWeekday - 1 + index) % 7])
-                            .font(.caption).foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Button { moveMonth(-1, from: month.start) } label: {
+                            Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                        }.buttonStyle(.borderless).accessibilityLabel("Previous month")
+                        Text(month.start.formatted(Date.FormatStyle(timeZone: calendar.timeZone).month(.wide).year()))
+                            .font(.headline).frame(maxWidth: .infinity)
+                        Button { moveMonth(1, from: month.start) } label: {
+                            Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                        }.buttonStyle(.borderless).accessibilityLabel("Next month")
                     }
-                    ForEach(0..<offset, id: \.self) { _ in Color.clear.accessibilityHidden(true) }
-                    ForEach(days, id: \.self) { day in
-                        if let date = calendar.date(byAdding: .day, value: day - 1, to: month.start) {
-                            let active = calendar.isDate(date, inSameDayAs: selected)
-                            let key = serviceDateKey(date, in: calendar.timeZone)
-                            let hasBookings = bookedDates?.contains(key) == true
-                            let closure = closures?[key]
-                            Button { select(date) } label: {
-                                VStack(spacing: 3) {
-                                    Text(day, format: .number)
-                                        .fontWeight(active ? .semibold : .regular)
-                                    HStack(spacing: 4) {
-                                        Circle().fill(hasBookings ? bookingColor : Color.clear)
-                                            .frame(width: 5, height: 5)
-                                        Capsule().fill(closure == "closed" ? closedColor :
-                                                       closure == "partial" ? partialColor : .clear)
-                                            .frame(width: 9, height: 5)
-                                    }.accessibilityHidden(true)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: 7), spacing: 4) {
+                        ForEach(0..<7) { index in
+                            Text(weekdays[(calendar.firstWeekday - 1 + index) % 7])
+                                .font(.caption).foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                        }
+                        ForEach(0..<offset, id: \.self) { _ in Color.clear.accessibilityHidden(true) }
+                        ForEach(days, id: \.self) { day in
+                            if let date = calendar.date(byAdding: .day, value: day - 1, to: month.start) {
+                                let active = calendar.isDate(date, inSameDayAs: selected)
+                                let key = serviceDateKey(date, in: calendar.timeZone)
+                                let hasBookings = indicators?.bookedDates.contains(key) == true
+                                let closure = indicators?.closures?[key]
+                                Button { selected = date; UISelectionFeedbackGenerator().selectionChanged() } label: {
+                                    VStack(spacing: 3) {
+                                        Text(day, format: .number)
+                                            .fontWeight(active ? .semibold : .regular)
+                                        HStack(spacing: 4) {
+                                            Circle().fill(hasBookings ? bookingColor : Color.clear)
+                                                .frame(width: 5, height: 5)
+                                            Capsule().fill(closure == "closed" ? closedColor :
+                                                           closure == "partial" ? partialColor : .clear)
+                                                .frame(width: 9, height: 5)
+                                        }.accessibilityHidden(true)
+                                    }
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .background(active ? OperationsPalette.Accent.booked.surface : Color.clear,
+                                                in: RoundedRectangle(cornerRadius: 10))
+                                    .overlay(RoundedRectangle(cornerRadius: 10)
+                                        .strokeBorder(calendar.isDateInToday(date) ? OperationsPalette.brand : Color.clear))
+                                    .contentShape(Rectangle())
+                                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: active)
                                 }
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(active ? (colorScheme == .light ? OperationsPalette.Accent.booked.surface : Color.accentColor.opacity(0.15)) : Color.clear,
-                                            in: RoundedRectangle(cornerRadius: 10))
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(date.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month(.wide).day()))
+                                .accessibilityValue([
+                                    hasBookings ? "Has confirmed bookings" : nil,
+                                    closure == "closed" ? "Sales closed" : closure == "partial" ? "Some departures closed" : nil,
+                                ].compactMap { $0 }.joined(separator: ", "))
+                                .accessibilityAddTraits(active ? .isSelected : [])
+                                .accessibilityIdentifier("calendar-day-\(key)")
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(date.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month(.wide).day()))
-                            .accessibilityValue([
-                                hasBookings ? "Has confirmed bookings" : nil,
-                                closure == "closed" ? "Sales closed" : closure == "partial" ? "Some departures closed" : nil,
-                            ].compactMap { $0 }.joined(separator: ", "))
-                            .accessibilityAddTraits(active ? .isSelected : [])
+                        }
+                    }
+                    if indicatorsUnavailable {
+                        Button("Retry calendar indicators") { retry += 1 }.font(.footnote)
+                    } else if indicators == nil {
+                        ProgressView("Loading calendar indicators…").font(.footnote)
+                    } else {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("Confirmed bookings", systemImage: "circle.fill")
+                                .symbolRenderingMode(.palette).foregroundStyle(bookingColor)
+                            Label("Some departures closed", systemImage: "minus.circle")
+                                .symbolRenderingMode(.palette).foregroundStyle(partialColor)
+                            Label("Sales closed", systemImage: "minus.circle.fill")
+                                .symbolRenderingMode(.palette).foregroundStyle(closedColor)
+                        }
+                        .font(.caption)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if indicators?.closures == nil {
+                            Text("Closure indicators unavailable").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
-                .padding()
-                .navigationTitle(month.start.formatted(Date.FormatStyle(timeZone: calendar.timeZone).month(.wide).year()))
-                if indicatorsUnavailable {
-                    Text("Booking indicators unavailable").font(.caption).foregroundStyle(.secondary)
-                } else {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label("Confirmed bookings", systemImage: "circle.fill")
-                            .symbolRenderingMode(.palette).foregroundStyle(bookingColor)
-                        Label("Some departures closed", systemImage: "minus.circle")
-                            .symbolRenderingMode(.palette).foregroundStyle(partialColor)
-                        Label("Sales closed", systemImage: "minus.circle.fill")
-                            .symbolRenderingMode(.palette).foregroundStyle(closedColor)
-                    }
-                    .font(.caption)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal)
-                    if bookedDates != nil && closures == nil {
-                        Text("Closure indicators unavailable").font(.caption).foregroundStyle(.secondary)
-                    }
-                }
+                .padding(.vertical, 6)
+                .listRowBackground(OperationsPalette.card)
+            }
+            Text(selected.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month(.wide).day()))
+                .font(.headline).accessibilityAddTraits(.isHeader).listRowBackground(OperationsPalette.card)
+            DateBoard(model: model, date: selected, revision: revision + retry) { manage($0, selected) }
+        }
+        .navigationTitle("Calendar")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Today") { selected = Date(); visibleMonth = nil }
+                    .accessibilityIdentifier("returnToToday")
             }
         }
-        .task(id: month?.start) {
-            guard let month else { return }
-            indicatorsUnavailable = false
-            bookedDates = nil
-            closures = nil
-            do {
-                let result = try await model.authenticated(
-                    MonthBookings.self,
-                    query: [.init(name: "view", value: "month"),
-                            .init(name: "date", value: serviceDateKey(month.start, in: calendar.timeZone))]
-                )
-                if !Task.isCancelled {
-                    bookedDates = Set(result.bookedDates)
-                    closures = result.closures
-                }
-            } catch {
-                if !Task.isCancelled { indicatorsUnavailable = true }
-            }
+        .scrollContentBackground(.hidden)
+        .background(OperationsPalette.canvas)
+        .task(id: "\(monthKey):\(revision):\(retry):\(model.lastSuccessfulSync?.timeIntervalSince1970 ?? 0)") {
+            await loadIndicators(monthKey)
+        }
+        .refreshable {
+            retry += 1
+        }
+    }
+
+    private func moveMonth(_ offset: Int, from start: Date) {
+        guard let month = calendar.date(byAdding: .month, value: offset, to: start) else { return }
+        visibleMonth = month
+        selected = month
+    }
+
+    private func loadIndicators(_ monthKey: String) async {
+        guard !monthKey.isEmpty else { return }
+        let user = model.session?.userId
+        indicatorsUnavailable = false
+        do {
+            let result = try await model.authenticated(MonthBookings.self, query: [
+                .init(name: "view", value: "month"), .init(name: "date", value: monthKey),
+            ])
+            guard !Task.isCancelled, user == model.session?.userId else { return }
+            if cachedMonths.count >= 12, cachedMonths[monthKey] == nil { cachedMonths.removeAll(keepingCapacity: true) }
+            cachedMonths[monthKey] = result
+        } catch {
+            if !Task.isCancelled, user == model.session?.userId { indicatorsUnavailable = true }
         }
     }
 
@@ -650,47 +855,79 @@ private func serviceDateKey(_ date: Date, in timeZone: TimeZone) -> String {
     return formatter.string(from: date)
 }
 
-private struct DatedDepartures: View {
+private struct DateBoard: View {
     let model: Operations
     let date: Date
     let revision: Int
     let manage: (Departure) -> Void
     @State private var board: Board?
     @State private var unavailable = false
+    @State private var loading = true
+
+    private var dateKey: String { serviceDateKey(date, in: model.timeZone) }
 
     var body: some View {
-        List {
-            if let board {
-                if board.departures.isEmpty { Text("No departures for this date") }
-                ForEach(board.departures) { departure in
-                    DepartureCard(departure: departure, date: board.date, model: model, manage: manage)
-                }
-            } else if unavailable {
-                Text("Bookings for this date are unavailable.")
-                Button("Try again") { Task { await load() } }
-            } else {
-                ProgressView("Loading departures…")
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(OperationsPalette.canvas)
-        .task(id: revision) { await load() }
-        .refreshable { await load() }
+        BoardRows(board: board?.date == dateKey ? board : nil, busy: loading, unavailable: unavailable,
+                  model: model, manage: manage, retry: load)
+            .task(id: "\(dateKey):\(revision):\(model.lastSuccessfulSync?.timeIntervalSince1970 ?? 0)") { await load() }
     }
 
     private func load() async {
-        unavailable = false
+        let day = dateKey
         let user = model.session?.userId
-        let dateKey = serviceDateKey(date, in: model.localTimeZone)
+        loading = true
+        unavailable = false
         do {
-            let result = try await model.authenticated(
-                Board.self, query: [.init(name: "view", value: "day"), .init(name: "date", value: dateKey)]
-            )
-            guard !Task.isCancelled, user == model.session?.userId else { return }
+            let result = try await model.dayBoard(day)
+            guard !Task.isCancelled, user == model.session?.userId, day == dateKey else { return }
             board = result
+            loading = false
         } catch {
-            guard !Task.isCancelled, user == model.session?.userId else { return }
+            guard !Task.isCancelled, user == model.session?.userId, day == dateKey else { return }
             unavailable = true
+            loading = false
+        }
+    }
+}
+
+private struct BoardRows: View {
+    let board: Board?
+    let busy: Bool
+    let unavailable: Bool
+    let model: Operations
+    let manage: (Departure) -> Void
+    let retry: () async -> Void
+
+    var body: some View {
+        if let board {
+            TodaySummary(board: board)
+            if busy { ProgressView("Updating departures…").font(.footnote).listRowBackground(OperationsPalette.card) }
+            if unavailable {
+                Button("Showing last loaded data. Retry") { Task { await retry() } }
+                    .font(.footnote).listRowBackground(OperationsPalette.card)
+            }
+            if board.departures.isEmpty {
+                OperationsEmpty(symbol: "calendar", title: "No departures", message: "There are no scheduled departures for this date.")
+            }
+            let groups = Dictionary(grouping: board.departures, by: \.title)
+            ForEach(groups.keys.sorted(), id: \.self) { title in
+                let departures = groups[title, default: []]
+                Section {
+                    ForEach(departures) { departure in
+                        DepartureCard(departure: departure, date: board.date, model: model, manage: manage)
+                    }
+                } header: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title.isEmpty ? "Departures" : title).font(.subheadline.weight(.semibold))
+                        Text("\(departures.count) \(departures.count == 1 ? "departure" : "departures")").font(.caption.monospacedDigit())
+                    }
+                }
+            }
+        } else if unavailable {
+            OperationsEmpty(symbol: "wifi.slash", title: "Departures unavailable", message: "Reconnect and try again.")
+            Button("Try again") { Task { await retry() } }.listRowBackground(OperationsPalette.card)
+        } else {
+            ProgressView("Loading departures…").listRowBackground(OperationsPalette.card)
         }
     }
 }
@@ -708,15 +945,15 @@ private struct AvailabilityEditor: View {
     @State private var message: String?
 
     private var dateLabel: String {
-        date.formatted(Date.FormatStyle(timeZone: model.localTimeZone).weekday(.wide).day().month(.wide))
+        date.formatted(Date.FormatStyle(timeZone: model.timeZone).weekday(.wide).day().month(.wide))
     }
 
     private var closeColor: Color {
-        colorScheme == .dark ? Color(red: 1, green: 0.48, blue: 0.54) : OperationsPalette.Accent.closed.ink
+        OperationsPalette.Accent.closed.ink
     }
 
     private var openColor: Color {
-        colorScheme == .dark ? Color(red: 0.52, green: 0.86, blue: 0.66) : OperationsPalette.Accent.open.ink
+        OperationsPalette.Accent.open.ink
     }
 
     var body: some View {
@@ -846,8 +1083,7 @@ private struct AvailabilityEditor: View {
         let color = closing ? closeColor : openColor
         return Button {
             let change = ClosureChange(schedule: schedule, slot: slot, closed: closing)
-            if closing { confirmation = change }
-            else { Task { await save(change) } }
+            confirmation = change
         } label: {
             Text(label)
                 .font(.subheadline.weight(.semibold))
@@ -863,14 +1099,17 @@ private struct AvailabilityEditor: View {
     }
 
     private func confirmationSheet(_ change: ClosureChange) -> some View {
-        let title = change.slot.map { "Close \($0.time) departure?" } ?? "Close the entire day?"
-        let actionTitle = change.slot.map { "Close \($0.time)" } ?? "Close entire day"
+        let verb = change.closed ? "Close" : "Reopen"
+        let title = change.slot.map { "\(verb) \($0.time) departure?" } ?? (change.closed ? "Close the entire day?" : "Reopen the day?")
+        let actionTitle = change.slot.map { "\(verb) \($0.time)" } ?? (change.closed ? "Close entire day" : "Reopen day")
         return ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Text(dateLabel).font(.headline)
                 Text(change.schedule.title).font(.subheadline).foregroundStyle(.secondary)
-                Text("New bookings will stop. Existing bookings stay confirmed.")
+                Text(change.closed
+                     ? "New bookings will stop. Existing bookings stay confirmed."
+                     : "New bookings can resume when capacity and booking rules allow.")
                     .font(.subheadline)
                 Button {
                     confirmation = nil
@@ -880,7 +1119,7 @@ private struct AvailabilityEditor: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(OperationsPalette.brand)
-                .accessibilityIdentifier("availability-confirm-close")
+                .accessibilityIdentifier(change.closed ? "availability-confirm-close" : "availability-confirm-reopen")
                 Button {
                     confirmation = nil
                 } label: {
@@ -898,7 +1137,7 @@ private struct AvailabilityEditor: View {
         do {
             let next = try await model.authenticated(ClosureCalendar.self, query: [
                 .init(name: "view", value: "closures"),
-                .init(name: "date", value: serviceDateKey(date, in: model.localTimeZone)),
+                .init(name: "date", value: serviceDateKey(date, in: model.timeZone)),
             ])
             if !Task.isCancelled { calendar = next }
         } catch {
@@ -912,7 +1151,7 @@ private struct AvailabilityEditor: View {
         message = nil
         defer { saving = false }
         var body = [
-            "action": "setClosure", "date": serviceDateKey(date, in: model.localTimeZone),
+            "action": "setClosure", "date": serviceDateKey(date, in: model.timeZone),
             "schedule": change.schedule.id, "stamp": change.schedule.stamp,
             "closed": String(change.closed), "confirmed": String(change.closed),
         ]
@@ -971,7 +1210,7 @@ private struct BookingContactSection: View {
                 if let name = details.contact?.name, !name.isEmpty {
                     Text(name).font(.title2.weight(.bold))
                 }
-                if let summary, !summary.isEmpty { Text(summary).foregroundStyle(.secondary) }
+                if let summary, !summary.isEmpty { Text(summary).monospacedDigit().foregroundStyle(OperationsPalette.muted) }
                 LabeledContent("Reference", value: details.reference)
                 LabeledContent("Status", value: details.status.capitalized)
                 if let contact = details.contact {
@@ -1049,3 +1288,29 @@ private struct BookingContactSection: View {
         return components.url
     }
 }
+
+#if DEBUG
+private struct OperationsSummaryPreview: View {
+    var body: some View {
+        let party = DepartureParty(id: "sample", name: "Sample booking", adminPath: "", guests: 3, seats: 2)
+        let departure = Departure(id: "sample", time: "09:00", title: "Panorama Tour", scheduleId: nil,
+                                  booked: 2, available: 6, capacity: 8, status: "scheduled", salesClosed: false, parties: [party])
+        List {
+            TodaySummary(board: Board(date: "2030-12-07", timezone: "Europe/Tirane", departures: [departure]))
+            SeatCapacityIndicator(booked: departure.booked, capacity: 8)
+            DepartureStatus(departure: departure)
+        }
+        .scrollContentBackground(.hidden)
+        .background(OperationsPalette.canvas)
+        .tint(OperationsPalette.brand)
+    }
+}
+
+#Preview("Midnight Lake · Light") {
+    OperationsSummaryPreview().preferredColorScheme(.light)
+}
+
+#Preview("Midnight Lake · Dark") {
+    OperationsSummaryPreview().preferredColorScheme(.dark)
+}
+#endif

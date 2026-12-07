@@ -5,7 +5,7 @@ import {readDailyDepartureBoard} from '@/modules/dashboard/daily-departures-serv
 import type {StaffContext} from '@/modules/identity/authorization';
 
 type Party = {id: string; name: string; guests: number; seats: number; adminPath: string};
-type ManifestDeparture = {id: string; scheduleId: string | null; time: string; title: string; booked: number; available: number | null; parties: Party[]};
+type ManifestDeparture = {id: string; scheduleId: string | null; time: string; title: string; booked: number; available: number | null; capacity?: number; status?: string | null; salesClosed?: boolean; parties: Party[]};
 type ManifestRow = {
  quantity: number;
  occupied_seats: number;
@@ -37,10 +37,10 @@ export async function readOperationsMonth(client: SupabaseClient, context: Staff
  return {bookedDates: [...new Set(data.map(row => row.service_date as string))].sort()};
 }
 
-export async function readOperationsDay(client: SupabaseClient, context: StaffContext, date: string, now: Date) {
+export async function readOperationsDay(client: SupabaseClient, context: StaffContext, date: string, now: Date, includeClosed = false) {
  const operator = context.operatorId;
  const [board, items] = await Promise.all([
-  readDailyDepartureBoard(client, context, now, date),
+  readDailyDepartureBoard(client, context, now, date, includeClosed),
   client.from('booking_items').select(
    'quantity,occupied_seats,departure:departures!inner(id,start_time,schedule_id),product:products!inner(title),order:orders!inner(booking:bookings!inner(id),customer:customers!inner(name))',
    {count:'exact'},

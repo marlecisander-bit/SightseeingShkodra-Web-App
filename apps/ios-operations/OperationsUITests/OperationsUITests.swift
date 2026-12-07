@@ -1,17 +1,14 @@
 import XCTest
 
 final class OperationsUITests: XCTestCase {
-    @MainActor func testCalendarOpensDatesFromTodayAndActivity() throws {
+    @MainActor func testCalendarShowsSelectedDayAndPreservesAvailabilityActions() throws {
         let app = XCUIApplication()
         let environment = ProcessInfo.processInfo.environment
         guard let email = environment["OPERATIONS_TEST_EMAIL"],
               let password = environment["OPERATIONS_TEST_PASSWORD"],
-              let testDate = environment["OPERATIONS_TEST_SERVICE_DATE"],
-              let date = ISO8601DateFormatter().date(from: testDate + "T12:00:00Z") else {
+              let testDate = environment["OPERATIONS_TEST_SERVICE_DATE"] else {
             throw XCTSkip("An isolated account and current-month booking date are required.")
         }
-        let timeZone = TimeZone(identifier: "Europe/Tirane")!
-        let label = date.formatted(Date.FormatStyle(timeZone: timeZone).weekday(.wide).month(.wide).day())
         app.launch()
         if app.textFields["Staff email"].exists {
             app.textFields["Staff email"].tap()
@@ -23,7 +20,7 @@ final class OperationsUITests: XCTestCase {
         let calendar = app.tabBars.buttons["Calendar"]
         XCTAssertTrue(calendar.waitForExistence(timeout: 20))
         calendar.tap()
-        let day = app.buttons[label]
+        let day = app.buttons["calendar-day-\(testDate)"]
         XCTAssertTrue(day.waitForExistence(timeout: 5))
         let bookedIndicator = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", "Has confirmed bookings"), object: day
@@ -31,6 +28,7 @@ final class OperationsUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [bookedIndicator], timeout: 10), .completed)
         day.tap()
         let departure = app.descendants(matching: .any)["departure-with-bookings"].firstMatch
+        for _ in 0..<4 where !departure.isHittable { app.swipeUp() }
         XCTAssertTrue(departure.waitForExistence(timeout: 15))
         departure.tap()
         let party = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Synthetic Native Booking")).firstMatch
@@ -39,8 +37,13 @@ final class OperationsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Booking"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Activity"].tap()
         calendar.tap()
-        XCTAssertTrue(day.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Booking"].waitForExistence(timeout: 5))
+        app.navigationBars["Booking"].buttons.firstMatch.tap()
+        app.navigationBars["09:00"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Calendar"].waitForExistence(timeout: 5))
         app.buttons["returnToToday"].tap()
+        XCTAssertTrue(app.navigationBars["Calendar"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Today"].tap()
         XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 5))
         app.buttons["Availability"].tap()
         let closeDay = app.buttons["Close entire day"]
@@ -109,7 +112,7 @@ final class OperationsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Pulse"].exists)
         app.buttons["Light"].tap()
         XCTAssertTrue(app.buttons["Light"].isSelected)
-        app.buttons["Send test notification"].tap()
+        app.buttons["Play local test notification"].tap()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
         XCTAssertTrue(app.staticTexts["Test notification sent on this iPhone."].waitForExistence(timeout: 10))
@@ -159,6 +162,39 @@ final class OperationsUITests: XCTestCase {
             notification.tap()
             XCTAssertTrue(app.navigationBars["Booking modified"].waitForExistence(timeout: 15))
             XCTAssertTrue(app.staticTexts["Before"].exists)
+        }
+        if ProcessInfo.processInfo.environment["OPERATIONS_TEST_ICON_BADGE"] == "1" {
+            if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+            let activityTab = app.tabBars.buttons["Activity"]
+            let unread = try XCTUnwrap((activityTab.value as? String)?.split(separator: " ").first.flatMap { Int($0) })
+            XCTAssertGreaterThan(unread, 0)
+            XCUIDevice.shared.press(.home)
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let tutorial = springboard.buttons["Continue"]
+            if tutorial.isHittable { tutorial.tap() }
+            let librarySearch = springboard.searchFields["dewey-search-field"]
+            let icons = springboard.icons.matching(identifier: "Sightseeing Shkodra Operations")
+            func visibleIcon() -> XCUIElement? {
+                guard !librarySearch.isHittable else { return nil }
+                return icons.allElementsBoundByIndex.first(where: \.isHittable)
+            }
+            XCUIDevice.shared.press(.home)
+            for _ in 0..<3 where visibleIcon() == nil {
+                if librarySearch.isHittable { springboard.swipeRight() }
+                else { springboard.swipeLeft() }
+            }
+            let appIcon = try XCTUnwrap(visibleIcon())
+            let count = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value CONTAINS %@", String(unread)), object: appIcon
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [count], timeout: 5), .completed)
+            app.activate()
+            app.buttons["Mark all as read"].tap()
+            XCUIDevice.shared.press(.home)
+            let cleared = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == nil OR value == ''"), object: try XCTUnwrap(visibleIcon())
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [cleared], timeout: 5), .completed)
         }
     }
 }

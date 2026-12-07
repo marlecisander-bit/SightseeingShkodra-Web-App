@@ -49,6 +49,18 @@ export async function runLiveOperationsPush() {
   const jobs = data as Job[];
   if (!jobs.length) return;
 
+  const badges = new Map<string, number>();
+  try {
+    const counts = await client.rpc('operations_read_push_badges', {p_tokens: [...new Set(jobs.map(job => job.token))]});
+    if (!counts.error && Array.isArray(counts.data)) {
+      for (const {token, badge} of counts.data) {
+        if (typeof token === 'string' && Number.isInteger(badge) && badge >= 0) badges.set(token, badge);
+      }
+    }
+  } catch {
+    // Keep delivering alerts if badge counts are temporarily unavailable.
+  }
+
   // The privately installed Xcode build uses an Apple development entitlement.
   const session = connect('https://api.sandbox.push.apple.com');
   session.on('error', () => session.destroy());
@@ -103,8 +115,13 @@ export async function runLiveOperationsPush() {
         resolve(status ? 'failed' : 'uncertain');
       });
       // iOS uses the default alert sound if this device has no custom file in Library/Sounds.
+      const badge = badges.get(job.token);
       stream.end(JSON.stringify({
-        aps: {alert: {title: 'Sightseeing Shkodra', body: 'Booking activity updated. Open Operations to view.'}, sound: 'operations-alert.wav'},
+        aps: {
+          alert: {title: 'Sightseeing Shkodra', body: 'Booking activity updated. Open Operations to view.'},
+          sound: 'operations-alert.wav',
+          ...(badge === undefined ? {} : {badge}),
+        },
         eventId: job.event_id,
       }));
     });
