@@ -198,20 +198,33 @@ struct OperationsView: View {
         let selected = serviceDate ?? Date()
         return List {
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("SIGHTSEEING SHKODRA").font(.caption2.weight(.semibold)).tracking(1.4)
-                    Spacer()
-                    Label(model.syncStatus, systemImage: model.online == false ? "wifi.slash" : "arrow.trianglehead.clockwise")
-                        .font(.caption).monospacedDigit()
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        todayBrand.fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                        todaySyncStatus.fixedSize(horizontal: true, vertical: false)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        todayBrand
+                        todaySyncStatus
+                    }
                 }
                 .foregroundStyle(.secondary)
-                Text(selected.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).day().month(.wide).year()))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(OperationsPalette.ink)
+                HStack {
+                    Text(selected.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).day().month(.wide).year()))
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(OperationsPalette.ink)
+                    if !calendar.isDateInToday(selected) {
+                        Spacer(minLength: 8)
+                        Button("Today") { showDepartures(for: nil) }.buttonStyle(.borderless)
+                            .font(.footnote.weight(.semibold)).frame(minWidth: 44, minHeight: 44)
+                    }
+                }
                 DateStrip(calendar: calendar, date: selected) { date in
                     showDepartures(for: calendar.isDateInToday(date) ? nil : date)
                 }
             }
             .listRowBackground(OperationsPalette.card)
+            .listRowSeparator(.hidden)
             if let notice = model.banner {
                 Label(notice, systemImage: "exclamationmark.circle").font(.footnote)
                     .foregroundStyle(OperationsPalette.Accent.attention.ink)
@@ -230,6 +243,19 @@ struct OperationsView: View {
             if serviceDate == nil { await model.sync() }
             else { availabilityRevision += 1 }
         }
+    }
+
+    private var todayBrand: some View {
+        Text("SIGHTSEEING SHKODRA").font(.caption2.weight(.semibold)).tracking(1.4)
+    }
+
+    private var todaySyncStatus: some View {
+        HStack(spacing: 5) {
+            Image(systemName: model.online == false ? "wifi.slash" : "arrow.trianglehead.clockwise")
+                .accessibilityHidden(true)
+            Text(model.syncStatus).monospacedDigit()
+        }
+        .font(.caption)
     }
 
     private var activity: some View {
@@ -384,10 +410,6 @@ private struct DateStrip: View {
             DatePicker("Service date", selection: Binding(get: { date }, set: select), displayedComponents: .date)
                 .labelsHidden().datePickerStyle(.compact).frame(maxWidth: .infinity)
             dayButton(1, symbol: "chevron.right", label: "Next day")
-            if !calendar.isDateInToday(date) {
-                Button("Today") { select(Date()) }.buttonStyle(.borderless)
-                    .font(.footnote.weight(.semibold)).frame(minHeight: 44)
-            }
         }
         .environment(\.calendar, calendar).environment(\.timeZone, calendar.timeZone)
     }
@@ -417,40 +439,59 @@ private struct TodaySummary: View {
             ? board.departures.compactMap(\.capacity).reduce(0, +) : nil
         let utilization = capacity.flatMap { $0 > 0 ? Double(bookedSeats) / Double($0) : nil }
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) { metrics(complete: complete, parties: parties, capacity: capacity, utilization: utilization) }
-            VStack(alignment: .leading, spacing: 12) { metrics(complete: complete, parties: parties, capacity: capacity, utilization: utilization) }
+            HStack(alignment: .top, spacing: 12) {
+                metrics(complete: complete, parties: parties, bookedSeats: bookedSeats,
+                        capacity: capacity, utilization: utilization)
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                metrics(complete: complete, parties: parties, bookedSeats: bookedSeats,
+                        capacity: capacity, utilization: utilization)
+            }
         }
-        .padding(.vertical, 8)
+        .padding(.bottom, 6)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: utilization)
         .listRowBackground(OperationsPalette.card)
+        .listRowSeparator(.hidden)
     }
 
-    @ViewBuilder private func metrics(complete: Bool, parties: [DepartureParty], capacity: Int?, utilization: Double?) -> some View {
-        metric("Bookings", complete ? Set(parties.map(\.id)).count.formatted() : "—")
-        metric("Passengers", complete ? parties.reduce(0) { $0 + $1.guests }.formatted() : "—")
-        HStack(spacing: 7) {
-            ZStack {
-                Circle().stroke(OperationsPalette.capacityEmpty, lineWidth: 4)
-                Circle().trim(from: 0, to: min(max(utilization ?? 0, 0), 1))
-                    .stroke(OperationsPalette.brand, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }.frame(width: 26, height: 26).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(utilization?.formatted(.percent.precision(.fractionLength(0))) ?? "—")
-                    .contentTransition(reduceMotion ? .identity : .numericText())
-                    .font(.headline.monospacedDigit().weight(.bold))
-                Text("Occupancy").font(.caption2).foregroundStyle(OperationsPalette.muted)
-                if let capacity { Text("\(board.departures.reduce(0) { $0 + $1.booked })/\(capacity) seats")
-                    .font(.caption2.monospacedDigit()).foregroundStyle(OperationsPalette.muted) }
-            }
-        }.accessibilityElement(children: .combine)
-    }
-
-    private func metric(_ label: String, _ value: String) -> some View {
+    @ViewBuilder private func metrics(complete: Bool, parties: [DepartureParty], bookedSeats: Int,
+                                      capacity: Int?, utilization: Double?) -> some View {
+        metric("Bookings") {
+            Text(complete ? Set(parties.map(\.id)).count.formatted() : "—")
+        }
+        metric("Passengers") {
+            Text(complete ? parties.reduce(0) { $0 + $1.guests }.formatted() : "—")
+        }
         VStack(alignment: .leading, spacing: 3) {
-            Text(value).font(.title3.monospacedDigit().weight(.bold))
+            metric("Occupancy") {
+                HStack(spacing: 6) {
+                    Text(utilization?.formatted(.percent.precision(.fractionLength(0))) ?? "—")
+                        .contentTransition(reduceMotion ? .identity : .numericText())
+                    ZStack {
+                        Circle().stroke(OperationsPalette.capacityEmpty, lineWidth: 3)
+                        Circle().trim(from: 0, to: min(max(utilization ?? 0, 0), 1))
+                            .stroke(OperationsPalette.brand, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                    .frame(width: 18, height: 18)
+                    .accessibilityHidden(true)
+                }
+            }
+            if let capacity {
+                Text("\(bookedSeats)/\(capacity) seats")
+                    .font(.caption.monospacedDigit()).foregroundStyle(OperationsPalette.muted)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func metric<Value: View>(_ label: String, @ViewBuilder value: () -> Value) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            value().font(.title3.monospacedDigit().weight(.bold))
             Text(label).font(.caption).foregroundStyle(OperationsPalette.muted)
         }
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }
