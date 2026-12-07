@@ -9,8 +9,8 @@ import {ownerStatus} from './presentation';
 import styles from './bookings.module.css';
 const subscribe=()=>()=>{};
 const clientReady=()=>true,serverReady=()=>false;
-export type BookingEntry={id:string;status:string;searchText:string;content:ReactNode};
-export function BookingsWorkspace({operatorId,today,day,email,selectedBooking,entries,creation,canCreate,result,limited,serverSearch}:{operatorId:string;today:string;day?:string;email?:string;selectedBooking?:string;entries:BookingEntry[];creation?:ReactNode;canCreate:boolean;result?:string;limited:boolean;serverSearch?:{query:string;status:string;page:number;total:number;pageSize:number}}){
+export type BookingEntry={id:string;status:string;searchText:string;content:ReactNode;active?:boolean;detail?:ReactNode};
+export function BookingsWorkspace({operatorId,today,day,email,selectedBooking,entries,listHref:backHref,creation,canCreate,result,limited,serverSearch}:{operatorId:string;today:string;day?:string;email?:string;selectedBooking?:string;entries:BookingEntry[];listHref?:string;creation?:ReactNode;canCreate:boolean;result?:string;limited:boolean;serverSearch?:{query:string;status:string;page:number;total:number;pageSize:number}}){
  const ready=useSyncExternalStore(subscribe,clientReady,serverReady);
  const [search,setSearch]=useState(serverSearch?.query??''),[status,setStatus]=useState<BookingListStatus>((serverSearch?.status as BookingListStatus)??'all');
  const root=`/admin/${encodeURIComponent(operatorId)}`,base=`${root}/bookings`;
@@ -19,14 +19,17 @@ export function BookingsWorkspace({operatorId,today,day,email,selectedBooking,en
   return query.size?`${base}?${query}`:base;
  };
  const visible=selectedBooking||serverSearch?entries:entries.filter(row=>bookingMatches(row,search,status));
- const pagination=(label:string)=>!selectedBooking&&serverSearch?<nav className={styles.filters} aria-label={label}>{[-1,1].map(delta=>{const target=serverSearch.page+delta;if(target<1||delta===1&&target>Math.ceil(serverSearch.total/serverSearch.pageSize))return null;const params=new URLSearchParams({page:String(target),q:serverSearch.query,status:serverSearch.status,...(day?{date:day}:{}),...(email?{email}:{} )});return <Link key={delta} prefetch={false} href={`${base}?${params}`}>{delta<0?'← Previous':'Next →'}</Link>;})}</nav>:null;
+ const pagination=(label:string)=>serverSearch?<nav className={styles.filters} aria-label={label}>{[-1,1].map(delta=>{const target=serverSearch.page+delta;if(target<1||delta===1&&target>Math.ceil(serverSearch.total/serverSearch.pageSize))return null;const params=new URLSearchParams({page:String(target),q:serverSearch.query,status:serverSearch.status,...(day?{date:day}:{}),...(email?{email}:{} )});return <Link key={delta} prefetch={false} href={`${base}?${params}`}>{delta<0?'← Previous':'Next →'}</Link>;})}</nav>:null;
+ const selected=visible.find(entry=>entry.active);
+ const detail=selected?.detail??(!serverSearch&&visible.length===1?visible[0].content:undefined);
  return <div className={styles.workspace} data-bookings-workspace>
+  <div className={selectedBooking?styles.bookingSplit:undefined}>
+  <div className={styles.bookingResultsPane}>
   <header className={styles.header}><div><h1>Bookings</h1></div>
    {canCreate&&!selectedBooking&&<AdminActionLink variant="primary" data-inline-new-booking href={`${base}?${new URLSearchParams({...(day?{date:day}:{}),create:'1'})}#new-booking`}><AdminIcon name="ticket" size={18}/>New booking</AdminActionLink>}
   </header>
   {result&&<p role="status" className={styles.notice}>{result}</p>}
-  {selectedBooking&&<Link prefetch={false} className={styles.back} href={listHref(day,serverSearch?.page)}>← Back to bookings</Link>}
-  {!selectedBooking&&serverSearch?<Form action={base} prefetch={false} className={styles.serverControls} key={[serverSearch.query,serverSearch.status,day,email].join(':')}>
+  {serverSearch?<Form action={base} prefetch={false} className={styles.serverControls} key={[serverSearch.query,serverSearch.status,day,email].join(':')}>
    <label className={styles.search}><AdminIcon name="search" size={18}/><span className={styles.sr}>Search bookings</span><input id="booking-search" name="q" type="search" maxLength={200} defaultValue={serverSearch.query} placeholder="Search guest or reference"/></label>
    <AdminButton variant="secondary" type="submit" className={styles.searchSubmit}><AdminIcon name="search" size={18}/><span className={styles.sr}>Search</span></AdminButton>
    <nav className={styles.filters} aria-label="Booking date filters"><Link prefetch={false} aria-current={day===today?'page':undefined} href={listHref(today)}>Today</Link><Link prefetch={false} aria-current={!day?'page':undefined} href={listHref()}>All bookings</Link></nav>
@@ -48,10 +51,15 @@ export function BookingsWorkspace({operatorId,today,day,email,selectedBooking,en
   {day&&visible.length>0&&!selectedBooking&&<h2 className={styles.dayHeading}>{new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(day))}</h2>}
   {!selectedBooking&&<div className={styles.tableHeader} aria-hidden="true"><span>Guest &amp; reference</span><span>Departure &amp; guests</span><span>Reservation / payment</span><span>Value</span></div>}
   <div className={styles.list} aria-label="Booking results">
-   {visible.map(row=><div key={row.id}>{row.content}</div>)}
+   {visible.map(row=><div key={row.id} data-booking-active={row.active||undefined}>{row.content}</div>)}
   </div>
   {pagination("Booking result pages, bottom")}
   {!visible.length&&<section className={styles.empty}><AdminIcon name="ticket"/><h2>{serverSearch?'No bookings on this page':entries.length?'No loaded bookings match':'No bookings found'}</h2><p>{serverSearch?'Try a different search or clear the filters.':entries.length?'Try a different search or status.':'Try a different departure date or exact email lookup.'}</p>{!serverSearch&&(search||status!=='all')&&<AdminButton variant="secondary" onClick={()=>{setSearch('');setStatus('all');}}>Reset loaded filters</AdminButton>}</section>}
   <details className={styles.lookup}><summary>Payment, changes &amp; cancellation help</summary><p>Collect the full balance at the meeting point. Paid cancellations request refund review; they do not issue a refund. Booking changes use the customer’s existing booking management link.</p></details>
+  </div>
+  {selectedBooking&&<div className={styles.bookingDetailPane}>
+   {detail??<><Link prefetch={false} href={backHref??base} className={styles.back}>← Back to bookings</Link><h1>Booking unavailable</h1><p role="status">This booking may have been permanently deleted or is no longer accessible.</p></>}
+  </div>}
+  </div>
  </div>;
 }

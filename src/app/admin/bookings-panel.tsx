@@ -16,7 +16,6 @@ import {BookingRecord} from './booking-record';
 import {BookingDeletionForm} from './booking-deletion-form';
 import {BookingConfirmation} from './booking-confirmation';
 import {StaffPassengers} from './staff-passengers';
-import {AdminFormDialog} from './admin-dialog';
 import {MutationForm} from './mutation-form';
 import {SubmitButton} from './submit-button';
 import {manualBooking,cancelBooking,collectPayment,loadBookingDepartures,loadWalkInDepartures,deleteBooking,checkInDepartureParty,checkInDepartureTicket} from './booking-actions';
@@ -64,7 +63,7 @@ export async function BookingsPanel({
   const [departures,products,searchResult,manifestItems]=await Promise.all([
     (creating||selectedBooking&&hasPermission(context.role,'bookings.create'))?departureChoices.order('service_date').order('start_time').limit(100):Promise.resolve({data:[],error:null}),
     client.from('products').select('id,title,inventory_product_id,status,type,active').eq('operator_id',operatorId).limit(100),
-    selectedBooking||manifest?Promise.resolve(null):withOperatorService(operatorId,'bookings.read',async(service,ctx)=>{
+    manifest?Promise.resolve(null):withOperatorService(operatorId,'bookings.read',async(service,ctx)=>{
       const result=await service.rpc('search_admin_orders_v1',{p_operator:ctx.operatorId,p_actor:ctx.staffProfileId,p_query:query,p_day:day??null,p_email:searchEmail??null,p_status:searchStatus,p_page:pageNumber});
       if(result.error)throw Error('Booking search unavailable');return result.data as {ids:string[];total:number;page:number;pageSize:number};
     }).catch(()=>undefined),
@@ -73,10 +72,12 @@ export async function BookingsPanel({
   if(manifestItems.error||manifestItems.count!==manifestItems.data?.length||departures.error||products.error||searchResult===undefined)return unavailable('Booking search is temporarily unavailable.');
   const categories=creating&&hasPermission(context.role,'bookings.create')?await withOperatorService(operatorId,'bookings.create',async(service)=>Object.fromEntries(await Promise.all(products.data.map(async(p)=>{const r=await service.rpc('passenger_categories_v1',{p_product:p.id});if(r.error)throw Error('Passenger categories unavailable');return [p.id,r.data as PassengerCategories];})))):{};
   let ordersQuery=client.from('orders').select('id,customer_id,status,total,currency,created_at,collection_mode',{count:'exact'}).eq('operator_id',operatorId).order('created_at',{ascending:false}).order('id',{ascending:false});
+  let selectedOrderId:string|undefined;
   if(selectedBooking){
     const selected=await client.from('bookings').select('order_id').eq('operator_id',operatorId).eq('id',selectedBooking).maybeSingle();
     if(selected.error)return unavailable('Booking is temporarily unavailable.');
-    ordersQuery=ordersQuery.in('id',selected.data?[selected.data.order_id]:[]);
+    selectedOrderId=selected.data?.order_id;
+    ordersQuery=ordersQuery.in('id',[...new Set([...(searchResult?.ids??[]),...(selectedOrderId?[selectedOrderId]:[])])]);
   }else if(manifest)ordersQuery=ordersQuery.in('id',[...new Set(manifestItems.data.map(item=>item.order_id))]);
   else ordersQuery=ordersQuery.in('id',searchResult!.ids);
   const orders = await ordersQuery;
@@ -118,22 +119,26 @@ export async function BookingsPanel({
   )
     return unavailable('Booking details are temporarily unavailable.');
   const preparedOrders=new Set(bookings.data.map(b=>b.order_id));
-  const holdIds=selectedBooking?ids:orders.data.filter(o=>!preparedOrders.has(o.id)).map(o=>o.id);
+  const holdIds=selectedBooking?(selectedOrderId?[selectedOrderId]:[]):orders.data.filter(o=>!preparedOrders.has(o.id)).map(o=>o.id);
   const holds=holdIds.length?await client.from('inventory_holds').select('order_id,status,expires_at',{count:'exact'}).eq('operator_id',operatorId).in('order_id',holdIds):{data:[],error:null,count:0};
   if(holds.error||holds.count!==holds.data?.length)return unavailable('Temporary seat reservations are unavailable.');
   const itemDepartures = await client.from("departures").select("id,service_date,start_time,schedule_id",{count:"exact"})
     .eq("operator_id",operatorId).in("id",[...new Set(items.data.map(i=>i.departure_id).filter(Boolean))]);
   if(itemDepartures.error||itemDepartures.count!==itemDepartures.data?.length) return unavailable('Departure details are temporarily unavailable.');
-  const deliveries = selectedBooking?await client
-    .from("notification_deliveries")
+  const [deliveries,activity]=await Promise.all([
+   selectedOrderId?client.from("notification_deliveries")
     .select("id,booking_id,status,channel,attempt_count,last_error_code,provider_status,provider_updated_at,provider_reason,provider_reference,recipient_type,event_type,manual,created_at")
-    .eq("operator_id", operatorId)
-    .in(
-      "booking_id",
-      bookings.data.map((b) => b.id),
-    ).order("created_at", { ascending: false }).limit(1000):{data:[],error:null};
+    .eq("operator_id",operatorId).eq("booking_id",selectedBooking)
+    .order("created_at",{ascending:false}).limit(100):{data:[],error:null},
+   selectedOrderId?withOperatorService(operatorId,'bookings.read',async(service,ctx)=>
+    service.from('operations_booking_events').select('kind,occurred_at').eq('operator_id',ctx.operatorId)
+     .eq('booking_id',selectedBooking).order('sequence',{ascending:false}).limit(50)
+   ).catch(()=>({data:null,error:true})):{data:[],error:null},
+  ]);
   const messages:Record<string,string>={moved:'Booking moved to the selected departure.',deleted:'Booking permanently deleted. Financial and audit history retained. No refund was issued.',email_queued:'Confirmation emails requested. Check message status after refreshing.',created:'Reservation confirmed. Payment is due at the meeting point.',collected:'Full payment recorded at the meeting point.',cancelled:'Booking cancelled.',review:'Booking cancelled. Refund review requested; no refund has been issued.',departures_ready:'Booking departures loaded for the selected service date.',error:'Unable to complete the action. Check the latest booking details before retrying.'};
   const root=`/admin/${encodeURIComponent(operatorId)}`;
+  const filters=bookingListQuery({day,email:searchEmail,query,status:searchStatus,page:searchResult?.page??pageNumber});
+  const listHref=`${root}/bookings${filters.size?'?'+filters:''}`;
   const usableDepartures=departures.data.filter(d=>categories[d.product_id]);
   const selectedDeparture=departure??departures.data.find(row=>row.product_id===inventory&&row.start_time.slice(0,5)===time)?.id;
   const choices=usableDepartures.flatMap(d=>products.data.filter(p=>p.active&&p.status==='published'&&p.type==='van_tour'&&(p.inventory_product_id??p.id)===d.product_id).map(p=>({id:d.id,productId:p.id,label:`${d.service_date} ${d.start_time.slice(0,5)} | ${p.title}`,categories:categories[p.id]})));
@@ -141,7 +146,6 @@ export async function BookingsPanel({
   const preferred=departureOffers.length===1?departureOffers[0]:undefined;
   const departureReady=!manifest||departureOffers.length>0;
   const choicesForBooking=manifest?departureOffers:choices;
-  const listQuery=bookingListQuery({day,email:searchEmail,query,status:searchStatus,page:searchResult?.page??pageNumber});
   const creation=creating&&hasPermission(context.role,'bookings.create')?<section id="new-booking" className={styles.creation}>
    <div className={styles.creationTitle}><h2>{manifest?'Add walk-in':'New booking'}</h2><Link prefetch={false} href={returnTo??`${root}/bookings${day?'?date='+day:''}`}>Close</Link></div>
    <p>Confirm a reservation with payment due at the meeting point.</p>
@@ -189,7 +193,7 @@ export async function BookingsPanel({
   }
   const entries:BookingEntry[]=orders.data.map(order=>{
    const person=peopleById.get(order.customer_id),booking=bookingByOrder.get(order.id),orderItems=itemsByOrder.get(order.id)??[],orderPayments=paymentsByOrder.get(order.id)??[];
-   const row:BookingRecordView={id:order.id,bookingId:booking?.id,reference:booking?.booking_reference??'Pending reservation',name:person?.name??'Guest unavailable',email:person?.email,phone:person?.phone,status:booking?.status??order.status,orderStatus:order.status,total:order.total,currency:order.currency,collectionMode:order.collection_mode,checkedInAt:booking?.checked_in_at,hasQr:!!booking?.qr_token,payments:orderPayments,items:orderItems.map(i=>{const d=departureById.get(i.departure_id);return {scheduleId:d?.schedule_id,productId:i.product_id,product:productById.get(i.product_id)?.title??'Product unavailable',date:d?.service_date,time:d?.start_time,quantity:i.quantity,seats:i.occupied_seats,status:i.status,snapshot:i.passenger_snapshot as PassengerSnapshot|null};})};
+   const row:BookingRecordView={id:order.id,bookingId:booking?.id,reference:booking?.booking_reference??'Pending reservation',name:person?.name??'Guest unavailable',email:person?.email,phone:person?.phone,status:booking?.status??order.status,orderStatus:order.status,total:order.total,currency:order.currency,collectionMode:order.collection_mode,checkedInAt:booking?.checked_in_at,hasQr:!!booking?.qr_token,payments:orderPayments,paymentVisible:hasPermission(context.role,'payments.collect'),items:orderItems.map(i=>{const d=departureById.get(i.departure_id);return {scheduleId:d?.schedule_id,productId:i.product_id,product:productById.get(i.product_id)?.title??'Product unavailable',date:d?.service_date,time:d?.start_time,quantity:i.quantity,seats:i.occupied_seats,status:i.status,snapshot:i.passenger_snapshot as PassengerSnapshot|null};})};
    const selected=!!booking&&booking.id===selectedBooking;
    const singleItem = orderItems.length===1 ? orderItems[0] : null;
    const offer = singleItem ? productById.get(singleItem.product_id) : undefined;
@@ -198,20 +202,31 @@ export async function BookingsPanel({
     hasPermission(context.role,'bookings.create') && offer?.active && offer.status==='published' &&
     singleItem?.passenger_snapshot ? departures.data.filter(d =>
       d.id!==singleItem.departure_id && d.product_id===(offer.inventory_product_id??offer.id)) : [];
-   const actions=<>
-    {booking && moveTargets.length>0 && <AdminFormDialog label="Move to another departure" title="Move booking" action={moveStaffBooking.bind(null,operatorId,booking.id,booking.management_version,order.total)} submitLabel="Move booking">
+   const edit=booking && moveTargets.length>0 ? <>
+      <h3>Move to another departure</h3>
+      <MutationForm action={moveStaffBooking.bind(null,operatorId,booking.id,booking.management_version,order.total,filters.toString())}>
         <input type="hidden" name="request_id" value={randomUUID()}/>
         <label>New departure<select name="departure" defaultValue="" required>
           <option value="" disabled>Choose a departure</option>
           {moveTargets.map(departure=><option key={departure.id} value={departure.id}>{departure.service_date} · {departure.start_time.slice(0,5)}</option>)}
         </select></label>
         <p>The selected departure must have enough seats at the same fare.</p>
-        <label><input type="checkbox" name="confirm" value="yes" required/>Confirm booking move</label>
-    </AdminFormDialog>}
+        <input type="hidden" name="confirm" value="yes"/>
+        <SubmitButton variant="primary">Save changes</SubmitButton>
+      </MutationForm>
+    </>:undefined;
+   const actions=<>
     {hasPermission(context.role,'payments.collect')&&order.collection_mode==='meeting_point'&&order.status==='confirmed'&&!orderPayments.length&&<BookingConfirmation size="standard" title="Record payment" confirmLabel="Record payment" message={`Record full payment of ${bookingAmount(order.total,order.currency)} as received for ${row.reference}? This records receipt; it does not charge a card.`}><MutationForm action={collectPayment.bind(null,operatorId,order.id)}><label className={styles.check}><input type="checkbox" name="received" value="yes" required/>I received the full {bookingAmount(order.total,order.currency)} at the meeting point</label><SubmitButton variant="primary">Record payment received</SubmitButton></MutationForm></BookingConfirmation>}
     {hasPermission(context.role,'bookings.cancel')&&['pending','awaiting_payment','paid','confirmed'].includes(order.status)&&<details className={styles.cancel}><summary>Cancel this booking</summary><BookingConfirmation destructive title="Cancel booking?" confirmLabel="Cancel booking" message={`Cancel ${row.reference} and release its reserved seats? Paid bookings are flagged for review; no refund is issued.`}><MutationForm action={cancelBooking.bind(null,operatorId,order.id)}><label>Cancellation reason<textarea name="reason" maxLength={500} required/></label><label className={styles.check}><input type="checkbox" name="confirm" value="yes" required/>Confirm cancellation and release these seats</label><SubmitButton variant="danger-outline">Cancel booking</SubmitButton><p>Paid bookings are flagged for refund review. This does not issue a refund.</p></MutationForm></BookingConfirmation></details>}
-    {booking&&hasPermission(context.role,'bookings.delete')&&<BookingDeletionForm reference={booking.booking_reference} action={deleteBooking.bind(null,operatorId,booking.id)}/>}
-    {(!hasPermission(context.role,'bookings.cancel')||!['pending','awaiting_payment','paid','confirmed'].includes(order.status))&&<p>No cancellation action is available.</p>}
+    {selected&&booking&&hasPermission(context.role,'bookings.delete')&&<>
+      <hr/>
+      <BookingDeletionForm reference={row.reference} name={row.name}
+       departure={row.items.map(item=>[item.date,item.time?.slice(0,5)].filter(Boolean).join(' · ')).filter(Boolean).join(' / ')||'Departure unavailable'}
+       passengers={row.items.reduce((count,item)=>count+item.quantity,0)}
+       seats={row.items.filter(item=>item.status==='confirmed').reduce((count,item)=>count+item.seats,0)||Number((holdsByOrder.get(order.id)??[]).some(hold=>hold.status==='active'))}
+       financial={orderPayments.length>0||['paid','partially_refunded','refunded'].includes(order.status)}
+       action={deleteBooking.bind(null,operatorId,booking.id,row.reference,filters.toString())}/>
+    </>}
    </>;
    const history=deliveries.data?.filter(d=>d.booking_id===booking?.id)??[];
    const customerDelivery = history.find(delivery=>delivery.recipient_type==='customer');
@@ -219,14 +234,30 @@ export async function BookingsPanel({
    const communications = <>
     <p>Ticket email: {deliveries.error?'Status unavailable':customerDelivery?emailOutcomeLabel(customerDelivery):'No delivery recorded'}</p>
     {emailConfig && booking && <Link prefetch={false} href={`${root}/email?booking=${encodeURIComponent(booking.booking_reference)}`}>View email diagnostics</Link>}
-    {booking && customerDelivery && emailConfig?.enabled && emailConfig.ready && canRetryEmail(customerDelivery) &&
+   </>;
+   const resend=booking && customerDelivery && emailConfig?.enabled && emailConfig.ready && canRetryEmail(customerDelivery) ?
       <MutationForm action={resendBookingRecipientEmail.bind(null,operatorId,booking.id,customerDelivery.id)}>
         <input type="hidden" name="request_id" value={randomUUID()}/>
         <label><input type="checkbox" name="confirm" value="yes" required/>Confirm resend to the booking email</label>
         <SubmitButton variant="primary">Resend ticket email</SubmitButton>
-      </MutationForm>}
-   </>;
-   return {id:order.id,status:row.status,searchText:[row.name,row.reference,row.email,row.phone].filter(Boolean).join(' '),content:<BookingRecord operatorId={operatorId} listQuery={listQuery.toString()} row={row} selected={selected} actions={actions} communications={communications} qr={selected&&booking?.qr_token?<BookingQr token={booking.qr_token}/>:undefined} holdNotes={(holdsByOrder.get(order.id)??[]).filter(h=>h.status!=='consumed').map((h,i)=><p key={i}>Temporary seat reservation: {ownerStatus(h.status)} · ends {new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:operator.data.timezone}).format(new Date(h.expires_at))}.</p>)}/>};
+      </MutationForm>:undefined;
+   const params=new URLSearchParams(filters);
+   if(booking)params.set('booking',booking.id);
+   const detailHref=booking?`${root}/bookings?${params}`:undefined;
+   const eventLabels:Record<string,string>={confirmed:'Booking confirmed',modified:'Booking modified',cancelled:'Booking cancelled'};
+   const events=activity.data?.filter(event=>event.kind in eventLabels)??[];
+   const timeline=activity.error?<p>Booking activity unavailable.</p>:events.length?<ul>{events.map((event,index)=><li key={index}>
+    {eventLabels[event.kind]} · <time dateTime={event.occurred_at}>{new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:operator.data.timezone}).format(new Date(event.occurred_at))}</time>
+   </li>)}</ul>:<p>No booking activity recorded.</p>;
+   const holdNotes=(holdsByOrder.get(order.id)??[]).filter(h=>h.status!=='consumed').map((h,i)=><p key={i}>Temporary seat reservation: {ownerStatus(h.status)} · ends {new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:operator.data.timezone}).format(new Date(h.expires_at))}.</p>);
+   const content=<BookingRecord operatorId={operatorId} row={row} detailHref={detailHref}
+     actions={!booking?actions:undefined} holdNotes={!booking?holdNotes:undefined}/>;
+   return {id:order.id,status:row.status,searchText:[row.name,row.reference,row.email,row.phone].filter(Boolean).join(' '),content,
+    active:selected,detail:selected?<BookingRecord operatorId={operatorId} row={row} selected actions={<>{resend}{actions}</>} edit={edit}
+      communications={communications} history={timeline} listHref={listHref}
+      qr={booking?.qr_token?<BookingQr token={booking.qr_token}/>:undefined}
+      holdNotes={holdNotes}/>:undefined};
+
   });
-  return <BookingsWorkspace operatorId={operatorId} today={today} day={day} email={searchEmail} selectedBooking={selectedBooking} entries={entries} creation={creation} canCreate={hasPermission(context.role,'bookings.create')} serverSearch={{query,status:searchStatus,page:searchResult?.page??1,total:searchResult?.total??entries.length,pageSize:25}} limited={orders.count===null||orders.count>orders.data.length} result={result?messages[result]??messages.error:undefined}/>;
+  return <BookingsWorkspace operatorId={operatorId} today={today} day={day} email={searchEmail} selectedBooking={selectedBooking} entries={entries} listHref={listHref} creation={creation} canCreate={hasPermission(context.role,'bookings.create')} serverSearch={{query,status:searchStatus,page:searchResult?.page??1,total:searchResult?.total??entries.length,pageSize:25}} limited={orders.count===null||orders.count>orders.data.length} result={result?messages[result]??messages.error:undefined}/>;
 }

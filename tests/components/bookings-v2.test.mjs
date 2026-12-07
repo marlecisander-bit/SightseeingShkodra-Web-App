@@ -33,13 +33,17 @@ test('list card is one canonical keyboard link with passenger/seat distinction a
  assert.equal(d.window.document.querySelectorAll('a').length,1);assert.equal(d.window.document.querySelectorAll('form,details').length,0);
  assert.match(d.window.document.body.textContent,/3 passengers · 2 seats/);assert.match(d.window.document.body.textContent,/ConfirmedPayment: Due/);d.window.close();
 });
-test('canonical detail reuses BookingCard with organized sections, existing calendar links and truthful unavailable breakdown',()=>{
+test('canonical details show one summary, a guest heading and collapsed secondary information',()=>{
  const d=new JSDOM(renderToStaticMarkup(React.createElement(BookingRecord,{operatorId:op,row,selected:true,communications:React.createElement('p',{},'No recorded delivery')})));
- assert(d.window.document.querySelector(`details#booking-${booking}[open]`));
- assert.deepEqual([...d.window.document.querySelectorAll('h3')].map(e=>e.textContent),['Guest','Tour & passengers','Payment','Communications','Booking pass','Reservation actions']);
- assert.match(d.window.document.body.textContent,/3 passengers · 2 occupied seats/);assert.match(d.window.document.body.textContent,/breakdown unavailable/);
- assert.equal(d.window.document.querySelector('a[href*="departures"]').getAttribute('href'),`/admin/${op}/departures?view=calendar&date=2026-10-24&fromBookings=1#departure-11:00`);
- assert.equal(d.window.document.querySelectorAll('button').length,0);assert.doesNotMatch(d.window.document.body.textContent,/Issue refund|Amend booking/);d.window.close();
+ const doc=d.window.document;
+ assert.equal(doc.querySelector('h2').textContent,row.name);
+ assert.equal(doc.querySelectorAll('[aria-label="Booking summary"]').length,1);
+ assert.match(doc.body.textContent,/2 occupied seats/);
+ assert.match(doc.body.textContent,/Passenger categories unavailable/);
+ assert.equal(doc.querySelector('a[href*="departures"]').getAttribute('href'),`/admin/${op}/departures?view=calendar&date=2026-10-24&fromBookings=1#departure-11:00`);
+ assert.equal(doc.querySelectorAll('details[open]').length,0);
+ assert.doesNotMatch(doc.body.textContent,/Issue refund|Amend booking/);
+ d.window.close();
 });
 test('workspace makes scope and limits explicit, omits unsupported Upcoming and never claims a global count',()=>{
  const d=new JSDOM(renderToStaticMarkup(React.createElement(BookingsWorkspace,{operatorId:op,today:'2026-10-24',entries,canCreate:false,limited:true})));
@@ -106,6 +110,6 @@ test('dialog footer submits its original form and keeps the draft available afte
 
 test('international contact offers a safe WhatsApp link while legacy invalid numbers remain callable only',()=>{
  const html=renderToStaticMarkup(React.createElement(BookingRecord,{operatorId:op,row:{...row,phone:'+355 69 123 4567'},selected:true}));
- assert.match(html,/https:\/\/wa.me\/355691234567/);assert.match(html,/Open WhatsApp/);
+ assert.match(html,/https:\/\/wa.me\/355691234567/);assert.match(html,/>WhatsApp<\/a>/);
  const legacy=renderToStaticMarkup(React.createElement(BookingRecord,{operatorId:op,row,selected:true}));assert.doesNotMatch(legacy,/wa.me/);
 });

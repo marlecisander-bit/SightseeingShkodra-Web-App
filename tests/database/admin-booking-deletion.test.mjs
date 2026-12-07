@@ -62,3 +62,28 @@ test('deleted identity cannot be resurrected and customer tokens stop resolving'
  const b=await book();await remove(b);await assert.rejects(db.query("insert into bookings(operator_id,order_id,booking_reference,status) values($1,$2,'RECREATED','pending')",[op,b.order_id]),e=>e.code==='PT409');
  await assert.rejects(db.query('select customer_booking_v1($1)',[b.management_token]));
 });
+
+test('deleting a checked-in reservation invalidates its pass and hides retained native activity from the live feed',async()=>{
+ const b=await book();
+ const resolve=()=>db.query('select resolve_booking_pass_v1($1,$2,$3,true) result',[op,owner,b.qr_token]);
+ const visible=()=>db.query(`select count(*)::int n from operations_booking_events e
+  join booking_record_registry r on r.operator_id=e.operator_id and r.id=e.booking_id
+  where e.operator_id=$1 and e.booking_id=$2 and r.deleted_at is null`,[op,b.id]);
+ assert.equal((await resolve()).rows[0].result.status,'CHECKED_IN');
+ assert((await visible()).rows[0].n>0);
+ await remove(b);
+ assert.equal((await resolve()).rows[0].result.status,'INVALID');
+ assert.equal((await visible()).rows[0].n,0);
+ const audit=await db.query("select count(*)::int n from audit_logs where operator_id=$1 and entity_id=$2 and action='booking.checked_in'",[op,b.id]);
+ assert.equal(audit.rows[0].n,1);
+});
+
+test('deleting an already cancelled reservation releases no seats twice and leaves a single deletion audit row',async()=>{
+ const b=await book();
+ await db.query("select cancel_order_v1($1,$2,$3,'Synthetic cancellation',null)",[op,b.order_id,owner]);
+ await remove(b);
+ await remove(b);
+ assert.equal((await db.query("select count(*)::int n from audit_logs where entity_id=$1 and action='booking.deleted'",[b.id])).rows[0].n,1);
+ const session='cancelled-replacement-'+randomUUID();
+ assert((await db.query('select * from create_passenger_hold_v1($1,$2,$3,$4,2,$5)',[op,b.dep,session,randomUUID(),{adult:2,child:0,infant:0}])).rows[0].id);
+});
