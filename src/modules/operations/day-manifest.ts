@@ -1,7 +1,7 @@
 import 'server-only';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {dashboardRowLimit} from '@/modules/dashboard/daily-bookings';
-import {readDailyDepartureBoard} from '@/modules/dashboard/daily-departures-server';
+import {readDailyDepartureBoard,resolveDepartureDay} from '@/modules/dashboard/daily-departures-server';
 import type {StaffContext} from '@/modules/identity/authorization';
 
 type Party = {id: string; name: string; guests: number; seats: number; adminPath: string};
@@ -37,10 +37,13 @@ export async function readOperationsMonth(client: SupabaseClient, context: Staff
  return {bookedDates: [...new Set(data.map(row => row.service_date as string))].sort()};
 }
 
-export async function readOperationsDay(client: SupabaseClient, context: StaffContext, date: string, now: Date, includeClosed = false) {
+export async function readOperationsDay(client: SupabaseClient, context: StaffContext, serviceDate: string | undefined, now: Date, includeClosed = false) {
  const operator = context.operatorId;
+ const resolvedDay = serviceDate === undefined ? await resolveDepartureDay(client, context, now) : undefined;
+ const date = serviceDate ?? resolvedDay?.date;
+ if (!date) return null;
  const [board, items] = await Promise.all([
-  readDailyDepartureBoard(client, context, now, date, includeClosed),
+  readDailyDepartureBoard(client, context, now, date, includeClosed, resolvedDay ?? undefined),
   client.from('booking_items').select(
    'quantity,occupied_seats,departure:departures!inner(id,start_time,schedule_id),product:products!inner(title),order:orders!inner(booking:bookings!inner(id),customer:customers!inner(name))',
    {count:'exact'},
@@ -53,7 +56,11 @@ export async function readOperationsDay(client: SupabaseClient, context: StaffCo
    .order('id').limit(dashboardRowLimit + 1).abortSignal(AbortSignal.timeout(5000))
    .overrideTypes<ManifestRow[], {merge: false}>(),
  ]);
- if (!board || items.error || !items.data || items.count !== items.data.length || items.data.length > dashboardRowLimit) return null;
+ if (!board) return null;
+ const partial = serviceDate === undefined
+  ? {date, timezone: board.timezone, departures: board.departures, manifestIncluded: false}
+  : null;
+ if (items.error || !items.data || items.count !== items.data.length || items.data.length > dashboardRowLimit) return partial;
 
  const departures = new Map<string, ManifestDeparture>(
   board.departures.map(departure => [departure.id, {...departure, parties: []}]),
@@ -62,7 +69,7 @@ export async function readOperationsDay(client: SupabaseClient, context: StaffCo
  const parties = new Map<string, Party>();
  for (const item of items.data) {
   const {departure, order, product} = item;
-  if (!departure?.id || !order?.booking?.id || !order?.customer?.name || !product?.title) return null;
+  if (!departure?.id || !order?.booking?.id || !order?.customer?.name || !product?.title) return partial;
   let entry = departures.get(departure.id);
   if (!entry) {
    entry = {id: departure.id, scheduleId: departure.schedule_id, time: departure.start_time.slice(0, 5), title: '', booked: 0, available: null, parties: []};
@@ -90,6 +97,7 @@ export async function readOperationsDay(client: SupabaseClient, context: StaffCo
  return {
   date,
   timezone: board.timezone,
+  ...(serviceDate === undefined ? {manifestIncluded: true} : {}),
   departures: [...departures.values()].sort((a,b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id)),
  };
 }

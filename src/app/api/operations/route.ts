@@ -114,6 +114,10 @@ export async function GET(request:Request) {
       return board?respond(board):respond({message:'Bookings are temporarily unavailable.'},503);
     }
     if(query.get('view')==='today') {
+      if(query.get('includeManifest')==='1') {
+        const board=await readOperationsDay(config.service,context,undefined,new Date(),true);
+        return board?respond(board):respond({message:'Departures are unavailable.'},503);
+      }
       const board=await readDailyDepartureBoard(config.service,context,new Date());
       return board?respond({date:board.date,timezone:board.timezone,departures:board.departures}):respond({message:'Departures are unavailable.'},503);
     }

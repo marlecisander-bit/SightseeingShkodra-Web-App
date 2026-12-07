@@ -140,7 +140,10 @@ final class OperationsUITests: XCTestCase {
         XCTAssertTrue(todayTab.waitForExistence(timeout: 20))
         todayTab.tap()
         XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format:"label CONTAINS %@", "booked ·")).firstMatch.waitForExistence(timeout: 20))
+        let slowActivityFixture = ProcessInfo.processInfo.environment["OPERATIONS_TEST_SLOW_ACTIVITY"] == "1"
+        let departure = app.descendants(matching: .any)["departure-with-bookings"].firstMatch
+        XCTAssertTrue(departure.waitForExistence(timeout: slowActivityFixture ? 4 : 20))
+        if slowActivityFixture { XCTAssertTrue(app.staticTexts["Updating…"].exists) }
         app.tabBars.buttons["Activity"].tap()
         let firstEvent = app.descendants(matching: .any)["booking-event-confirmed"].firstMatch
         XCTAssertTrue(firstEvent.waitForExistence(timeout: 20))
