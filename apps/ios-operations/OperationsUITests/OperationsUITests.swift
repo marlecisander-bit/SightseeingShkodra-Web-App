@@ -66,7 +66,7 @@ final class OperationsUITests: XCTestCase {
         XCTAssertTrue(closeDeparture.waitForExistence(timeout: 5))
     }
 
-    @MainActor func testSettingsSavesAppearanceAndNotificationSound() throws {
+    @MainActor func testSettingsSavesAppearanceAndUsesIPhoneNotificationSound() throws {
         let environment = ProcessInfo.processInfo.environment
         guard let email = environment["OPERATIONS_TEST_EMAIL"],
               let password = environment["OPERATIONS_TEST_PASSWORD"] else {
@@ -95,12 +95,10 @@ final class OperationsUITests: XCTestCase {
         enable.tap()
         XCTAssertTrue(app.staticTexts["Push notifications are unavailable in this build."].exists)
 
-        let tone = app.descendants(matching: .any)["notification-tone-picker"].firstMatch
-        for choice in ["Chime", "Pulse", "Bell", "Echo", "Rise", "Tap", "Beacon"] {
-            tone.tap()
-            app.buttons[choice].tap()
-            XCTAssertTrue(app.staticTexts[choice].exists)
-        }
+        let systemTone = app.descendants(matching: .any)["notification-tone-system"].firstMatch
+        XCTAssertTrue(systemTone.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Default Alerts → Classic")).firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["notification-tone-picker"].firstMatch.exists)
 
         app.terminate()
         launchAndSignIn()
@@ -108,10 +106,15 @@ final class OperationsUITests: XCTestCase {
         settings.tap()
         XCTAssertTrue(dark.waitForExistence(timeout: 5))
         XCTAssertTrue(dark.isSelected)
-        XCTAssertTrue(app.staticTexts["Beacon"].exists)
+        XCTAssertTrue(systemTone.exists)
         app.buttons["Light"].tap()
         XCTAssertTrue(app.buttons["Light"].isSelected)
-        app.buttons["Play local test notification"].tap()
+        let playTestNotification = app.buttons["Play local test notification"]
+        for _ in 0..<3 where !playTestNotification.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(playTestNotification.isHittable)
+        playTestNotification.tap()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
         XCTAssertTrue(app.staticTexts["Test notification sent on this iPhone."].waitForExistence(timeout: 10))
