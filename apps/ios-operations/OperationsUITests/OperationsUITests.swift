@@ -96,12 +96,11 @@ final class OperationsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Push notifications are unavailable in this build."].exists)
 
         let tone = app.descendants(matching: .any)["notification-tone-picker"].firstMatch
-        tone.tap()
-        app.buttons["Chime"].tap()
-        XCTAssertTrue(app.staticTexts["Chime"].exists)
-        tone.tap()
-        app.buttons["Pulse"].tap()
-        XCTAssertTrue(app.staticTexts["Pulse"].exists)
+        for choice in ["Chime", "Pulse", "Bell", "Echo", "Rise", "Tap", "Beacon"] {
+            tone.tap()
+            app.buttons[choice].tap()
+            XCTAssertTrue(app.staticTexts[choice].exists)
+        }
 
         app.terminate()
         launchAndSignIn()
@@ -109,7 +108,7 @@ final class OperationsUITests: XCTestCase {
         settings.tap()
         XCTAssertTrue(dark.waitForExistence(timeout: 5))
         XCTAssertTrue(dark.isSelected)
-        XCTAssertTrue(app.staticTexts["Pulse"].exists)
+        XCTAssertTrue(app.staticTexts["Beacon"].exists)
         app.buttons["Light"].tap()
         XCTAssertTrue(app.buttons["Light"].isSelected)
         app.buttons["Play local test notification"].tap()
@@ -136,9 +135,11 @@ final class OperationsUITests: XCTestCase {
             app.secureTextFields["Password"].tap()
             app.secureTextFields["Password"].typeText(password)
             app.buttons["Sign in"].tap()
-            app.tap()
         }
-        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 20))
+        let todayTab = app.tabBars.buttons["Today"]
+        XCTAssertTrue(todayTab.waitForExistence(timeout: 20))
+        todayTab.tap()
+        XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format:"label CONTAINS %@", "booked ·")).firstMatch.waitForExistence(timeout: 20))
         app.tabBars.buttons["Activity"].tap()
         let firstEvent = app.descendants(matching: .any)["booking-event-confirmed"].firstMatch

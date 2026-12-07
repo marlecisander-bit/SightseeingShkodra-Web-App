@@ -150,6 +150,7 @@ struct OperationsView: View {
             }
         }
         .tint(OperationsPalette.brand)
+        .labeledContentStyle(OperationsValueStyle())
         .onChange(of: model.session?.userId) { _, _ in
             serviceDate = nil
             calendarDate = Date()
@@ -197,44 +198,14 @@ struct OperationsView: View {
     private var today: some View {
         let selected = serviceDate ?? Date()
         return List {
-            VStack(alignment: .leading, spacing: 8) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        todayBrand.fixedSize(horizontal: true, vertical: false)
-                        Spacer(minLength: 0)
-                        todaySyncStatus.fixedSize(horizontal: true, vertical: false)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        todayBrand
-                        todaySyncStatus
-                    }
-                }
-                .foregroundStyle(.secondary)
-                HStack {
-                    Text(selected.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).day().month(.wide).year()))
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(OperationsPalette.ink)
-                    if !calendar.isDateInToday(selected) {
-                        Spacer(minLength: 8)
-                        Button("Today") { showDepartures(for: nil) }.buttonStyle(.borderless)
-                            .font(.footnote.weight(.semibold)).frame(minWidth: 44, minHeight: 44)
-                    }
-                }
-                DateStrip(calendar: calendar, date: selected) { date in
-                    showDepartures(for: calendar.isDateInToday(date) ? nil : date)
-                }
-            }
-            .listRowBackground(OperationsPalette.card)
-            .listRowSeparator(.hidden)
-            if let notice = model.banner {
-                Label(notice, systemImage: "exclamationmark.circle").font(.footnote)
-                    .foregroundStyle(OperationsPalette.Accent.attention.ink)
-                    .listRowBackground(OperationsPalette.card)
-            }
             if let serviceDate {
-                DateBoard(model: model, date: serviceDate, revision: availabilityRevision, manage: showAvailabilityFor)
+                DateBoard(model: model, date: serviceDate, revision: availabilityRevision,
+                          manage: showAvailabilityFor) { todayHeader(for: selected) }
             } else {
                 BoardRows(board: model.board, busy: model.syncing, unavailable: model.banner != nil || model.online == false,
-                          model: model, manage: showAvailabilityFor, retry: { await model.sync() })
+                          model: model, manage: showAvailabilityFor, retry: { await model.sync() }) {
+                    todayHeader(for: selected)
+                }
             }
         }
         .scrollContentBackground(.hidden)
@@ -242,6 +213,40 @@ struct OperationsView: View {
         .refreshable {
             if serviceDate == nil { await model.sync() }
             else { availabilityRevision += 1 }
+        }
+    }
+
+    private func todayHeader(for selected: Date) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    todayBrand.fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 0)
+                    todaySyncStatus.fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    todayBrand
+                    todaySyncStatus
+                }
+            }
+            .foregroundStyle(.secondary)
+            HStack {
+                Text(selected.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).day().month(.wide).year()))
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(OperationsPalette.ink)
+                if !calendar.isDateInToday(selected) {
+                    Spacer(minLength: 8)
+                    Button("Today") { showDepartures(for: nil) }.buttonStyle(.borderless)
+                        .font(.footnote.weight(.semibold)).frame(minWidth: 44, minHeight: 44)
+                }
+            }
+            DateStrip(calendar: calendar, date: selected) { date in
+                showDepartures(for: calendar.isDateInToday(date) ? nil : date)
+            }
+            if let notice = model.banner {
+                Label(notice, systemImage: "exclamationmark.circle")
+                    .labelStyle(OperationsIconLabelStyle()).font(.footnote)
+                    .foregroundStyle(OperationsPalette.Accent.attention.ink)
+            }
         }
     }
 
@@ -400,6 +405,49 @@ private struct OperationsEmpty: View {
     }
 }
 
+private struct OperationsValueStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                configuration.label.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 0)
+                configuration.content.foregroundStyle(.secondary).fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                configuration.label
+                configuration.content.foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct OperationsIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            configuration.icon.frame(width: 22).accessibilityHidden(true)
+            configuration.title
+        }
+    }
+}
+
+private struct DateArrowButton: View {
+    let label: String
+    let symbol: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(label)
+    }
+}
+
 private struct DateStrip: View {
     let calendar: Calendar
     let date: Date
@@ -415,14 +463,12 @@ private struct DateStrip: View {
     }
 
     private func dayButton(_ offset: Int, symbol: String, label: String) -> some View {
-        Button {
+        DateArrowButton(label: label, symbol: symbol) {
             if let next = calendar.date(byAdding: .day, value: offset, to: date) {
                 UISelectionFeedbackGenerator().selectionChanged()
                 select(next)
             }
-        } label: {
-            Image(systemName: symbol).frame(width: 44, height: 44).contentShape(Rectangle())
-        }.buttonStyle(.borderless).accessibilityLabel(label)
+        }
     }
 }
 
@@ -448,10 +494,7 @@ private struct TodaySummary: View {
                         capacity: capacity, utilization: utilization)
             }
         }
-        .padding(.bottom, 6)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: utilization)
-        .listRowBackground(OperationsPalette.card)
-        .listRowSeparator(.hidden)
     }
 
     @ViewBuilder private func metrics(complete: Bool, parties: [DepartureParty], bookedSeats: Int,
@@ -539,9 +582,21 @@ private struct DepartureCard: View {
                         DepartureStatus(departure: departure)
                     }
                 }
-                HStack(spacing: 8) {
-                    Text(departure.seatLabel).font(.subheadline.monospacedDigit()).foregroundStyle(OperationsPalette.muted)
-                    if let capacity = departure.capacity { SeatCapacityIndicator(booked: departure.booked, capacity: capacity) }
+                if let capacity = departure.capacity, capacity > 0 {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            seatCaption.fixedSize(horizontal: true, vertical: false)
+                            if capacity <= 12 { Spacer(minLength: 0) }
+                            SeatCapacityIndicator(booked: departure.booked, capacity: capacity)
+                                .frame(minWidth: capacity > 12 ? 64 : nil)
+                        }
+                        VStack(alignment: .leading, spacing: 6) {
+                            seatCaption
+                            SeatCapacityIndicator(booked: departure.booked, capacity: capacity)
+                        }
+                    }
+                } else {
+                    seatCaption
                 }
             }
             .frame(minHeight: 44, alignment: .leading)
@@ -550,6 +605,12 @@ private struct DepartureCard: View {
         .accessibilityIdentifier(departure.booked > 0 ? "departure-with-bookings" : "departure")
         .listRowBackground(OperationsPalette.card)
         .listRowSeparatorTint(OperationsPalette.separator)
+    }
+
+    private var seatCaption: some View {
+        Text(departure.seatLabel)
+            .font(.subheadline.monospacedDigit())
+            .foregroundStyle(OperationsPalette.muted)
     }
 }
 
@@ -602,8 +663,10 @@ private struct DepartureDetails: View {
                     LabeledContent("Remaining seats", value: available.formatted()).monospacedDigit()
                 }
                 if let capacity = departure.capacity {
-                    LabeledContent("Scheduled capacity", value: capacity.formatted()).monospacedDigit()
-                    SeatCapacityIndicator(booked: departure.booked, capacity: capacity)
+                    VStack(alignment: .leading, spacing: 8) {
+                        LabeledContent("Scheduled capacity", value: capacity.formatted()).monospacedDigit()
+                        SeatCapacityIndicator(booked: departure.booked, capacity: capacity)
+                    }
                 }
                 if let manifest = parties ?? departure.parties {
                     LabeledContent("Confirmed bookings", value: manifest.count.formatted()).monospacedDigit()
@@ -709,7 +772,7 @@ private struct ActivityCard: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(accent.ink)
@@ -728,8 +791,11 @@ private struct ActivityCard: View {
                 }
             }
             Spacer(minLength: 0)
-            if unread { Circle().fill(OperationsPalette.brand).frame(width: 7, height: 7).accessibilityLabel("Unread") }
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+            Circle().fill(unread ? OperationsPalette.brand : Color.clear)
+                .frame(width: 7, height: 7)
+                .accessibilityLabel("Unread").accessibilityHidden(!unread)
+            Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary).accessibilityHidden(true)
         }
         .padding(.vertical, 4)
         .frame(minHeight: 44)
@@ -763,14 +829,10 @@ private struct MonthPicker: View {
                 let weekdays = calendar.veryShortStandaloneWeekdaySymbols
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Button { moveMonth(-1, from: month.start) } label: {
-                            Image(systemName: "chevron.left").frame(width: 44, height: 44)
-                        }.buttonStyle(.borderless).accessibilityLabel("Previous month")
+                        DateArrowButton(label: "Previous month", symbol: "chevron.left") { moveMonth(-1, from: month.start) }
                         Text(month.start.formatted(Date.FormatStyle(timeZone: calendar.timeZone).month(.wide).year()))
                             .font(.headline).frame(maxWidth: .infinity)
-                        Button { moveMonth(1, from: month.start) } label: {
-                            Image(systemName: "chevron.right").frame(width: 44, height: 44)
-                        }.buttonStyle(.borderless).accessibilityLabel("Next month")
+                        DateArrowButton(label: "Next month", symbol: "chevron.right") { moveMonth(1, from: month.start) }
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: 7), spacing: 4) {
                         ForEach(0..<7) { index in
@@ -830,6 +892,7 @@ private struct MonthPicker: View {
                                 .symbolRenderingMode(.palette).foregroundStyle(closedColor)
                         }
                         .font(.caption)
+                        .labelStyle(OperationsIconLabelStyle())
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if indicators?.closures == nil {
                             Text("Closure indicators unavailable").font(.caption).foregroundStyle(.secondary)
@@ -839,9 +902,10 @@ private struct MonthPicker: View {
                 .padding(.vertical, 6)
                 .listRowBackground(OperationsPalette.card)
             }
-            Text(selected.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month(.wide).day()))
-                .font(.headline).accessibilityAddTraits(.isHeader).listRowBackground(OperationsPalette.card)
-            DateBoard(model: model, date: selected, revision: revision + retry) { manage($0, selected) }
+            DateBoard(model: model, date: selected, revision: revision + retry, manage: { manage($0, selected) }) {
+                Text(selected.formatted(Date.FormatStyle(timeZone: calendar.timeZone).weekday(.wide).month(.wide).day()))
+                    .font(.headline).accessibilityAddTraits(.isHeader)
+            }
         }
         .navigationTitle("Calendar")
         .navigationBarTitleDisplayMode(.inline)
@@ -896,11 +960,12 @@ private func serviceDateKey(_ date: Date, in timeZone: TimeZone) -> String {
     return formatter.string(from: date)
 }
 
-private struct DateBoard: View {
+private struct DateBoard<Header: View>: View {
     let model: Operations
     let date: Date
     let revision: Int
     let manage: (Departure) -> Void
+    @ViewBuilder let header: () -> Header
     @State private var board: Board?
     @State private var unavailable = false
     @State private var loading = true
@@ -909,7 +974,7 @@ private struct DateBoard: View {
 
     var body: some View {
         BoardRows(board: board?.date == dateKey ? board : nil, busy: loading, unavailable: unavailable,
-                  model: model, manage: manage, retry: load)
+                  model: model, manage: manage, retry: load, header: header)
             .task(id: "\(dateKey):\(revision):\(model.lastSuccessfulSync?.timeIntervalSince1970 ?? 0)") { await load() }
     }
 
@@ -931,17 +996,25 @@ private struct DateBoard: View {
     }
 }
 
-private struct BoardRows: View {
+private struct BoardRows<Header: View>: View {
     let board: Board?
     let busy: Bool
     let unavailable: Bool
     let model: Operations
     let manage: (Departure) -> Void
     let retry: () async -> Void
+    @ViewBuilder let header: () -> Header
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header()
+            if let board { TodaySummary(board: board) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 6)
+        .listRowBackground(OperationsPalette.card)
+        .listRowSeparator(.hidden)
         if let board {
-            TodaySummary(board: board)
             if busy { ProgressView("Updating departures…").font(.footnote).listRowBackground(OperationsPalette.card) }
             if unavailable {
                 Button("Showing last loaded data. Retry") { Task { await retry() } }
@@ -1063,6 +1136,7 @@ private struct AvailabilityEditor: View {
                 }
             }
             .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(colorScheme == .light ? dayAccent.surface : OperationsPalette.card, in: RoundedRectangle(cornerRadius: 16))
 
             Text(target == nil ? "Departures" : "Departure").font(.headline).accessibilityAddTraits(.isHeader)
@@ -1129,7 +1203,7 @@ private struct AvailabilityEditor: View {
             Text(label)
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 12)
-                .frame(minHeight: 44)
+                .frame(minWidth: slot == nil ? 0 : 72, minHeight: 44)
                 .foregroundStyle(color)
                 .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(color.opacity(0.65)))
@@ -1283,9 +1357,10 @@ private struct BookingContactSection: View {
                 ProgressView("Loading booking details…")
             }
             if let url = URL(string: adminPath, relativeTo: model.origin) {
-                Link("Open in Admin", destination: url)
+                Link(destination: url) { Label("Open in Admin", systemImage: "arrow.up.right.square") }
             }
         }
+        .labelStyle(OperationsIconLabelStyle())
         .task(id: request) {
             unavailable = false
             let user = model.session?.userId

@@ -18,23 +18,36 @@ enum OperationsAppearance: String, CaseIterable, Identifiable {
 
 enum OperationsTone: String, CaseIterable, Identifiable {
     case system = "System Default", chime = "Chime", pulse = "Pulse"
+    case bell = "Bell", echo = "Echo", rise = "Rise", tap = "Tap", beacon = "Beacon"
     static let activeFileName = "operations-alert.wav"
     static let preferenceKey = "operations.alertTone"
     var id: Self { self }
+
+    private var resourceName: String? {
+        switch self {
+        case .system: nil
+        case .chime: "operations-chime"
+        case .pulse: "operations-pulse"
+        case .bell: "operations-bell"
+        case .echo: "operations-echo"
+        case .rise: "operations-rise"
+        case .tap: "operations-tap"
+        case .beacon: "operations-beacon"
+        }
+    }
 
     func install() throws {
         let directory = try FileManager.default.url(for: .libraryDirectory, in: .userDomainMask,
                                                      appropriateFor: nil, create: true)
             .appending(path: "Sounds", directoryHint: .isDirectory)
         let target = directory.appending(path: Self.activeFileName)
-        if self == .system {
+        guard let resourceName else {
             if FileManager.default.fileExists(atPath: target.path) {
                 try FileManager.default.removeItem(at: target)
             }
             return
         }
-        let resource = self == .chime ? "operations-chime" : "operations-pulse"
-        guard let source = Bundle.main.url(forResource: resource, withExtension: "wav") else {
+        guard let source = Bundle.main.url(forResource: resourceName, withExtension: "wav") else {
             throw CocoaError(.fileNoSuchFile)
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
