@@ -44,3 +44,18 @@ The paid-team Xcode build uses bundle ID `com.sightseeingshkodra.operations.live
 The production Vercel project uses `OPERATIONS_LIVE_APNS_KEY_ID`, the sensitive PEM value `OPERATIONS_LIVE_APNS_PRIVATE_KEY` and the explicit `OPERATIONS_LIVE_PUSH_ENABLED=true` switch. The existing authenticated admin notification invocation drains the native queue alongside Web Push. This uses the existing minute scheduler, so live alerts may take a minute or longer even when Apple responds promptly. Existing Activity catch-up continues independently.
 
 To pause native delivery and new registrations, remove the live push switch or set it to `false` and redeploy. Signed-in owners can still unregister while sending is paused. Revoke only the live topic key if Apple access must be withdrawn.
+
+### Delayed Activity history regression
+
+Run the loopback fixture with `python3 apps/ios-operations/OperationsUITests/delayed_history_fixture.py` on a simulator test environment with port 4490 available. From the repository root, run the focused test against a simulator.
+
+```sh
+TEST_RUNNER_OPERATIONS_TEST_DELAYED_HISTORY=1 xcodebuild test \
+  -project apps/ios-operations/Operations.xcodeproj -scheme Operations \
+  -destination 'platform=iOS Simulator,name=iPhone 17e' \
+  -parallel-testing-enabled NO \
+  -only-testing:OperationsUITests/OperationsUITests/testTodayAndRecentActivityAppearWhileHistoryLoads \
+  OPERATIONS_PUSH_ENABLED=NO CODE_SIGNING_ALLOWED=NO
+```
+
+The fixture serves Today and the most recent booking event immediately, then delays the older history response by 12 seconds. The test checks that both screens show data while history is pending and that the older event appears once its response arrives.

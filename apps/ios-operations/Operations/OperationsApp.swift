@@ -71,9 +71,8 @@ struct BookingEvent: Codable, Identifiable {
     var sequence: Int64? = nil
     var title: String { "Booking " + kind }
     var date: Date? {
-        let parser = ISO8601DateFormatter()
-        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return parser.date(from: occurred_at) ?? ISO8601DateFormatter().date(from: occurred_at)
+        (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(occurred_at))
+            ?? (try? Date.ISO8601FormatStyle().parse(occurred_at))
     }
 }
 
@@ -131,6 +130,7 @@ enum SessionVault {
     var deviceToken: String? = UserDefaults.standard.string(forKey: "operations.apnsToken")
     var registeredToken: String?
     var banner: String?
+    var departuresError: String?
     var lastSuccessfulSync: Date?
     var online: Bool?
     var activityLoaded = false
@@ -149,6 +149,10 @@ enum SessionVault {
     var signingIn = false
     var tab = 0
     private var syncRequested = false
+    private var todayRefresh: Task<String?, Never>?
+    private var activityRefresh: Task<String?, Never>?
+    private var sessionGeneration = UUID()
+    var activityRefreshing: Bool { activityRefresh != nil }
     private var refreshTask: Task<Session, Error>?
     private let monitor = NWPathMonitor()
 
@@ -165,7 +169,7 @@ enum SessionVault {
             Task { @MainActor in
                 let reconnected = self?.online == false && connected
                 self?.online = connected
-                if connected { await self?.sync(followUpIfBusy: reconnected) }
+                if reconnected { await self?.sync(followUpIfBusy: true) }
             }
         }
         monitor.start(queue: DispatchQueue(label: "operations.network"))
@@ -246,9 +250,13 @@ enum SessionVault {
 
     private func clearSession() {
         refreshTask?.cancel()
+        sessionGeneration = UUID()
+        todayRefresh?.cancel()
+        activityRefresh?.cancel()
         session = nil
         SessionVault.save(nil)
         board = nil
+        departuresError = nil
         events = []
         activityLoaded = false
         uploadedBadge = nil
@@ -388,54 +396,90 @@ enum SessionVault {
         } catch { toneMessage = "The test notification could not be sent." }
     }
 
-    private func readActivity() async throws -> [BookingEvent] {
-        var result: [BookingEvent] = []
-        var cursor: String?
-        repeat {
-            let page = try await authenticated(ActivityPage.self, query:cursor.map { [.init(name:"before",value:$0)] } ?? [])
-            result.append(contentsOf: page.items)
-            cursor = page.next
-        } while cursor != nil
-        return result
+    func pullToRefreshToday() async {
+        if !syncing { startSync() }
+        _ = await todayRefresh?.value
+    }
+
+    func pullToRefreshActivity() async {
+        if !syncing { startSync() }
+        _ = await activityRefresh?.value
     }
 
     func sync(followUpIfBusy: Bool = false) async {
-        guard let user = session?.userId else { return }
         if syncing {
             syncRequested = syncRequested || followUpIfBusy
-            return
+        } else {
+            startSync()
         }
-        syncing = true
-        defer {
-            syncing = false
-            if syncRequested {
-                syncRequested = false
-                Task { await sync() }
-            }
-        }
-
-        async let activityError = refreshActivity(for: user)
-        async let departureError = refreshToday(for: user)
-        let (activityMessage, departureMessage) = await (activityError, departureError)
-        guard user == session?.userId else { return }
-        banner = activityMessage ?? departureMessage
-        if banner == nil { lastSuccessfulSync = Date() }
-        Task { await registerDevice() }
+        _ = await todayRefresh?.value
+        _ = await activityRefresh?.value
     }
 
-    private func refreshActivity(for user: String) async -> String? {
+    private func startSync() {
+        guard session != nil else { return }
+        let generation = sessionGeneration
+        syncing = true
+        let today = Task {
+            let message = await refreshToday(for: generation)
+            if generation == sessionGeneration { departuresError = message }
+            return message
+        }
+        let activity = Task {
+            let message = await refreshActivity(for: generation)
+            if generation == sessionGeneration { banner = message }
+            return message
+        }
+        todayRefresh = today
+        activityRefresh = activity
+
+        Task {
+            _ = await today.value
+            _ = await activity.value
+            todayRefresh = nil
+            activityRefresh = nil
+            syncing = false
+            if generation == sessionGeneration {
+                Task { await registerDevice() }
+            }
+            let needsFollowUp = syncRequested || generation != sessionGeneration
+            syncRequested = false
+            if needsFollowUp { startSync() }
+        }
+    }
+
+    private func refreshActivity(for generation: UUID) async -> String? {
         do {
-            let incoming = try await readActivity()
-            guard user == session?.userId else { return nil }
+            let previous = events
+            var incoming: [BookingEvent] = []
             var seen = Set<String>()
-            events = incoming.filter { seen.insert($0.id).inserted }
+            var cursor: String?
+            repeat {
+                let query = cursor.map { [URLQueryItem(name: "before", value: $0)] } ?? []
+                let page = try await authenticated(ActivityPage.self, query: query)
+                guard generation == sessionGeneration, !Task.isCancelled else { return nil }
+                incoming.append(contentsOf: page.items.filter { seen.insert($0.id).inserted })
+
+                // Show the newest page while older history is being checked.
+                // Keep visible history available until the authoritative refresh finishes.
+                if cursor == nil && page.next != nil {
+                    let oldestSequence = page.items.last?.sequence
+                    events = incoming + previous.filter { event in
+                        guard !seen.contains(event.id) else { return false }
+                        guard let oldestSequence, let sequence = event.sequence else { return true }
+                        return sequence < oldestSequence
+                    }
+                }
+                cursor = page.next
+            } while cursor != nil
+            events = incoming
             activityLoaded = true
             reconcileBadge()
             if let current = selected, !seen.contains(current.id) { selected = nil }
             if let id = pendingEvent { Task { await openEvent(id) } }
             return nil
         } catch {
-            guard user == session?.userId else { return nil }
+            guard generation == sessionGeneration, !Task.isCancelled else { return nil }
             if let error = error as? APIError, [401,403].contains(error.status) {
                 clearSession()
                 banner = "Sign in again to view Operations."
@@ -445,16 +489,17 @@ enum SessionVault {
         }
     }
 
-    private func refreshToday(for user: String) async -> String? {
+    private func refreshToday(for generation: UUID) async -> String? {
         refreshingDepartures = true
         defer { refreshingDepartures = false }
         do {
             let incoming = try await authenticated(Board.self, query: [
                 .init(name: "view", value: "today"), .init(name: "includeManifest", value: "1"),
             ])
-            guard user == session?.userId else { return nil }
+            guard generation == sessionGeneration, !Task.isCancelled else { return nil }
             if incoming.manifestIncluded == true {
                 board = incoming
+                lastSuccessfulSync = Date()
                 return nil
             }
             if board?.date != incoming.date { board = incoming }
@@ -463,8 +508,9 @@ enum SessionVault {
             // Continue to support a server that predates the combined Today response.
             do {
                 let manifest = try await dayBoard(incoming.date)
-                guard user == session?.userId else { return nil }
+                guard generation == sessionGeneration, !Task.isCancelled else { return nil }
                 board = manifest
+                lastSuccessfulSync = Date()
                 return nil
             } catch { return "Booking counts could not be refreshed." }
         } catch { return "Today’s departures could not be refreshed." }
@@ -563,8 +609,8 @@ enum SessionVault {
 
     var syncStatus: String {
         if online == false { return "Offline" }
-        if syncing { return "Updating…" }
-        if banner != nil { return "Refresh incomplete" }
+        if refreshingDepartures { return "Updating…" }
+        if departuresError != nil { return "Refresh incomplete" }
         guard let lastSuccessfulSync else { return "Waiting to sync" }
         return "Updated " + lastSuccessfulSync.formatted(Date.FormatStyle(timeZone: timeZone).hour().minute())
     }
