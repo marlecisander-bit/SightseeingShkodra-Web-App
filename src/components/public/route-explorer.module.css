@@ -41,6 +41,7 @@
   content: ''; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%);
   width: 3px; height: var(--stop-gap); background: var(--map-accent);
 }
+.stopProgress li[data-segment-passed='true']::before { background: var(--ss-green-ink); }
 .page .stopProgress li[data-state='next'] button { box-shadow: inset 0 0 0 1px var(--ss-white); }
 .page .stopProgress li[data-state='current'] button {
   box-shadow: inset 0 0 0 3px var(--ss-white);

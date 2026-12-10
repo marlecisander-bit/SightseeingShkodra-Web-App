@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { projectNativeJourney } from '../../src/modules/tracking/native-journey.ts';
+import { projectNativeJourney, projectSharedStopProgress } from '../../src/modules/tracking/native-journey.ts';
 
 const observed = '2026-11-24T12:00:00.000Z';
 const now = Date.parse(observed) + 5000;
@@ -71,4 +71,22 @@ test('uses an estimate timestamped by the same moving observation when the ETA r
 
   snapshot.stop.operational_state.etaCalculatedAt = '2026-11-24T11:59:20Z';
   assert.equal(project(snapshot).confidence.eta, 'unavailable');
+});
+
+test('projects confirmed stops onto the matching seasonal subset by ID and location', () => {
+  const source = { ...map, routes: [{ stopSequence: ['stop-1', 'stop-2', 'stop-3', 'stop-1'] }] };
+  const target = { ...map, routes: [{ stopSequence: ['stop-1', 'stop-3'] }],
+    points: [map.points[0], { ...map.points[2], number: '2' }] };
+  const journey = project(fixture());
+  const progress = projectSharedStopProgress(journey, source, target);
+  assert.deepEqual(progress.stops.map(({ id, number, state, eta }) => [id, number, state, eta]), [
+    ['stop-1', '1', 'departed', ''], ['stop-3', '2', 'next', ''],
+  ]);
+  assert.equal(progress.movement, undefined);
+  assert.equal(projectSharedStopProgress(journey, source, {
+    ...target, points: [target.points[0], { ...target.points[1], coordinate: [43, 19] }],
+  }), null);
+  assert.equal(projectSharedStopProgress(journey, source, {
+    ...target, routes: [{ stopSequence: ['stop-1', 'stop-3', 'stop-2'] }], points: map.points,
+  }), null);
 });

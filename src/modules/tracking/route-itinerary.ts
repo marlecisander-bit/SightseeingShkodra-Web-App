@@ -97,15 +97,20 @@ export function routeStopProgress(stops: RouteStop[], journey: JourneySnapshot |
   const returning = stops.length > 1 && (first === 'next' ||
     (first === 'current' && last && byId.get(last.id)?.state === 'departed'));
 
-  return route.map(({ id, name, number, returning: endpoint }) => {
+  const progress = route.map(({ id, name, number, returning: endpoint }) => {
     const reported = byId.get(id);
-    const state = (number !== 1 || endpoint === Boolean(returning)) && reported?.state !== 'upcoming'
-      ? reported?.state : undefined;
-    return {
-      id, name, number, returning: endpoint,
-      state: state ?? (!endpoint && reported?.passed ? 'departed' : undefined),
-    };
+    const showState = number !== 1 || endpoint === Boolean(returning);
+    const passed = first !== 'current' && !endpoint &&
+      (reported?.state === 'departed' || reported?.passed === true);
+    const state = passed ? 'departed' :
+      showState && (reported?.state === 'current' || reported?.state === 'next') ? reported.state : undefined;
+    return { id, name, number, returning: endpoint, state };
   });
+  return progress.map((stop, index) => ({
+    ...stop,
+    segmentPassed: index > 0 && progress[index - 1].state === 'departed' &&
+      (stop.state === 'departed' || stop.state === 'current'),
+  }));
 }
 
 export function nearestRouteStop(location: Coordinate, stops: RouteStop[]) {
