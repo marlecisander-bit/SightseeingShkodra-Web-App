@@ -134,5 +134,18 @@ test('the stop rail closes the loop and highlights the return to stop one', () =
   assert.deepEqual(progress.map(stop => stop.state), ['departed', undefined, undefined, undefined, 'departed', 'next']);
   assert.ok(routeStopProgress(stops, null).every(stop => stop.state === undefined));
   journey.stops[0].state = 'current';
-  assert.equal(routeStopProgress(stops, journey).at(-1).state, 'current');
+  const reset = routeStopProgress(stops, journey);
+  assert.equal(reset.at(-1).state, 'current');
+  assert.ok(reset.every(stop => stop.state !== 'departed' && !stop.segmentPassed));
+});
+
+test('connector turns green between confirmed stops and stays red across a skipped stop', () => {
+  const stops = ['1', '2', '3', '4'].map(id => ({ id, name: id }));
+  const journey = { unavailable: false, stops: [
+    { id: '1', state: 'upcoming', passed: true },
+    { id: '2', state: 'departed' },
+    { id: '4', state: 'current' },
+  ] };
+  assert.deepEqual(routeStopProgress(stops, journey).map(stop => stop.segmentPassed),
+    [false, true, false, false, false]);
 });

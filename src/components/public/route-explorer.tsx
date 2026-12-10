@@ -84,7 +84,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const canTrack = routes.length > 0 && live.mapVersion !== null;
   const vehicle = canTrack ? live.position : null;
   const lastKnownVehicle = canTrack && !vehicle ? live.lastKnown : null;
-  const stopProgress = routeStopProgress(stops, vehicle ? live.journey : null);
+  const stopProgress = routeStopProgress(stops, vehicle ? live.journey : live.sharedProgress ?? null);
   const lastKnownTime = observedAt ? new Intl.DateTimeFormat('en-GB', {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Tirane',
   }).format(new Date(observedAt)) : null;
@@ -269,11 +269,11 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose} /></MapBoundary>}
         {!preview && vehicle && <p className={styles.mapStatus}>Live position</p>}
         {!preview && stopProgress.length > 0 && <ol ref={stopLine} className={styles.stopProgress} aria-label="Route progress" data-map-obstacle>
-          {stopProgress.map(({ id, name, number, state, returning }, index) => {
+          {stopProgress.map(({ id, name, number, state, returning, segmentPassed }, index) => {
             const key = returning ? 'return' : id;
             const open = revealedStop === key;
             const labelId = `route-stop-name-${index}`;
-            return <li key={key} data-state={state}>
+            return <li key={key} data-state={state} data-segment-passed={segmentPassed || undefined}>
               <button type="button" aria-expanded={open} aria-controls={open ? labelId : undefined}
                 aria-describedby={open ? labelId : undefined} aria-current={state === 'current' ? 'step' : undefined}
                 onClick={() => setRevealedStop(open ? null : key)}>

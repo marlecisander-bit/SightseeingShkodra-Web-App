@@ -15,6 +15,13 @@ test('public tracking distinguishes open hours, closure, delay and expired last-
   assert.equal(priorMap.position, null);
   assert.equal(priorMap.lastKnown, position);
   assert.equal(priorMap.journey, null);
+  const sharedProgress = { stops: [{ id: '1', state: 'departed' }] };
+  const seasonal = routePublicStatus({ ...data, snapshotMapVersion: 120, sharedProgress }, now);
+  assert.equal(seasonal.position, null);
+  assert.equal(seasonal.eta, null);
+  assert.equal(seasonal.sharedProgress, sharedProgress);
+  assert.equal(expireRouteStatus(seasonal, routeStatusDeadline(seasonal)).sharedProgress, undefined);
+  assert.equal(expireRouteStatus(seasonal, now, true).sharedProgress, undefined);
   const delayed = expireRouteStatus(open, routeStatusDeadline(open));
   assert.equal(delayed.position, null);
   assert.equal(delayed.lastKnown, position);

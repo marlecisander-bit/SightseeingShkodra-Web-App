@@ -1,7 +1,7 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { matchesPublicMapProject, publicMapBinding } from '@/modules/tracking/public-map-binding';
-import { projectNativeJourney } from '@/modules/tracking/native-journey';
+import { projectNativeJourney, projectSharedStopProgress } from '@/modules/tracking/native-journey';
 import { projectMapVersion, projectPublishedMap } from '@/modules/tracking/published-map';
 import type { Position } from '@/modules/tracking/positions';
 
@@ -90,7 +90,21 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
     const journey = position ? projectNativeJourney(
       tracking.data?.snapshot, publishedMap, mapVersion, project.id, project.default_vehicle_id,
     ) : null;
-    return { ...(includeSource ? { source: map.geometry as unknown } : {}), mapVersion, snapshotMapVersion, map: publishedMap, snapshot, journey, trackingVehicleConfigured: !!project.default_vehicle_id, ...(includeServiceHours ? {serviceHours:hours.error?null:hours.data} : {}) };
+    let sharedProgress = null;
+    const trackedVersion = Number(snapshotMapVersion);
+    if (!journey && position && includeServiceHours && version !== undefined &&
+        trackedVersion !== mapVersion && Number.isSafeInteger(trackedVersion) && trackedVersion > 0 &&
+        Date.now() - Date.parse(position.updatedAt) < 90_000) {
+      // The companion can track the full loop while the website displays a seasonal subset.
+      const sourceGeometry = await readPublishedGeometry(LIVE_MAP_SUPABASE_URL, LIVE_MAP_PUBLISHABLE_KEY,
+        project.id, trackedVersion).catch(() => null);
+      const sourceMap = sourceGeometry && projectMapVersion(sourceGeometry, trackedVersion);
+      const sourceJourney = sourceMap && projectNativeJourney(
+        tracking.data?.snapshot, sourceMap, trackedVersion, project.id, project.default_vehicle_id,
+      );
+      if (sourceMap && sourceJourney) sharedProgress = projectSharedStopProgress(sourceJourney, sourceMap, publishedMap);
+    }
+    return { ...(includeSource ? { source: map.geometry as unknown } : {}), mapVersion, snapshotMapVersion, map: publishedMap, snapshot, journey, sharedProgress, trackingVehicleConfigured: !!project.default_vehicle_id, ...(includeServiceHours ? {serviceHours:hours.error?null:hours.data} : {}) };
   } catch {
     return null;
   }

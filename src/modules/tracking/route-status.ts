@@ -19,6 +19,8 @@ export function routePublicStatus(data: Awaited<ReturnType<typeof readPublicMap>
     movement: position ? data?.journey?.movement ?? null : null,
     eta: position ? routeEta(data?.journey) : null,
     journey: position ? data?.journey ?? null : null,
+    ...(!closed && data?.sharedProgress && freshRoutePosition(observed, now)
+      ? { sharedProgress: data.sharedProgress } : {}),
   };
 }
 
@@ -35,10 +37,11 @@ export function expireRouteStatus(status: RouteStatus, now = Date.now(), disconn
     movement: position ? status.movement : null,
     eta: position ? status.eta : null,
     journey: position ? status.journey : null,
+    sharedProgress: !disconnected && age >= 0 && age < routeLivePositionMs ? status.sharedProgress : undefined,
   };
 }
 
 export function routeStatusDeadline(status: RouteStatus) {
   const observed = status.position ?? status.lastKnown;
-  return observed ? Date.parse(observed.updatedAt) + (status.position ? routeLivePositionMs : historyMs) : null;
+  return observed ? Date.parse(observed.updatedAt) + (status.position || status.sharedProgress ? routeLivePositionMs : historyMs) : null;
 }

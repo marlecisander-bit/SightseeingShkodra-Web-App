@@ -70,3 +70,35 @@ export function projectNativeJourney(
     })),
   };
 }
+
+/** Share confirmed stop history with an ordered subset of the tracked loop. */
+export function projectSharedStopProgress(journey: JourneySnapshot, source: PublishedMap, target: PublishedMap): JourneySnapshot | null {
+  if (target.routes.length !== 1) return null;
+  const targetIds = [...new Set(target.routes[0].stopSequence)];
+  const sourcePoints = new Map(source.points.filter(point => point.kind === 'stop').map(point => [point.id, point]));
+  const targetPoints = new Map(target.points.filter(point => point.kind === 'stop').map(point => [point.id, point]));
+  if (targetIds.length < 2 || !targetIds.every(id => {
+    const a = sourcePoints.get(id)?.coordinate;
+    const b = targetPoints.get(id)?.coordinate;
+    return a && b && a[0] === b[0] && a[1] === b[1];
+  })) return null;
+
+  const sharedLoop = source.routes.some(route => {
+    const sequence = route.stopSequence ?? [];
+    if (sequence[0] !== targetIds[0] || sequence.at(-1) !== targetIds[0]) return false;
+    let index = 0;
+    for (const id of sequence) if (id === targetIds[index]) index++;
+    return index === targetIds.length;
+  });
+  if (!sharedLoop) return null;
+
+  return {
+    type: journey.type, version: journey.version, unavailable: journey.unavailable,
+    statusValidUntil: journey.statusValidUntil, lastObservationAt: journey.lastObservationAt,
+    stops: journey.stops.flatMap(stop => {
+      const point = targetPoints.get(stop.id);
+      return point && targetIds.includes(stop.id)
+        ? [{ ...stop, number: point.number, label: point.name, eta: '' }] : [];
+    }),
+  };
+}
