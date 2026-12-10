@@ -98,7 +98,7 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
       // The companion can track the full loop while the website displays a seasonal subset.
       const sourceGeometry = await readPublishedGeometry(LIVE_MAP_SUPABASE_URL, LIVE_MAP_PUBLISHABLE_KEY,
         project.id, trackedVersion).catch(() => null);
-      const sourceMap = sourceGeometry && projectMapVersion(sourceGeometry, trackedVersion);
+      const sourceMap = sourceGeometry == null ? null : projectMapVersion(sourceGeometry, trackedVersion);
       const sourceJourney = sourceMap && projectNativeJourney(
         tracking.data?.snapshot, sourceMap, trackedVersion, project.id, project.default_vehicle_id,
       );
