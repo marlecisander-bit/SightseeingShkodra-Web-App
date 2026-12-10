@@ -12,7 +12,7 @@ export function ProductBookingCards({products,preview=false,fares={},embedded=fa
  if(!visible.length)return null;
  return <section id="experiences" className={`${embedded?styles.embedded:"p-section p-container"} ${styles.section}`} aria-label="Book your experience"><h2 className="p-screen-reader-only">Book your experience</h2><ProductCarousel titles={visible.map(product=>product.title)}>{visible.map((product,index)=><article className={styles.card} data-inactive={product.active===false||undefined} key={product.id}>
  {product.active===false&&<AvailabilityBadge product={product}/>}
- {product.card!.image?<Media src={product.card!.image} alt={product.card!.alt} priority={embedded&&index===0} sizes={embedded ? "(max-width: 599px) 88vw, (max-width: 1023px) 60vw, (max-width: 1400px) 33vw, 460px" : "(max-width: 700px) 90vw, 540px"}/>:<div className={styles.placeholder}>Product photo</div>}
+ {product.card!.image?<Media src={product.card!.image} alt={product.card!.alt} priority={embedded&&index===0} quality={embedded ? 85 : undefined} sizes={embedded ? "(max-width: 599px) max(88vw, 48svh), (max-width: 1023px) 60vw, (max-width: 1400px) 33vw, 460px" : "(max-width: 700px) 90vw, 540px"}/>:<div className={styles.placeholder}>Product photo</div>}
  <ProductCardBooking compactMobile={embedded} omitReservationLabel={product.omitReservationLabel} product={product} fare={fares[product.id]} bookingLabel={bookYourDay} preview={preview}/>
  </article>)}</ProductCarousel></section>;
 }

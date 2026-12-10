@@ -53,6 +53,9 @@ function keepVisible(instance: L.Map, coordinate: L.LatLngExpression, padding: n
 const followZoom = 16;
 const initialCenter: Coordinate = [42.069, 19.512];
 const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+// Stop photos cover a square frame and lose horizontal pixels to the crop.
+const stopPhotoSizes = '80px';
+const selectedStopPhotoSizes = '120px';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false }: Props) {
@@ -162,15 +165,20 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
           const image = document.createElement('img');
           image.className = 'stop-photo';
           image.alt = '';
+          image.width = 64;
+          image.height = 64;
           image.decoding = 'async';
           image.referrerPolicy = 'no-referrer';
           image.addEventListener('error', () => { image.hidden = true; portrait.classList.add('is-photo-missing'); });
           const { props } = getImageProps({
-            src: design.photoUrl, alt: '', width: 44, height: 44,
+            src: design.photoUrl, alt: '', width: 64, height: 64, sizes: stopPhotoSizes, quality: 85,
             unoptimized: !safeWebsiteImage(design.photoUrl),
           });
           image.loading = 'lazy';
-          if (props.srcSet) image.srcset = props.srcSet;
+          if (props.srcSet) {
+            image.sizes = stopPhotoSizes;
+            image.srcset = props.srcSet;
+          }
           image.src = props.src;
           frame.prepend(image);
         } else portrait.classList.add('is-photo-missing');
@@ -243,6 +251,8 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       const element = marker.getElement();
       element?.setAttribute('data-selected', String(id === selected));
       element?.setAttribute('aria-pressed', String(id === selected));
+      const photo = element?.querySelector<HTMLImageElement>('.stop-photo[srcset]');
+      if (photo) photo.sizes = id === selected ? selectedStopPhotoSizes : stopPhotoSizes;
       marker.setZIndexOffset(id === selected ? 500 : id === 'boarding' ? 250 : 0);
     }
     const marker = selected ? pins.current.get(selected) : undefined;
