@@ -55,7 +55,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  images: { formats: ["image/avif", "image/webp"], remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/website-media/**", search: "" }] },
+  images: { qualities: [75, 85], formats: ["image/avif", "image/webp"], remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/website-media/**", search: "" }] },
   experimental: { serverActions: { bodySizeLimit: "9mb" } },
 };
 

@@ -45,6 +45,7 @@ export function Media({
   className = "",
   mobileSrc,
   sizes,
+  quality,
 }: {
   src: string;
   alt: string;
@@ -53,11 +54,12 @@ export function Media({
   className?: string;
   mobileSrc?: string;
   sizes?: string;
+  quality?: number;
 }) {
   // The first experience can be the mobile LCP instead of the background.
   // Share Next's exact candidates so the head hint and img reuse one request.
   if (priority && !mobileSrc) {
-    const image = getImageProps({src,alt,fill:true,sizes:sizes ?? "(max-width: 700px) 100vw, 50vw",
+    const image = getImageProps({src,alt,fill:true,quality,sizes:sizes ?? "(max-width: 700px) 100vw, 50vw",
       unoptimized:src.startsWith("https://") && !/^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/website-media\/[^?]+$/.test(src)}).props;
     preload(image.src,{as:'image',imageSrcSet:image.srcSet,imageSizes:image.sizes,fetchPriority:'high'});
   }
@@ -74,6 +76,7 @@ export function Media({
         src={src}
         alt={alt}
         fill
+        quality={quality}
         sizes={sizes ?? (hero ? "100vw" : "(max-width: 700px) 100vw, 50vw")}
         preload={hero}
         fetchPriority={priority?"high":undefined}

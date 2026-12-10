@@ -293,7 +293,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
         <div className={styles.panelBody} data-panel-scroll>
           {panel === 'stop' && selected && <>
             <div className={styles.stopDetail}>
-              {selectedPhoto && <Image unoptimized={!safeWebsiteImage(selectedPhoto)} src={selectedPhoto} alt={selected.photo?.alt ?? selected.place?.alt ?? ''} width={88} height={68} />}
+              {selectedPhoto && <Image unoptimized={!safeWebsiteImage(selectedPhoto)} src={selectedPhoto} alt={selected.photo?.alt ?? selected.place?.alt ?? ''} width={88} height={68} sizes="88px" quality={85} />}
               <div><p className={styles.kicker}>{selected.stopType ? stopLabels[selected.stopType] : `Stop ${selectedIndex + 1} of ${stops.length}`}</p><h2>{selected.place?.name ?? selected.name}</h2>
                 {(selected.place?.text || selected.description) && <p>{selected.place?.text || selected.description}</p>}
               </div>
