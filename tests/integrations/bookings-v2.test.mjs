@@ -9,6 +9,7 @@ registerHooks({resolve(s,c,next){if(s==='./operations-calendar')return {url:'dat
  if(url.startsWith('data:text/javascript,'))return {format:'module',source:decodeURIComponent(url.slice('data:text/javascript,'.length)),shortCircuit:true};
  const clientNames={'bookings-workspace.tsx':'BookingsWorkspace','booking-record.tsx':'BookingRecord','booking-confirmation.tsx':'BookingConfirmation','staff-passengers.tsx':'StaffPassengers','mutation-form.tsx':'MutationForm','submit-button.tsx':'SubmitButton'};
  for(const [file,name] of Object.entries(clientNames))if(url.endsWith('/'+file))return {format:'module',source:`export function ${name}(){}`,shortCircuit:true};
+ if(url.endsWith('/public-locale.tsx'))return {format:'module',source:'export function PublicAnchor(){};export function PublicDate(){};export function PublicMoney(){};export function PublicPassenger(){};export function PublicText(){};',shortCircuit:true};
  if(url.endsWith('.module.css'))return {format:'module',source:'export default {}',shortCircuit:true};
  if(url.endsWith('/supabase-server.ts'))return {format:'module',source:'export const createSessionClient=async()=>globalThis.bookingFixture.client;',shortCircuit:true};
  if(url.endsWith('/require-permission.ts'))return {format:'module',source:'export const requirePermission=(op,permission)=>globalThis.bookingFixture.authorize(op,permission);',shortCircuit:true};
