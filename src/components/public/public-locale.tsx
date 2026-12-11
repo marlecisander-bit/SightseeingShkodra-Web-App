@@ -83,7 +83,11 @@ export function PublicLanguageSelector({ fallback }: { fallback?: ReactNode } = 
       // Retain the current history entry, checkout dialog state and live map instance.
       replacePublicLanguage(pathname + search + hash, next);
     }}>
-      {publicLocales.map(code => <option value={code} key={code} lang={code}>{languages[code]}</option>)}
+      {publicLocales.map(code => (
+        <option value={code} key={code} lang={code} aria-label={languages[code]}>
+          {code.toUpperCase()}
+        </option>
+      ))}
     </select>
   </label>;
 }
