@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { languageAlternates, localizedPath, publicLocales, splitPublicPath } from '../../src/modules/content/public-locales/routing.ts';
+import { formatPublicCopy, publicCopy, relocalizePublicCopy } from '../../src/modules/content/public-locales/copy.ts';
+import { publicLegalCopy } from '../../src/modules/content/public-locales/legal-copy.ts';
+import { bookingMoney, passengerCaption } from '../../src/components/public/booking-presentation.ts';
+
+test('locales preserve public route identity, query and fragment, including tokens kept in the fragment', () => {
+  for (const locale of publicLocales) {
+    const path = localizedPath('/it/booking/manage?ref=example#token=fixture', locale);
+    assert.equal(path, (locale === 'en' ? '' : '/' + locale) + '/booking/manage?ref=example#token=fixture');
+    assert.deepEqual(splitPublicPath(path.split('?')[0]), { locale, path: '/booking/manage' });
+    assert.equal(localizedPath('/de/explore/lake#details', locale), (locale === 'en' ? '' : '/' + locale) + '/explore/lake#details');
+    assert.equal(localizedPath('/admin/overview', locale), '/admin/overview');
+    assert.equal(localizedPath('/api/public/availability', locale), '/api/public/availability');
+    assert.equal(localizedPath('//example.test/book', locale), '//example.test/book');
+  }
+  assert.equal(localizedPath('/de', 'en'), '/');
+  assert.equal(localizedPath('/#route', 'es'), '/es#route');
+  assert.deepEqual(splitPublicPath('/it/admin'), { locale: 'en', path: '/it/admin' });
+});
+
+test('English and unknown CMS revisions fall back without losing whitespace', () => {
+  assert.equal(publicCopy('it', 'Book your day'), 'Prenota la tua giornata');
+  assert.equal(publicCopy('de', 'Route & Live Map'), 'Route und Live-Karte');
+  assert.equal(publicCopy('es', ' Close '), ' Cerrar ');
+  assert.equal(publicCopy('de', 'A new published field'), 'A new published field');
+  assert.equal(publicCopy('en', 'Book your day'), 'Book your day');
+  assert.equal(relocalizePublicCopy('Prenota la tua giornata', 'it', 'es'), 'Reserva tu día');
+});
+
+test('localizes prices, passenger captions and live stop labels without changing authoritative values', () => {
+  assert.equal(bookingMoney(1050, 'EUR'), '€10.50');
+  assert.match(bookingMoney(1050, 'EUR', false, 'de'), /10,50\s*€/);
+  assert.equal(passengerCaption('child', 2, 'it'), '2 Bambini');
+  assert.equal(formatPublicCopy('es', 'At stop: {stop}', { stop: 'Shiroka' }), 'En la parada: Shiroka');
+  assert.equal(publicLegalCopy('it', 'Terms and Conditions\n\nUnknown updated term'), 'Termini e condizioni\n\nUnknown updated term');
+});
+
+
+test('hreflang gives all equivalent shareable paths plus the original English default', () => {
+  const origin = 'https://www.sightseeingshkodra.com';
+  assert.deepEqual(languageAlternates(new URL(origin + '/explore/lake')), {
+    en: origin + '/explore/lake',
+    it: origin + '/it/explore/lake',
+    de: origin + '/de/explore/lake',
+    es: origin + '/es/explore/lake',
+    'x-default': origin + '/explore/lake',
+  });
+});

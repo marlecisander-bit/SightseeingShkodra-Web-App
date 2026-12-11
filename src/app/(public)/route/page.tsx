@@ -1,3 +1,5 @@
+import { localizedMetadata } from '@/modules/content/public-locales/metadata';
+import { PublicText } from '@/components/public/public-locale';
 import type { Viewport } from 'next';
 import { getWebsitePublication } from '@/modules/content/website-server';
 import { publishedStopPhotos } from '@/modules/content/stop-photos';
@@ -19,7 +21,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, view
 
 export async function generateMetadata() {
   const { content, published } = await getWebsitePublication();
-  return editorialMetadata('/route', 'routePage', content, published);
+  return localizedMetadata(editorialMetadata('/route', 'routePage', content, published));
 }
 export default async function RoutePage({searchParams}: {searchParams:Promise<{departure?:string}>}) {
   const {departure} = await searchParams;
@@ -39,7 +41,7 @@ export default async function RoutePage({searchParams}: {searchParams:Promise<{d
   const routePlaces = places.filter(place => place.showOnPage);
   const { stops } = routeItinerary(null, mapForPublicOffer(tracking?.map, product?.slug, requireAssignedRoute), routePlaces);
   const fallback = stops.length || requireAssignedRoute || tracking?.map.routes.some(route => route.productSlug) ? null : await getDestinationStops(process.env.PUBLIC_OPERATOR_ID ?? '');
-  if (departure && !pin) return <main id="main-content" className="p-container"><p>Assigned route unavailable.</p></main>;
+  if (departure && !pin) return <main id="main-content" className="p-container"><p><PublicText text={"Assigned route unavailable."}/></p></main>;
   return <RouteExplorer departure={departure} routeVersion={version} routeProductSlug={pin?.slug} requireAssignedRoute={requireAssignedRoute} planner={planner} initialMap={tracking?.map} initialStatus={routePublicStatus(tracking)}
     places={routePlaces} stopPhotos={publishedStopPhotos(places)} fallbackStops={fallback?.stops ?? null} meeting={meeting} content={content} />;
 }

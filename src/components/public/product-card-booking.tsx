@@ -1,3 +1,4 @@
+import { PublicText } from "./public-locale";
 import {availabilityPresentation} from '@/modules/booking/product-availability';
 import {AvailabilityDetails} from './product-availability-status';
 import {ProductAmenities} from './product-amenities';
@@ -30,17 +31,17 @@ export function ProductCardBooking({product,fare,bookingLabel,preview=false,comp
  }):[];
  const repeatsTitle=!!description&&normalize(product.title).includes(normalize(description));
  return <div className={styles.body}>
- <h3>{product.title}</h3>
+ <h3><PublicText text={product.title}/></h3>
  {quickFacts.length>0&&<ul data-tour-facts aria-label="Tour at a glance">
   {quickFacts.map(fact=><li key={fact.label}><AmenityIcon name={fact.icon}/>{fact.label}</li>)}
  </ul>}
  {description&&<p className={styles.description} data-repeats-title={repeatsTitle||undefined}>{description}</p>}
  {!omitReservationLabel && <p className={styles.duration}>{duration}</p>}
  {compactMobile?<ProductAmenities features={features} title={product.title} summary note={note} detailsAction={product.active===false} details={<>{description&&<p>{description}</p>}{!omitReservationLabel && <p>{duration}</p>}{product.active===false&&<AvailabilityDetails product={product}/>}</>}/>:features.length>0&&<ul className={styles.badges} aria-label={`${product.title} information`}>
- {features.map(f=><li key={f.key}><AmenityIcon name={f.icon}/>{f.label}</li>)}
+ {features.map(f=><li key={f.key}><AmenityIcon name={f.icon}/><PublicText text={f.label}/></li>)}
  </ul>}
- <div className={styles.purchaseSummary}><div className={styles.price} data-product-booking>{validPrice?<><strong>{bookingMoney(price,'EUR')}</strong><span>{product.adultPrice===undefined?'Quoted adult fare':'Standard adult price'}</span></>:<span>See prices when booking</span>}</div>
+ <div className={styles.purchaseSummary}><div className={styles.price} data-product-booking>{validPrice?<><strong>{bookingMoney(price,'EUR')}</strong><span><PublicText text={product.adultPrice===undefined?'Quoted adult fare':'Standard adult price'}/></span></>:<span><PublicText text={"See prices when booking"}/></span>}</div>
  </div>
- {product.active===false?<div className={styles.legacyAvailability}><AvailabilityDetails product={product}/></div>:preview?<button className={`p-button p-button-booking ${styles.book}`} type="button" disabled>{bookingLabel}</button>:<ProductBookingLink product={product} data-product-booking className={`p-button p-button-booking ${styles.book}`} >{bookingLabel}</ProductBookingLink>}
+ {product.active===false?<div className={styles.legacyAvailability}><AvailabilityDetails product={product}/></div>:preview?<button className={`p-button p-button-booking ${styles.book}`} type="button" disabled><PublicText text={bookingLabel}/></button>:<ProductBookingLink product={product} data-product-booking className={`p-button p-button-booking ${styles.book}`} ><PublicText text={bookingLabel}/></ProductBookingLink>}
  </div>;
 }

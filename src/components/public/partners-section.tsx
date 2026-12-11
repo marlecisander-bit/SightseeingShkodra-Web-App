@@ -1,3 +1,4 @@
+import { PublicText } from '@/components/public/public-locale';
 import Image from 'next/image';
 import {visiblePartners, type Partner} from '@/modules/content/partners';
 import {safePartnerDestination} from '@/modules/content/partner-settings';
@@ -14,6 +15,6 @@ export function PartnersSection({content:c,partners}:{content:WebsiteContent;par
  const identity=<><span className={styles.logo}><Image src={p.logo_url} alt={`${p.name} logo`} fill sizes="(min-width:640px) 126px, 118px" loading="lazy" style={{objectFit:'contain'}}/></span><span className={styles.name}>{p.name}</span></>;
  return <li key={p.id} className={styles.card}>{p.website_url?<a href={p.website_url} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${p.name} website (opens in a new tab)`}>{identity}</a>:<div className={styles.identity}>{identity}</div>}{p.description&&<p>{p.description}</p>}</li>;
  })}</ul>
- {c['partners.ctaEnabled']==='true'&&safePartnerDestination(cta)&&<div className={styles.action}><a className={styles.cta} href={cta} {...(cta.startsWith('https:')?{target:'_blank',rel:'noopener noreferrer'}:{})}>{c['partners.ctaLabel']}{cta.startsWith('https:')&&<span className="p-screen-reader-only"> (opens in a new tab)</span>}</a></div>}
+ {c['partners.ctaEnabled']==='true'&&safePartnerDestination(cta)&&<div className={styles.action}><a className={styles.cta} href={cta} {...(cta.startsWith('https:')?{target:'_blank',rel:'noopener noreferrer'}:{})}>{c['partners.ctaLabel']}{cta.startsWith('https:')&&<span className="p-screen-reader-only"><PublicText text={"(opens in a new tab)"}/></span>}</a></div>}
  </div></section>;
 }

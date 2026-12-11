@@ -1,3 +1,4 @@
+import { PublicAnchor, PublicText } from "./public-locale";
 import type { MeetingPoint } from "@/modules/booking/meeting-point";
 import { passengerKeys, type PassengerCounts, type PassengerSnapshot } from "@/modules/booking/passengers";
 import { BookingPriceBreakdown } from "./booking-controls";
@@ -31,9 +32,9 @@ export function MobileBookingReview({date,time,counts,meetingPoint,snapshot}:{
       <li><ReviewIcon name="payment"/><strong>Pay at the van · Cash or card</strong></li>
     </ul>
     {snapshot && <details className="p-ticket-price-details">
-      <summary>Price details</summary>
+      <summary><PublicText text={"Price details"}/></summary>
       <BookingPriceBreakdown snapshot={snapshot} showTotal={false}/>
     </details>}
-    <a className="p-mobile-review-terms" href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</a>
+    <PublicAnchor className="p-mobile-review-terms" href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</PublicAnchor>
   </div>;
 }
