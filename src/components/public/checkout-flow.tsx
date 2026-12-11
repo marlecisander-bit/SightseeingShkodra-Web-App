@@ -334,7 +334,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
                 : "Seat hold expired. Choose a departure again."}/>
             </p>
           )}
-          {!order&&dedicated&&!compactTickets&&<p className="p-ticket-policy"><strong>Pay at the van by cash or card.</strong> No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. <PublicAnchor href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</PublicAnchor></p>}
+          {!order&&dedicated&&!compactTickets&&<p className="p-ticket-policy"><strong><PublicText text={"Pay at the van by cash or card."}/></strong> <PublicText text=" No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. "/><PublicAnchor href="/terms-and-conditions" target="_blank" rel="noopener noreferrer"><PublicText text={"Booking terms"}/></PublicAnchor></p>}
           {!order && !compactTickets && attempt.hold.passengerSnapshot && <details className="p-ticket-price-details"><summary><PublicText text={"Price breakdown"}/></summary><BookingPriceBreakdown snapshot={attempt.hold.passengerSnapshot} showTotal={false}/></details>}
           {order ? (
             <>
@@ -410,11 +410,11 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
                     setCustomer({ ...customer, phone: e.target.value })
                   }
                 />
-              <small id={phoneHelpId}>{compactTickets ? "Include your country code. A number with WhatsApp is preferred." : "Include your country code. The operator may contact you about your booking or departure. WhatsApp is preferred."}</small>
+              <small id={phoneHelpId}><PublicText text={compactTickets ? "Include your country code. A number with WhatsApp is preferred." : "Include your country code. The operator may contact you about your booking or departure. WhatsApp is preferred."}/></small>
               </Field>
               </div>}
-              {mobileDialog&&<p className="p-mobile-confirmation-terms">Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure.</p>}
-              {review && !mobileDialog && !compactTickets && <div className="p-review-contact"><h3><PublicText text={"Contact details"}/></h3><p>{customer.name}<br/>{customer.email}{customer.phone && <><br/>{customer.phone}</>}</p><Button type="button" className="p-text-button" disabled={busy || Boolean(submitted)} onClick={()=>setReview(false)}><PublicText text={"Edit contact details"}/></Button><p>Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure.</p></div>}
+              {mobileDialog&&<p className="p-mobile-confirmation-terms"><PublicText text={"Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure."}/></p>}
+              {review && !mobileDialog && !compactTickets && <div className="p-review-contact"><h3><PublicText text={"Contact details"}/></h3><p>{customer.name}<br/>{customer.email}{customer.phone && <><br/>{customer.phone}</>}</p><Button type="button" className="p-text-button" disabled={busy || Boolean(submitted)} onClick={()=>setReview(false)}><PublicText text={"Edit contact details"}/></Button><p><PublicText text={"Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure."}/></p></div>}
               {reviewingTickets && <MobileBookingReview
                 date={chosen.date} time={attempt.time}
                 counts={chosen.passengers??{adult:chosen.guests,child:0,infant:0}}

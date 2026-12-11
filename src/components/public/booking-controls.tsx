@@ -11,9 +11,9 @@ import { bookingMoney as displayMoney, passengerCaption, bookingDate, availabili
 import type { PassengerSnapshot } from "@/modules/booking/passengers";
 import styles from "./booking-controls.module.css";
 
-export function BookingProgress({step,complete=false}:{step:number;complete?:boolean}) {
+export function BookingProgress({step,complete=false,dedicated=false}:{step:number;complete?:boolean;dedicated?:boolean}) {
   const publicT = usePublicCopy();
-  return <ol className="p-progress" aria-label={publicT("Booking progress")}>{["When","Who","Review"].map((label,index)=>{
+  return <ol className="p-progress" aria-label={publicT("Booking progress")}>{(dedicated?["Choose seats","Contact & review","Ticket"]:["When","Who","Review"]).map((label,index)=>{
     const done=complete||index+1<step;
     return <li key={label} data-complete={done} aria-current={!complete&&index+1===step?"step":undefined}><span aria-hidden="true">{done?"\u2713":index+1}</span><PublicText text={label}/><small className="p-screen-reader-only"><PublicText text=<PublicText text={done?" completed":index+1===step?" current step":" upcoming"}/>/></small></li>;
   })}</ol>;

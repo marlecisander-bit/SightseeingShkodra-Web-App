@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicText } from '@/components/public/public-locale';
 import { useState } from "react";
 import { downloadTicketPdf } from "./ticket-pdf";
 
@@ -16,7 +17,7 @@ export function DownloadBookingPass() {
         try { await downloadTicketPdf(ticket); }
         catch { setError(true); }
         finally { setBusy(false); }
-      }}>{busy ? "Preparing PDF…" : "Download PDF"}</button>
-    {error && <small role="status">PDF unavailable. You can still screenshot this ticket.</small>}
+      }}><PublicText text={busy ? "Preparing PDF…" : "Download PDF"}/></button>
+    {error && <small role="status"><PublicText text={"PDF unavailable. You can still screenshot this ticket."}/></small>}
   </>;
 }

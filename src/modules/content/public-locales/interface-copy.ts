@@ -418,4 +418,35 @@ Open the connected live map¦Apri la mappa in tempo reale¦Die verbundene Live-K
 Seasonal announcement¦Avviso stagionale¦Saisonhinweis¦Aviso de temporada
 Sample ticket¦Biglietto di esempio¦Beispielticket¦Billete de ejemplo
 Ticket QR placeholder, not scannable¦Segnaposto del codice QR, non scansionabile¦QR-Platzhalter, nicht scannbar¦Marcador de código QR, no escaneable
+Book your tour¦Prenota il tour¦Deine Tour buchen¦Reserva tu recorrido
+Choose seats¦Scegli i posti¦Plätze auswählen¦Elige las plazas
+Contact & review¦Recapiti e riepilogo¦Kontaktdaten und Prüfung¦Contacto y revisión
+Ticket¦Biglietto¦Ticket¦Billete
+Booking terms¦Condizioni di prenotazione¦Buchungsbedingungen¦Condiciones de reserva
+Pay at the van by cash or card.¦Paga al minibus in contanti o con carta.¦Zahle am Minibus bar oder mit Karte.¦Paga junto al minibús en efectivo o con tarjeta.
+Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure.¦Paga al minibus in contanti o con carta. Puoi modificare o annullare online fino a 15 minuti prima della partenza.¦Zahle am Minibus bar oder mit Karte. Online kannst du bis 15 Minuten vor Abfahrt ändern oder stornieren.¦Paga junto al minibús en efectivo o con tarjeta. Puedes cambiar o cancelar en línea hasta 15 minutos antes de la salida.
+No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears.¦Non è previsto un pagamento online. Puoi modificare o annullare online fino a 15 minuti prima della partenza. La prenotazione è confermata quando compare il biglietto.¦Es wird keine Online-Zahlung erhoben. Änderungen und Stornierungen sind online bis 15 Minuten vor Abfahrt möglich. Sobald dein Ticket angezeigt wird, ist deine Buchung bestätigt.¦No se cobra en línea. Los cambios y cancelaciones en línea cierran 15 minutos antes de la salida. Tu reserva se confirma cuando aparece el billete.
+Include your country code. A number with WhatsApp is preferred.¦Indica il prefisso internazionale. Preferibilmente usa un numero con WhatsApp.¦Gib die Ländervorwahl an. Eine Nummer mit WhatsApp ist bevorzugt.¦Incluye el prefijo del país. Preferiblemente usa un número con WhatsApp.
+Include your country code. The operator may contact you about your booking or departure. WhatsApp is preferred.¦Indica il prefisso internazionale. L’operatore può contattarti per la prenotazione o la partenza. Preferibilmente usa WhatsApp.¦Gib die Ländervorwahl an. Der Veranstalter kann dich wegen der Buchung oder Abfahrt kontaktieren. WhatsApp ist bevorzugt.¦Incluye el prefijo del país. El operador puede contactarte por la reserva o la salida. Se prefiere WhatsApp.
+Edit seats¦Modifica i posti¦Plätze ändern¦Modificar plazas
+Retry confirming reservation¦Riprova a confermare la prenotazione¦Reservierung erneut bestätigen¦Reintentar la confirmación de la reserva
+Check departures again¦Verifica di nuovo le partenze¦Abfahrten erneut prüfen¦Volver a comprobar las salidas
+Boarding ticket¦Biglietto d’imbarco¦Fahrticket¦Billete de embarque
+Booking confirmed¦Prenotazione confermata¦Buchung bestätigt¦Reserva confirmada
+Boarding date¦Data di partenza¦Abfahrtsdatum¦Fecha de embarque
+Shkodra time¦Ora di Scutari¦Ortszeit in Shkodra¦Hora de Shkodra
+Shkodër time¦Ora di Scutari¦Ortszeit in Shkodra¦Hora de Shkodra
+Show the QR code to the driver¦Mostra il codice QR all’autista¦Zeige dem Fahrer den QR-Code¦Muestra el código QR al conductor
+Show this reference to the driver¦Mostra questo codice all’autista¦Zeige dem Fahrer diese Buchungsnummer¦Muestra esta referencia al conductor
+Open in Google Maps¦Apri in Google Maps¦In Google Maps öffnen¦Abrir en Google Maps
+Paid¦Pagato¦Bezahlt¦Pagado
+Payment pending¦Pagamento in sospeso¦Zahlung ausstehend¦Pago pendiente
+Pay at the van · Cash or card¦Paga al minibus · Contanti o carta¦Zahlung am Minibus · Bar oder Karte¦Paga junto al minibús · Efectivo o tarjeta
+Preparing PDF…¦Preparazione del PDF…¦PDF wird vorbereitet…¦Preparando el PDF…
+Download PDF¦Scarica il PDF¦PDF herunterladen¦Descargar PDF
+PDF unavailable. You can still screenshot this ticket.¦Il PDF non è disponibile. Puoi salvare uno screenshot del biglietto.¦Das PDF ist nicht verfügbar. Du kannst das Ticket als Screenshot speichern.¦El PDF no está disponible. Puedes guardar una captura del billete.
+This experience is currently unavailable for booking.¦Questa esperienza non è prenotabile al momento.¦Dieses Erlebnis ist derzeit nicht buchbar.¦Esta experiencia no se puede reservar en este momento.
+Currently unavailable¦Al momento non disponibile¦Derzeit nicht verfügbar¦No disponible en este momento
+Reload this page to retrieve your QR pass.¦Ricarica la pagina per visualizzare il biglietto QR.¦Lade diese Seite neu, um dein QR-Ticket abzurufen.¦Recarga la página para recuperar tu billete con código QR.
+Reopens April 2027¦Riprende ad aprile 2027¦Wieder ab April 2027¦Vuelve en abril de 2027
 `);

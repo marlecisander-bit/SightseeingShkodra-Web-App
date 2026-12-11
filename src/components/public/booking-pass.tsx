@@ -1,7 +1,7 @@
 import { PublicAnchor, PublicDate, PublicMoney, PublicPassenger, PublicText } from "./public-locale";
 import {reservationLabel} from '@/modules/booking/products';
 import { meetingPoint } from "@/modules/booking/meeting-point";
-import { passengerCaption, bookingMoney, bookingDate } from "./booking-presentation";
+import { passengerCaption, bookingMoney } from "./booking-presentation";
 import type { PendingOrder } from '@/modules/booking/contracts';
 import { bookingQrMatrix } from '@/modules/booking/qr-matrix';
 import {DownloadBookingPass} from "./download-booking-pass";
@@ -17,8 +17,8 @@ export function BookingPassCard({order}:{order:PendingOrder}) {
   return <section className={styles.pass} aria-label="Booking pass">
     <div className={styles.confirmation} aria-hidden="true">{confirmed?'✓':'!'}</div>
     <h3><PublicText text={confirmed?"You're booked!":'Booking '+(order.bookingStatus??order.status)}/></h3>
-    {confirmed&&order.pass ? <BookingQr token={order.pass.token}/> : confirmed&&<p role="status">Reload this page to retrieve your QR pass.</p>}
-    {confirmed&&<><p className={styles.facts}>{order.pass?.departures.map((d,i)=><strong key={i}>{d.date} · {d.time.slice(0,5)} Shkodër time</strong>)}</p>
+    {confirmed&&order.pass ? <BookingQr token={order.pass.token}/> : confirmed&&<p role="status"><PublicText text={"Reload this page to retrieve your QR pass."}/></p>}
+    {confirmed&&<><p className={styles.facts}>{order.pass?.departures.map((d,i)=><strong key={i}>{d.date} · {d.time.slice(0,5)}<PublicText text={"Shkodër time"}/></strong>)}</p>
     <p><strong>{(order.meetingPoint??meetingPoint).name}</strong><br/><a href={(order.meetingPoint??meetingPoint).url} target="_blank" rel="noreferrer"><PublicText text={"Boarding directions"}/></a></p></>}
     <p className={styles.reference}><PublicText text={"Booking reference"}/><br/><strong>{order.bookingReference??order.orderId}</strong></p>
     <div>{order.items.flatMap(i=>i.passengerSnapshot?.lines??[]).map((l,i)=><p key={i}><PublicPassenger category={l.category} quantity={l.quantity}/> <PublicText text={l.category==="infant"&&l.total===0?"Free":bookingMoney(l.total,order.currency)}/></p>)}</div><div className={styles.facts}>{order.pass?.departures.map((d,i)=><div key={i}><strong><PublicDate value={d.date+"T12:00:00Z"} options={{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}}/></strong><span>{d.time.slice(0,5)} | {d.guests} <PublicText text={d.guests===1?'guest':'guests'}/></span></div>)}<strong><PublicMoney amount={order.total} currency={order.currency}/></strong></div>
@@ -44,26 +44,26 @@ export function CompactBookingPass({order,title,customerName}:{order:PendingOrde
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6"/></svg>
       </div>
       <div>
-        <h3 className="p-screen-reader-only">Booking confirmed</h3>
+        <h3 className="p-screen-reader-only"><PublicText text={"Booking confirmed"}/></h3>
         {customerName?.trim() && <p className="p-boarding-pass-name">{customerName.trim()}</p>}
-        {title && <p className="p-boarding-pass-tour">{title}</p>}
+        {title && <p className="p-boarding-pass-tour"><PublicText text={title}/></p>}
       </div>
     </header>
     {order.pass?.departures.map((departure,index)=><div className="p-boarding-pass-departure" key={index}>
-      <div><span>Boarding date</span><strong>{bookingDate(departure.date)}</strong></div>
-      <div><span>Shkodra time</span><strong className="p-boarding-pass-time">{departure.time.slice(0,5)}</strong></div>
+      <div><span><PublicText text={"Boarding date"}/></span><strong><PublicDate value={departure.date+"T12:00:00Z"} options={{weekday:"short",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}}/></strong></div>
+      <div><span><PublicText text={"Shkodra time"}/></span><strong className="p-boarding-pass-time">{departure.time.slice(0,5)}</strong></div>
     </div>)}
     {order.pass && <BookingQr token={order.pass.token}/>}
     <div className="p-boarding-pass-reference">
-      <span>{order.pass ? "Show the QR code to the driver" : "Show this reference to the driver"}</span>
+      <span><PublicText text={order.pass ? "Show the QR code to the driver" : "Show this reference to the driver"}/></span>
       <strong>{reference}</strong>
     </div>
     <dl className="p-boarding-pass-facts">
       <div><dt><PublicText text={"Passengers"}/></dt><dd>{passengerLines.length
         ? passengerLines.map(line=>passengerCaption(line.category,line.quantity)).join(" · ")
         : `${order.items.reduce((count,item)=>count+item.quantity,0)} guests`}</dd></div>
-      <div><dt><PublicText text={"Meeting point"}/></dt><dd>{point.name}<a href={point.url} target="_blank" rel="noopener noreferrer">Open in Google Maps</a></dd></div>
-      <div className="p-boarding-pass-total"><dt><PublicText text={"Total"}/></dt><dd>{bookingMoney(order.total,order.currency)}<small>{payment}</small></dd></div>
+      <div><dt><PublicText text={"Meeting point"}/></dt><dd><PublicText text={point.name}/><a href={point.url} target="_blank" rel="noopener noreferrer"><PublicText text={"Open in Google Maps"}/></a></dd></div>
+      <div className="p-boarding-pass-total"><dt><PublicText text={"Total"}/></dt><dd>{bookingMoney(order.total,order.currency)}<small><PublicText text={payment}/></small></dd></div>
     </dl>
     <div className="p-boarding-pass-actions">
       <DownloadBookingPass/>

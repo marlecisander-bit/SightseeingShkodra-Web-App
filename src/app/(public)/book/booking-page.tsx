@@ -32,17 +32,17 @@ export default async function Book({searchParams,overlay=false}:{searchParams:Pr
  const guests=passengers.adult+passengers.child+passengers.infant;
  const page=<main id={overlay?undefined:"main-content"} className="p-subpage p-container p-book-page p-ticket-app">
   <header className="p-ticket-intro">
-   <h1>{product?.title??'Book your tour'}</h1>
-   {product&&<p>{seasonal?.validity??reservationLabel(product)}</p>}
+   <h1><PublicText text={product?.title??'Book your tour'}/></h1>
+   {product&&<p><PublicText text={seasonal?.validity??reservationLabel(product)}/></p>}
    {meeting&&<MeetingPointSummary value={meeting}/>}
    {product&&<details><summary><PublicText text={"Tour details"}/></summary>{!seasonal&&product.card?.description&&<p><PublicText text={product.card.description}/></p>}{!seasonal&&inclusions[product.id]&&<p><PublicText text={inclusions[product.id]}/></p>}</details>}
   </header>
   {product&&product.active!==false?<BookingProvider key={product.id} product={product} content={content} currentMeetingPoint={meeting}
    initialSelection={{productId:product.id,date:validDate,departureId:'',guests:guests<=99?guests:1,passengers:guests<=99?passengers:{adult:1,child:0,infant:0}}}>
     <BookingFlow productHeading={false} overlay={overlay}/>
-   </BookingProvider>:<p role="status">{seasonal?.returnLabel||product?.unavailableMessage||'This experience is currently unavailable for booking.'}</p>}
+   </BookingProvider>:<p role="status"><PublicText text={seasonal?.returnLabel||product?.unavailableMessage||'This experience is currently unavailable for booking.'}/></p>}
   <details className="p-ticket-other"><summary><PublicText text={"Other experiences"}/></summary><ul>{products.filter(offer=>offer.id!==product?.id).map(offer=><li key={offer.id}>{offer.active===false?
-   <><strong>{offer.title}</strong> · {pausedDailyTicket(offer)?.returnLabel||offer.unavailableMessage||'Currently unavailable'}</>:
+   <><strong><PublicText text={offer.title}/></strong> · <PublicText text={pausedDailyTicket(offer)?.returnLabel||offer.unavailableMessage||'Currently unavailable'}/></>:
    <Link replace={overlay} scroll={false} data-checkout-switch={overlay||undefined} href={`/book?productId=${offer.id}`}><PublicText text={offer.title}/></Link>}</li>)}</ul></details>
   <nav aria-label="Booking help" className="p-ticket-help"><Link href="/booking/manage" target={overlay?"_blank":undefined}><PublicText text={"Find my booking"}/></Link><Link href="/faq" target={overlay?"_blank":undefined}><PublicText text={"Booking help"}/></Link></nav>
  </main>;
