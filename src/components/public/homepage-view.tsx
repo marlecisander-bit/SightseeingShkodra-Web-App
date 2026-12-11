@@ -1,3 +1,4 @@
+import { PublicText } from '@/components/public/public-locale';
 import type { StopPhotos } from '@/modules/content/stop-photos';
 import type { ReactNode } from 'react';
 import {ProductBookingCards} from './product-booking-cards';
@@ -31,13 +32,13 @@ export function HomepageDetails({ content: c, stops, stopPhotos, reviews = {revi
   return <>
     {itinerary && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
       <div className="p-home-route-heading">
-        <div><h2>{itinerary.title} itinerary</h2></div>
+        <div><h2>{itinerary.title}<PublicText text={"itinerary"}/></h2></div>
       </div>
       <HomepageStopPortraits stops={itinerary.stops} learnLabel={c['labels.destination']}/>
     </section>}
     {showRoute && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
-      <div className="p-home-route-heading"><div><p className="p-eyebrow">{c["homeRoute.eyebrow"]}</p>
-      <h2>{routeHeading(c["homeRoute.title"],stops?.length)}</h2><p>{c["homeRoute.text"]}</p></div><ActionLink href="/route">{c["homeRoute.action"]}</ActionLink></div>
+      <div className="p-home-route-heading"><div><p className="p-eyebrow"><PublicText text={c["homeRoute.eyebrow"]}/></p>
+      <h2>{routeHeading(c["homeRoute.title"],stops?.length)}</h2><p><PublicText text={c["homeRoute.text"]}/></p></div><ActionLink href="/route"><PublicText text={c["homeRoute.action"]}/></ActionLink></div>
       <HomepageJourney emptyDescription="" stops={stops??[]} places={destinations} stopPhotos={stopPhotos} learnLabel={c['labels.destination']}/>
     </section>}
     {homepageVisible(c,"reviews") && <GuestReviews labels={c} selection={reviews} eyebrow={c["reviews.eyebrow"]} title={c["reviews.title"]} subtitle={c["reviews.text"]}/>}
@@ -67,7 +68,7 @@ export function HomepageView({ home, content: c, reviews, places, planner, partn
       <ProductBookingCards activeFirst={fixedDeparture} embedded products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>
     </HomepageHero> : <ProductBookingCards activeFirst={fixedDeparture} products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>}
     {!details && assignedRoute && active && homepageVisible(c,"route") && <section id="route" className="p-section p-container">
-      <h2>{active.title} itinerary</h2>
+      <h2>{active.title}<PublicText text={"itinerary"}/></h2>
     </section>}
     {details ?? <HomepageDetails showRoute={!assignedRoute} content={c} stops={planner?.stops} reviews={reviews} places={places} partners={partners}/>}
   </main></HomepageJourneyProvider>;

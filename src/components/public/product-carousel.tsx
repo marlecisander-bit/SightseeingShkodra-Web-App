@@ -1,10 +1,12 @@
 "use client";
 
+import { usePublicCopy } from '@/components/public/public-locale';
 import {useCallback,useEffect,useId,useRef,useState,type ReactNode,type PointerEvent as ReactPointerEvent} from "react";
 import styles from "./product-booking-cards.module.css";
 
 /** Native scrolling: any number of published offers, no autoplay or vertical gesture interception. */
 export function ProductCarousel({children,titles}:{children:ReactNode;titles:string[]}) {
+  const publicT = usePublicCopy();
   const rail=useRef<HTMLDivElement>(null),id=useId();
   const drag=useRef<{pointerId:number;x:number;y:number;left:number;active:boolean}|null>(null);
   const suppressClick=useRef(false);
@@ -71,8 +73,8 @@ export function ProductCarousel({children,titles}:{children:ReactNode;titles:str
     if(gesture.active)browse(nearest);
   }
   return <div className={styles.carousel} data-overflow={view.overflow} data-count={titles.length}>
-    {view.overflow&&<div className={styles.navigation} role="group" aria-label="Browse experiences"><button type="button" aria-label="Previous experiences" aria-controls={id} disabled={view.start} onClick={()=>page(-1)}>‹</button><button type="button" aria-label="Next experiences" aria-controls={id} disabled={view.end} onClick={()=>page(1)}>›</button></div>}
+    {view.overflow&&<div className={styles.navigation} role="group" aria-label={publicT("Browse experiences")}><button type="button" aria-label={publicT("Previous experiences")} aria-controls={id} disabled={view.start} onClick={()=>page(-1)}>‹</button><button type="button" aria-label={publicT("Next experiences")} aria-controls={id} disabled={view.end} onClick={()=>page(1)}>›</button></div>}
     <div ref={rail} id={id} className={styles.grid} onScroll={measure} onPointerDownCapture={event=>{if(drag.current)finishDrag(event.currentTarget,drag.current.pointerId);suppressClick.current=false;}} onPointerDown={startDrag} onDragStart={event=>{if(drag.current)event.preventDefault();}} onClickCapture={event=>{if(suppressClick.current&&event.detail>0){event.preventDefault();event.stopPropagation();suppressClick.current=false;}}}>{children}</div>
-    {titles.length>1&&<div className={styles.pagination} role="group" aria-label="Choose experience">{titles.map((title,index)=><button type="button" key={index} aria-label={`Show ${title}`} aria-controls={id} aria-current={view.active===index?"true":undefined} onClick={()=>browse(index)}><span/></button>)}</div>}
+    {titles.length>1&&<div className={styles.pagination} role="group" data-public-experience-selector aria-label={publicT("Choose experience")}>{titles.map((title,index)=><button type="button" key={index} aria-label={`Show ${title}`} aria-controls={id} aria-current={view.active===index?"true":undefined} onClick={()=>browse(index)}><span/></button>)}</div>}
   </div>;
 }

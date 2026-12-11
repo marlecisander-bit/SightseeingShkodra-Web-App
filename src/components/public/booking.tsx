@@ -8,7 +8,8 @@ import { clearCheckoutSession, freshBookingSelection } from "@/modules/booking/c
 import styles from "./booking-dialog.module.css";
 import { passengerCount, type PassengerCounts } from "@/modules/booking/passengers";
 
-import Link from "next/link";
+import { PublicLanguageSelector, PublicLink as Link, PublicText, replacePublicLanguage, usePublicCopy } from "./public-locale";
+import { localizedPath, splitPublicPath } from "@/modules/content/public-locales/routing";
 import { activeNavigation, publicNavigation } from "@/modules/content/navigation";
 import { bookYourDay, visibleWebsiteLink, homepageVisible, initialWebsiteContent, type WebsiteContent } from "@/modules/content/website-schema";
 import { BrandLogo } from "./brand-logo";
@@ -38,7 +39,7 @@ import { useAvailability, displayMoney } from "./use-availability";
 
 const CheckoutFlow = dynamic(
   () => import("./checkout-flow").then((module) => module.CheckoutFlow),
-  { loading: () => <p role="status">Loading your booking selection...</p> },
+  { loading: () => <p role="status"><PublicText text={"Loading your booking selection..."}/></p> },
 );
 
 type BookingContextValue = {
@@ -182,7 +183,17 @@ export function BookingProvider({ children, content: suppliedContent, preview = 
         className={`p-booking-dialog ${styles.dialog}`}
         onClose={() => {
           setOpened(false);setConfirmClose(false);setCloseNotice("");
-          if(window.history.state?.[historyMarker]===dialogTitle)window.history.back();
+          if(window.history.state?.[historyMarker]===dialogTitle) {
+            const { locale, path } = splitPublicPath(window.location.pathname);
+            const { search, hash } = window.location;
+            window.addEventListener("popstate", () => {
+              if (splitPublicPath(window.location.pathname).path === path &&
+                  window.location.search === search && window.location.hash === hash) {
+                replacePublicLanguage(window.location.pathname + search + hash, locale);
+              }
+            }, { once: true });
+            window.history.back();
+          }
           opener.current?.focus({preventScroll:true});
         }}
         onCancel={event=>{
@@ -219,6 +230,7 @@ function BookingDialogContent({content,chooseProduct,preview=false,titleId,busy,
   titleId:string;content:WebsiteContent;chooseProduct:boolean;preview?:boolean;busy:boolean;confirmClose:boolean;closeNotice:string;
   onStateChange:(value:{dirty:boolean;busy:boolean})=>void;onKeep:()=>void;onDiscard:()=>void;
 }) {
+  const publicT = usePublicCopy();
   const {close}=useBooking();
   const mobile=useSyncExternalStore(subscribeMobileBooking,()=>typeof window.matchMedia==='function'&&window.matchMedia('(max-width:767px)').matches,()=>false);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -227,11 +239,11 @@ function BookingDialogContent({content,chooseProduct,preview=false,titleId,busy,
   useEffect(() => { closeButton.current?.focus({preventScroll:true}); }, []);
   useEffect(()=>{if(confirmClose)keepButton.current?.focus({preventScroll:true});},[confirmClose]);
   return <>
-    <header className={styles.header}><div><BrandLogo light/><h2 id={titleId}>{mobile?"Book your experience":content["bookingDialog.title"]}</h2></div><button ref={closeButton} type="button" className={styles.close} aria-label="Close booking" disabled={busy||confirmClose} onClick={close}>&times;</button></header>
-    {closeNotice&&<p className={styles.closeNotice} role="status">{closeNotice}</p>}
+    <header className={styles.header}><div><BrandLogo light/><h2 id={titleId}><PublicText text={mobile?"Book your experience":content["bookingDialog.title"]}/></h2></div><PublicLanguageSelector/><button ref={closeButton} type="button" className={styles.close} aria-label={publicT("Close booking")} disabled={busy||confirmClose} onClick={close}>&times;</button></header>
+    {closeNotice&&<p className={styles.closeNotice} role="status"><PublicText text={closeNotice}/></p>}
     {confirmClose&&<section className={styles.discard} role="alertdialog" aria-modal="true" aria-labelledby={confirmTitle} aria-describedby={confirmDescription}>
-      <h3 id={confirmTitle}>Close booking?</h3><p id={confirmDescription}>Clear your contact details and close? Confirmed bookings stay unchanged.</p>
-      <div><button ref={keepButton} type="button" className="p-button p-button-booking" onClick={onKeep}>Keep editing</button><button type="button" className="p-text-button" onClick={onDiscard}>Close and clear details</button></div>
+      <h3 id={confirmTitle}><PublicText text={"Close booking?"}/></h3><p id={confirmDescription}><PublicText text={"Clear your contact details and close? Confirmed bookings stay unchanged."}/></p>
+      <div><button ref={keepButton} type="button" className="p-button p-button-booking" onClick={onKeep}><PublicText text={"Keep editing"}/></button><button type="button" className="p-text-button" onClick={onDiscard}><PublicText text={"Close and clear details"}/></button></div>
     </section>}
     <div className={styles.content} hidden={confirmClose}>{preview?<p>Saved editorial preview. Booking actions are unavailable here.</p>:chooseProduct?<BookingEntry mobileDialog={mobile} onDialogStateChange={onStateChange}/>:<CheckoutFlow mobileDialog={mobile} onDialogStateChange={onStateChange}/>}</div>
     <div data-booking-footer className={styles.footer} hidden={confirmClose}/>
@@ -250,10 +262,10 @@ export function BookButton({
   const {product,preview,open}=useBooking();
   const label=children??bookYourDay;
   if(preview)return <button type="button" aria-haspopup="dialog" aria-label={ariaLabel}
-    className={`p-button p-button-booking ${className}`} onClick={event=>{onClick?.();open(event.currentTarget,true);}}>{label}</button>;
+    className={`p-button p-button-booking ${className}`} onClick={event=>{onClick?.();open(event.currentTarget,true);}}><PublicText text={label}/></button>;
   return <Link scroll={false} href={product?`/book?productId=${product.id}`:"/book"} aria-label={ariaLabel}
     className={`p-button p-button-booking ${className}`} onClick={onClick}>
-    {label}
+    <PublicText text={label}/>
   </Link>;
 }
 
@@ -300,7 +312,7 @@ export function BookingFields({ stage = "all", mobileDialog=false, dedicated=fal
   const tomorrow=following.toISOString().slice(0,10);
   return (
     <div className="p-booking-fields">
-      {dedicated&&<div role="group" aria-label="Quick booking date" className="p-ticket-quick-dates">{[["Today",localDate],["Tomorrow",tomorrow]].map(([label,date])=><button className="p-button" key={date} type="button" aria-pressed={selection.date===date} onClick={()=>updateDate(date)}>{label}</button>)}</div>}
+      {dedicated&&<div role="group" aria-label="Quick booking date" className="p-ticket-quick-dates">{[["Today",localDate],["Tomorrow",tomorrow]].map(([label,date])=><button className="p-button" key={date} type="button" aria-pressed={selection.date===date} onClick={()=>updateDate(date)}><PublicText text={label}/></button>)}</div>}
       <div className="p-booking-party">{stage !== "who" && <>{mobileDialog?<MobileBookingDate value={selection.date} onChange={updateDate} quote={availability.quote} checkDate={availability.checkDate}/>:<BookingDateSelector value={selection.date} onChange={updateDate}/>}</>} {stage !== "when" && <QuantityStepper preserveDeparture showPrices={mobileDialog || stage === "who"} showLegend={stage === "all"}/>}</div>
       {stage !== "who" && (!dedicated || (selection.date && selection.guests>0 && departures.length>0)) && <DepartureSelector showLocalTime={dedicated||stage !== "all"} showPrices={dedicated||mobileDialog || stage === "when"} currency={availability.quote?.currency} departures={departures} value={selected?.id??""} loading={availability.loading} onChange={departureId=>setSelection({...selection,departureId})}/> }
       <AvailabilityStatus compact={dedicated||mobileDialog || stage !== "all"}/>
@@ -309,11 +321,11 @@ export function BookingFields({ stage = "all", mobileDialog=false, dedicated=fal
 }
 function NoDepartures() {
  const {selection,setSelection,availability}=useBooking();const q=availability.quote;
- return <div><p>{q?.businessDate===selection.date?"No more departures available for today.":"No bookable departures on this date. Choose another day."} Booking closes 15 minutes before departure.</p><button type="button" className="p-text-button" onClick={event=>{
+ return <div><p><PublicText text={q?.businessDate===selection.date?"No more departures available for today.":"No bookable departures on this date. Choose another day."}/><PublicText text={"Booking closes 15 minutes before departure."}/></p><button type="button" className="p-text-button" onClick={event=>{
   const field=event.currentTarget.closest(".p-flow")?.querySelector<HTMLElement>('input[type="date"], [data-booking-date-toggle]');
   field?.focus();
   if(field?.getAttribute("aria-expanded")==="false")field.click();
- }}>Choose another date</button>{q?.nextOperationalDate&&<button type="button" className="p-text-button" onClick={()=>setSelection({...selection,date:q.nextOperationalDate!,departureId:""})}>Next operational date: {q.nextOperationalDate}</button>}</div>;
+ }}><PublicText text={"Choose another date"}/></button>{q?.nextOperationalDate&&<button type="button" className="p-text-button" onClick={()=>setSelection({...selection,date:q.nextOperationalDate!,departureId:""})}><PublicText text={"Next operational date: "}/>{q.nextOperationalDate}</button>}</div>;
 }
 export function AvailabilityStatus({compact=false,updatingInPlace=false}:{compact?:boolean;updatingInPlace?:boolean}={}) {
   const { selection, availability } = useBooking();
@@ -323,9 +335,9 @@ export function AvailabilityStatus({compact=false,updatingInPlace=false}:{compac
   return (
     <div className="p-availability-status" data-updating-in-place={updatingInPlace || undefined} role="status" aria-live="polite">
       {!selection.date ? (
-        compact ? null : <p>Choose a date.</p>
+        compact ? null : <p><PublicText text={"Choose a date."}/></p>
       ) : availability.loading ? (
-        <p className={updatingInPlace ? "p-screen-reader-only" : undefined}>Checking availability…</p>
+        <p className={updatingInPlace ? "p-screen-reader-only" : undefined}><PublicText text={"Checking availability…"}/></p>
       ) : availability.error ? (
         <p>{availability.error}</p>
       ) : quote ? (
@@ -333,8 +345,7 @@ export function AvailabilityStatus({compact=false,updatingInPlace=false}:{compac
           {!compact && !price && quote.guests===1 && adultPrices.length>0 && <BookingPriceIndicator amount={lowestQuotedFare(adultPrices)} date={selection.date}/>}
           {!compact&&<p>
             <strong>{price?`Total: ${displayMoney(price.total,quote.currency)}`:"Select a departure to see your total"}</strong>{" "}
-            for {quote.guests} {quote.guests === 1 ? "guest" : "guests"}. Times shown in local Shkodra time.
-          </p>}
+            for {quote.guests} <PublicText text={quote.guests === 1 ? "guest" : "guests"}/><PublicText text={". Times shown in local Shkodra time."}/></p>}
           {!compact&&price&&<BookingPriceBreakdown snapshot={price}/>}
           {quote.departures.length === 0 ? (
             <NoDepartures />
@@ -347,11 +358,9 @@ export function AvailabilityStatus({compact=false,updatingInPlace=false}:{compac
             !quote.departures.some(
               (d) => d.id === selection.departureId && d.available,
             ) && (
-              <p>
-                This departure is unavailable. Choose another.
-              </p>
+              <p><PublicText text={"This departure is unavailable. Choose another."}/></p>
             )}
-          {!compact&&<p>No seats held yet.</p>}
+          {!compact&&<p><PublicText text={"No seats held yet."}/></p>}
         </>
       ) : null}
       {selection.date && (!compact||availability.error) && (
@@ -360,9 +369,7 @@ export function AvailabilityStatus({compact=false,updatingInPlace=false}:{compac
           className="p-text-button"
           onClick={availability.refresh}
           disabled={availability.loading}
-        >
-          Refresh availability
-        </button>
+        ><PublicText text={"Refresh availability"}/></button>
       )}
     </div>
   );
@@ -382,8 +389,10 @@ export function BookingBar() {
   );
 }
 export function Header({ content: c = initialWebsiteContent, previewPathname }: { content?: WebsiteContent; previewPathname?:string }) {
+  const publicT = usePublicCopy();
   const currentPathname = usePathname();
-  const pathname = previewPathname ?? currentPathname;
+  const { locale, path } = splitPublicPath(currentPathname);
+  const pathname = previewPathname ?? path;
   const inBooking = pathname === "/book" || pathname.startsWith("/booking/");
   const [heroVisible, setHeroVisible] = useState(true);
   const [hash, setHash] = useState("");
@@ -472,9 +481,9 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
     return () => { resize.disconnect();cancelAnimationFrame(frame);window.removeEventListener('scroll',queue);window.removeEventListener('resize',queue); };
   },[pathname]);
   if (inBooking) return <header className="p-ticket-header">
-    <Link href="/" data-checkout-back>← Back</Link>
-    <Link href="/" aria-label="Sightseeing Shkodra homepage" data-checkout-back><BrandLogo light/></Link>
-    <Link href="/faq" target="_blank" rel="noopener noreferrer">Help</Link>
+    <Link href="/" data-checkout-back><PublicText text={"← Back"}/></Link>
+    <Link href="/" aria-label={publicT("Sightseeing Shkodra homepage")} data-checkout-back><BrandLogo light/></Link>
+    <span className="p-ticket-language"><PublicLanguageSelector/><Link href="/faq" target="_blank" rel="noopener noreferrer"><PublicText text={"Help"}/></Link></span>
   </header>;
   return (
     <>
@@ -494,12 +503,12 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
         }}
       >
         <div className="p-header-inner">
-        <Link className="p-wordmark" href="/" scroll aria-label="Go to Sightseeing Shkodra homepage" onClick={(event) => {
+        <Link className="p-wordmark" href="/" scroll aria-label={publicT("Go to Sightseeing Shkodra homepage")} onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           setMenu(false);
           if (pathname === "/") {
             event.preventDefault();
-            window.history.replaceState(window.history.state, "", "/");
+            window.history.replaceState(window.history.state, "", localizedPath("/", locale));
             setHash("");
             window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
           } else returnHome.current = true;
@@ -511,13 +520,13 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
           ref={navigation}
           id="public-navigation"
           className={menu ? "p-navigation is-open" : "p-navigation"}
-          aria-label="Main navigation"
+          aria-label={publicT("Main navigation")}
         >
-          {links.map((href,i)=>visibleWebsiteLink(href,c) ? <PublicBookingLink key={i} href={href} aria-current={active===i ? (href.includes("#") ? "location" : "page") : undefined} onClick={()=>{if(menu)menuToggle.current?.focus();setMenu(false);setHash(href.includes("#")?"#"+href.split("#")[1]:"");}}><span className="p-nav-label">{items[i].label}</span></PublicBookingLink> : null)}
-          {inBooking && <Link className="p-menu-back" href="/" onClick={() => setMenu(false)}>Back to website</Link>}
+          {links.map((href,i)=>visibleWebsiteLink(href,c) ? <PublicBookingLink key={i} href={href} aria-current={active===i ? (href.includes("#") ? "location" : "page") : undefined} onClick={()=>{if(menu)menuToggle.current?.focus();setMenu(false);setHash(href.includes("#")?"#"+href.split("#")[1]:"");}}><span className="p-nav-label"><PublicText text={items[i].label}/></span></PublicBookingLink> : null)}
+          {inBooking && <Link className="p-menu-back" href="/" onClick={() => setMenu(false)}><PublicText text={"Back to website"}/></Link>}
         </nav>
-        <span className="p-language" title="More languages coming soon" aria-label="English; more languages coming soon">EN</span>
-        {inBooking && <Link className="p-header-back" href="/">Back to website</Link>}
+        <PublicLanguageSelector fallback={<span className="p-language" title="More languages coming soon">EN</span>} />
+        {inBooking && <Link className="p-header-back" href="/"><PublicText text={"Back to website"}/></Link>}
         <button
           ref={menuToggle}
           className="p-menu-toggle"
@@ -530,7 +539,7 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
         </button>
         </div>
       </header>
-      {menu && <button type="button" className="p-menu-backdrop" tabIndex={-1} aria-label="Close navigation backdrop" onClick={() => { setMenu(false); menuToggle.current?.focus(); }} />}
+      {menu && <button type="button" className="p-menu-backdrop" tabIndex={-1} aria-label={publicT("Close navigation backdrop")} onClick={() => { setMenu(false); menuToggle.current?.focus(); }} />}
     </>
   );
 }
@@ -539,8 +548,8 @@ export function BookingEntry({mobileDialog=false,onDialogStateChange}: {mobileDi
   const {products}=useBooking();
   const [selected,setSelected]=useState<BookableProduct|null>(null);
   if(selected)return <BookingProvider product={selected}><CheckoutFlow mobileDialog={mobileDialog} onDialogStateChange={onDialogStateChange}/></BookingProvider>;
-  return <section className={styles.products} aria-labelledby="booking-experience-title"><h2 id="booking-experience-title">Choose your experience</h2>
-    {products.length ? products.map(product=><button key={product.id} type="button" disabled={product.active===false} onClick={()=>setSelected(product)}><strong>{product.title}</strong><span aria-hidden={product.active!==false}>{product.active===false?product.unavailableMessage||"Unavailable":"→"}</span></button>) : <p role="status">Experiences are unavailable right now. Please try again later.</p>}
+  return <section className={styles.products} aria-labelledby="booking-experience-title"><h2 id="booking-experience-title"><PublicText text={"Choose your experience"}/></h2>
+    {products.length ? products.map(product=><button key={product.id} type="button" disabled={product.active===false} onClick={()=>setSelected(product)}><strong><PublicText text={product.title}/></strong><span aria-hidden={product.active!==false}>{product.active===false?product.unavailableMessage||"Unavailable":"→"}</span></button>) : <p role="status"><PublicText text={"Experiences are unavailable right now. Please try again later."}/></p>}
   </section>;
 }
 export function BookingFlow({productHeading=true,overlay=false}: {productHeading?:boolean;overlay?:boolean} = {}) {
@@ -558,6 +567,6 @@ export function BookingFlow({productHeading=true,overlay=false}: {productHeading
     viewport.addEventListener("scroll", fit);
     return () => { viewport.removeEventListener("resize", fit); viewport.removeEventListener("scroll", fit); };
   }, []);
-  if(product?.active===false)return <p role="status">Unavailable for booking · {product.unavailableMessage||"Temporarily unavailable"}</p>;
+  if(product?.active===false)return <p role="status"><PublicText text={"Unavailable for booking · "}/>{product.unavailableMessage||"Temporarily unavailable"}</p>;
   return <><CheckoutFlow key={generation} productHeading={productHeading} dedicated compactTickets={overlay && mobile} /><div ref={footer} data-booking-page-footer/></>;
 }

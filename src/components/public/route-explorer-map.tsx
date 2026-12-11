@@ -1,5 +1,7 @@
 'use client';
 
+import { usePublicCopy, usePublicLocale } from '@/components/public/public-locale';
+import { publicCopy, formatPublicCopy } from '@/modules/content/public-locales/copy';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import * as L from 'leaflet';
 import { getImageProps } from 'next/image';
@@ -59,9 +61,12 @@ const selectedStopPhotoSizes = '120px';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false }: Props) {
+  const publicT = usePublicCopy();
+  const locale = usePublicLocale();
   const surface = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const pins = useRef(new Map<string, L.Marker>());
+  const labels = useRef(new Map<string, { label: HTMLSpanElement; name: string; title: string; number: string; poi: boolean }>());
   const van = useRef<L.Marker | null>(null);
   const vanDirection = useRef<ReturnType<typeof routeVehicleDirection> | null>(null);
   const lastFit = useRef<number | null>(null);
@@ -132,6 +137,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     if (!instance) return;
     const group = L.layerGroup().addTo(instance);
     const markers = pins.current;
+    const markerLabels = labels.current;
     for (const route of routes) for (const line of route.lines) {
       L.polyline(line, {
         color: route.color === 'var(--ss-route)' ? 'var(--ss-route-red, #d90000)' : route.color,
@@ -210,6 +216,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
         choose(id);
       });
       markers.set(id, marker);
+      markerLabels.set(id, { label, name, title: label.textContent, number, poi });
     }
     stops.forEach((stop, index) => {
       if (!stop.coordinate || (boarding?.coordinate && boarding.stopId === stop.id)) return;
@@ -220,8 +227,22 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     for (const poi of pois) addPin(poi.id, poi.coordinate, '•', poi.name, undefined, true);
     if (boarding?.coordinate) addPin('boarding', boarding.coordinate, '●', boarding.name, stops.find(stop => stop.id === boarding.stopId)?.design);
     placeLabels();
-    return () => { group.remove(); markers.clear(); };
+    return () => { group.remove(); markers.clear(); markerLabels.clear(); };
   }, [attachStopNames, boarding, pois, routes, stops]);
+
+  useEffect(() => {
+    for (const [id, { label, name, title, number, poi }] of labels.current) {
+      label.replaceChildren(document.createTextNode(publicCopy(locale, title)));
+      const translatedName = publicCopy(locale, name);
+      const accessible = poi ? translatedName : formatPublicCopy(locale,
+        id === 'boarding' ? 'Start here: {name}' : 'Stop {number}: {name}', { name: translatedName, number });
+      const element = pins.current.get(id)?.getElement();
+      element?.setAttribute('title', accessible);
+      element?.setAttribute('aria-label', accessible);
+    }
+    const frame = requestAnimationFrame(placeLabels);
+    return () => cancelAnimationFrame(frame);
+  }, [attachStopNames, boarding, locale, pois, routes, stops]);
 
   useEffect(() => {
     const instance = map.current;
@@ -356,7 +377,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     return () => cancelAnimationFrame(frame);
   }, [centerVisitor, visitor, targetLat, targetLng]);
 
-  return <div ref={surface} className={styles.canvas} role="region" aria-label="Interactive tour map"
+  return <div ref={surface} className={styles.canvas} role="region" aria-label={publicT("Interactive tour map")}
     onWheelCapture={onManualView} onDoubleClickCapture={onManualView}
     onTouchStartCapture={event => { if (event.touches.length > 1) onManualView(); }}
     onKeyDownCapture={event => {

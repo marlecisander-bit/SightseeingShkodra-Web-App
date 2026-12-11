@@ -1,5 +1,6 @@
 "use client";
 
+import { usePublicCopy } from "./public-locale";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import styles from "./expandable-text.module.css";
 
@@ -18,6 +19,8 @@ export function ExpandableText(props: Props) {
 }
 
 function TextBlock({ text, collapsedLines = { mobile: 4, tablet: 5, desktop: 6 }, className, as: Tag = "p", moreLabel = "Read more", lessLabel = "Show less" }: Props) {
+  const t = usePublicCopy();
+  const localized = t(text);
   const id = useId();
   const ref = useRef<HTMLParagraphElement & HTMLQuoteElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -51,14 +54,14 @@ function TextBlock({ text, collapsedLines = { mobile: 4, tablet: 5, desktop: 6 }
       window.removeEventListener("resize", measure);
       document.fonts.removeEventListener("loadingdone", measure);
     };
-  }, [limits.mobile, limits.tablet, limits.desktop]);
+  }, [limits.mobile, limits.tablet, limits.desktop, localized]);
 
   return <div className={styles.root} style={{
     "--mobile-lines": limits.mobile,
     "--tablet-lines": limits.tablet,
     "--desktop-lines": limits.desktop,
   } as CSSProperties}>
-    <Tag ref={ref} id={id} className={`${styles.text}${className ? ` ${className}` : ""}`} data-collapsed={overflows && !expanded ? "true" : undefined}>{text}</Tag>
-    {overflows && <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(value => !value)}>{expanded ? lessLabel : moreLabel}</button>}
+    <Tag ref={ref} id={id} className={`${styles.text}${className ? ` ${className}` : ""}`} data-collapsed={overflows && !expanded ? "true" : undefined}>{localized}</Tag>
+    {overflows && <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(value => !value)}>{t(expanded ? lessLabel : moreLabel)}</button>}
   </div>;
 }

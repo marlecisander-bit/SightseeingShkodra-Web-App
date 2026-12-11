@@ -1,4 +1,5 @@
 'use client';
+import { PublicText, usePublicCopy } from '@/components/public/public-locale';
 import {useCallback,useEffect,useId,useRef,useState,type MouseEvent,type ReactNode,type RefObject} from 'react';
 import {createPortal} from 'react-dom';
 import {MobileAmenityIcons} from './mobile-amenity-icons';
@@ -34,7 +35,7 @@ export function ProductAmenities({features,title,summary=false,note,details,deta
    // resize events must not trade chips for photo height while scrolling.
    const minimum=visual?parseFloat(getComputedStyle(visual).minHeight):0;
    const height=Number.isFinite(minimum)&&minimum>0?minimum:window.innerHeight;
-   const pagination=hero.querySelector('[aria-label="Choose experience"]');
+   const pagination=hero.querySelector('[data-public-experience-selector]');
    const reserve=(pagination?.getBoundingClientRect().height??0)+parseFloat(getComputedStyle(visual??hero).paddingBottom)+(rail?parseFloat(getComputedStyle(rail).paddingBottom):0);
    const available=height-(card.getBoundingClientRect().top+window.scrollY)-reserve;
    const bodyStyle=getComputedStyle(body),children=Array.from(body.children).filter(child=>child!==node&&!child.matches('dialog')&&getComputedStyle(child).display!=='none');
@@ -73,19 +74,20 @@ export function ProductAmenities({features,title,summary=false,note,details,deta
  const show=(event:MouseEvent<HTMLButtonElement>)=>{opener.current=event.currentTarget;setOpen(true);};
  const label=features.length?'All amenities':'Tour details';
  return <div ref={root} className={styles.amenities} data-summary={summary||undefined} data-feature-count={features.length} data-visible-count={Math.min(count,features.length)}>
-  <ul className={cardStyles.badges} aria-label={title+' information'}>{features.map((feature,index)=><li key={feature.key} data-amenity-visible={index<count}><AmenityIcon name={feature.icon}/><span>{feature.label}</span></li>)}</ul>
+  <ul className={cardStyles.badges} aria-label={title+' information'}>{features.map((feature,index)=><li key={feature.key} data-amenity-visible={index<count}><AmenityIcon name={feature.icon}/><span><PublicText text={feature.label}/></span></li>)}</ul>
   {summary&&<MobileAmenityIcons features={features}/>}
   <div className={styles.summaryInfo}>
-   {summary&&<span className={styles.summaryNote}>{note}</span>}
-   <button ref={trigger} type="button" className={styles.all} data-all-amenities hidden={!summary&&count>=features.length} aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id:undefined} aria-label={label+' for '+title} onClick={show}>{label}</button>
+   {summary&&<span className={styles.summaryNote}><PublicText text={note}/></span>}
+   <button ref={trigger} type="button" className={styles.all} data-all-amenities hidden={!summary&&count>=features.length} aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id:undefined} aria-label={label+' for '+title} onClick={show}><PublicText text={label}/></button>
   </div>
-  {summary&&detailsAction&&<button type="button" className={`${cardStyles.book} ${cardStyles.secondaryAction} ${cardStyles.phoneDetailsAction}`} data-phone-details aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id:undefined} aria-label={'Tour details for '+title} onClick={show}>Tour details</button>}
+  {summary&&detailsAction&&<button type="button" className={`${cardStyles.book} ${cardStyles.secondaryAction} ${cardStyles.phoneDetailsAction}`} data-phone-details aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id:undefined} aria-label={'Tour details for '+title} onClick={show}><PublicText text={"Tour details"}/></button>}
   {open&&createPortal(<AmenitiesSheet id={id} features={features} title={title} details={details} summary={summary} onClose={close} trigger={opener}/>,document.body)}
  </div>;
 
 }
 function restoreOpener(trigger:RefObject<HTMLButtonElement|null>){const node=trigger.current;if(node?.isConnected)node.focus({preventScroll:true});}
 function AmenitiesSheet({id,features,title,details,summary,onClose,trigger}:{id:string;features:Feature[];title:string;details?:ReactNode;summary?:boolean;onClose:()=>void;trigger:RefObject<HTMLButtonElement|null>}){
+  const publicT = usePublicCopy();
  const dialog=useRef<HTMLDialogElement>(null),closeButton=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
   const node=dialog.current;if(!node)return;
@@ -94,7 +96,7 @@ function AmenitiesSheet({id,features,title,details,summary,onClose,trigger}:{id:
   return()=>{node.close();html.style.overflow=overflow;window.scrollTo({left:x,top:y,behavior:'instant'});restoreOpener(trigger);};
  },[trigger]);
  return <dialog ref={dialog} id={id} className={styles.sheet} aria-labelledby={id+'-title'} aria-describedby={id+'-product'} onKeyDown={event=>{if(event.key!=='Tab')return;const controls=Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button,a[href],[tabindex="0"]')).filter(n=>n.getClientRects().length);const first=controls[0],last=controls[controls.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}} onClose={event=>{if(!event.currentTarget.open)onClose();}} onCancel={event=>{event.preventDefault();onClose();}} onClick={event=>{if(event.target!==event.currentTarget)return;const r=event.currentTarget.getBoundingClientRect();if(event.clientY<r.top||event.clientY>r.bottom||event.clientX<r.left||event.clientX>r.right)onClose();}}>
-  <header><div><h2 id={id+'-title'}>{summary?'Tour details':'All amenities'}</h2><p id={id+'-product'}>{title}</p></div><button ref={closeButton} type="button" aria-label="Close amenities" onClick={onClose}>×</button></header>
-  <div className={styles.contents} tabIndex={0} role="region" aria-label="Amenities list">{details}{summary&&features.length>0&&<h3>All amenities</h3>}<ul>{features.map(feature=><li key={feature.key}><AmenityIcon name={feature.icon}/><span>{feature.label}</span></li>)}</ul></div>
+  <header><div><h2 id={id+'-title'}><PublicText text={summary?'Tour details':'All amenities'}/></h2><p id={id+'-product'}><PublicText text={title}/></p></div><button ref={closeButton} type="button" aria-label={publicT("Close amenities")} onClick={onClose}>×</button></header>
+  <div className={styles.contents} tabIndex={0} role="region" aria-label={publicT("Amenities list")}>{details}{summary&&features.length>0&&<h3><PublicText text={"All amenities"}/></h3>}<ul>{features.map(feature=><li key={feature.key}><AmenityIcon name={feature.icon}/><span><PublicText text={feature.label}/></span></li>)}</ul></div>
  </dialog>;
 }

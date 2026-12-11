@@ -1,3 +1,5 @@
+import { PublicText } from '@/components/public/public-locale';
+import { localizedMetadata } from '@/modules/content/public-locales/metadata';
 import {preloadHomepageHero} from '@/components/public/homepage-hero-images';
 import { mapForPublicOffer } from '@/modules/tracking/published-map';
 import { readPublicMap } from '@/modules/tracking/public-map-server';
@@ -19,7 +21,7 @@ import {safeJsonLd,seoConfig} from "@/modules/content/seo";
 import { websiteMetadata } from "@/modules/content/seo";
 export async function generateMetadata() {
   const { content, published } = await getWebsitePublication();
-  return websiteMetadata(content, published);
+  return localizedMetadata(websiteMetadata(content, published));
 }
 async function PublishedHomepageDetails({ content, fixedDeparture, productSlug, routeVersion, productTitle }: { content: WebsiteContent; fixedDeparture: boolean; productSlug?: string; routeVersion?: number; productTitle?: string }) {
   const showRoute = !fixedDeparture && homepageVisible(content, "route");
@@ -44,7 +46,7 @@ async function PublishedHomepageDetails({ content, fixedDeparture, productSlug, 
 
 export default async function Home() {
   const publication = await getWebsitePublication();
-  if (!publication.published) return <main id="main-content" className="p-section p-container"><p role="alert">Website content is temporarily unavailable. Please try again later.</p></main>;
+  if (!publication.published) return <main id="main-content" className="p-section p-container"><p role="alert"><PublicText text={"Website content is temporarily unavailable. Please try again later."}/></p></main>;
   const content = publication.content;
   preloadHomepageHero(content);
   const [home, products] = await Promise.all([getHomepage(), getBookableProducts().catch(() => [])]);

@@ -1,3 +1,4 @@
+import { localizedMetadata } from '@/modules/content/public-locales/metadata';
 import { getBookableProducts } from '@/modules/booking/products-server';
 import { activePublicOffer } from '@/modules/booking/products';
 import { FaqPage } from '@/components/public/faq-page';
@@ -7,7 +8,7 @@ import { editorialMetadata } from '@/modules/content/seo';
 
 export async function generateMetadata() {
   const { content, published } = await getWebsitePublication();
-  return editorialMetadata('/faq', 'faqPage', content, published);
+  return localizedMetadata(editorialMetadata('/faq', 'faqPage', content, published));
 }
 
 export default async function Faq() {

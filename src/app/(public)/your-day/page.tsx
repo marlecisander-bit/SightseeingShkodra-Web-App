@@ -1,40 +1,41 @@
+import { localizedMetadata } from '@/modules/content/public-locales/metadata';
+import { PublicText } from '@/components/public/public-locale';
 import { sectionVisible } from "@/modules/content/website-schema";
 import { getPublicDestinations } from "@/modules/content/destinations-server";
 import { PageIntro } from "@/components/public/page-intro";
 import { Button } from "@/components/ui/button";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PublicLink as Link } from '@/components/public/public-locale';
 import { ActionLink, SectionHeading } from "@/components/public/ui";
 
 import { getPublishedWebsite } from "@/modules/content/website-server";
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: "Your day preview | Sightseeing Shkodra",
 };
 
+export function generateMetadata() { return localizedMetadata(metadata); }
 export default async function YourDay() {
   const c=await getPublishedWebsite(),destinations=(await getPublicDestinations()).filter(d=>d.showOnPage);
   return (
     <main id="main-content" className="p-subpage p-container">
       <PageIntro content={c} prefix="dayPage"/>
-      <p className="p-preview">
-        Sample ticket screen · No booking exists. Not valid for travel.
-      </p>
+      <p className="p-preview"><PublicText text={"Sample ticket screen · No booking exists. Not valid for travel."}/></p>
       <div className="p-companion">
         <section className="p-ticket" aria-label="Sample ticket">
-          <span className="p-eyebrow">SAMPLE / NOT VALID</span>
-          <h2>The Shkodra day tour</h2>
+          <span className="p-eyebrow"><PublicText text={"SAMPLE / NOT VALID"}/></span>
+          <h2><PublicText text={"The Shkodra day tour"}/></h2>
           <dl>
             <div>
-              <dt>Guests</dt>
-              <dd>Sample guest</dd>
+              <dt><PublicText text={"Guests"}/></dt>
+              <dd><PublicText text={"Sample guest"}/></dd>
             </div>
             <div>
-              <dt>Validity</dt>
-              <dd>No date assigned</dd>
+              <dt><PublicText text={"Validity"}/></dt>
+              <dd><PublicText text={"No date assigned"}/></dd>
             </div>
             <div>
-              <dt>Booking status</dt>
-              <dd>Preview only</dd>
+              <dt><PublicText text={"Booking status"}/></dt>
+              <dd><PublicText text={"Preview only"}/></dd>
             </div>
           </dl>
           <div
@@ -42,21 +43,15 @@ export default async function YourDay() {
             aria-label="Ticket QR placeholder, not scannable"
           >
             <span aria-hidden="true">▧</span>
-            <p>
-              Sample QR placeholder. Not valid for travel.
-              <br />
-              Payment for confirmed bookings is due at the meeting point.
-            </p>
+            <p><PublicText text={"Sample QR placeholder. Not valid for travel."}/><br /><PublicText text={"Payment for confirmed bookings is due at the meeting point."}/></p>
           </div>
-          <Button className="p-button" disabled>
-            Ticket not issued
-          </Button>
+          <Button className="p-button" disabled><PublicText text={"Ticket not issued"}/></Button>
         </section>
         <div>
-          <ActionLink href="/route">Track van</ActionLink>
+          <ActionLink href="/route"><PublicText text={"Track van"}/></ActionLink>
           <nav className="p-section-nav" aria-label="Travel support">
-            {sectionVisible(c,"departures")&&<Link href="/route#journey-departures">Timetable & boarding</Link>}
-            <Link href="/faq">Help & questions</Link>
+            {sectionVisible(c,"departures")&&<Link href="/route#journey-departures"><PublicText text={"Timetable & boarding"}/></Link>}
+            <Link href="/faq"><PublicText text={"Help & questions"}/></Link>
           </nav>
         </div>
       </div>
@@ -65,13 +60,11 @@ export default async function YourDay() {
           eyebrow={c["route.eyebrow"]}
           title={c["route.title"]}
         />
-        <p className="p-preview">
-          Illustrative journey · Route and progress are not live.
-        </p>
+        <p className="p-preview"><PublicText text={"Illustrative journey · Route and progress are not live."}/></p>
         <ol className="p-journey">
           {destinations.map((place) => (
             <li key={place.id}>
-              <Link href={`/explore#${place.id}`}>{place.name}</Link>
+              <Link href={`/explore#${place.id}`}><PublicText text={place.name}/></Link>
             </li>
           ))}
         </ol>

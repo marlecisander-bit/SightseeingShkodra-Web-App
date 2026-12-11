@@ -1,5 +1,5 @@
 "use client";
-import Link from 'next/link';
+import { PublicAnchor, PublicText } from '@/components/public/public-locale';
 import { useState } from "react";
 import { Media } from "./ui";
 import { ExpandableText } from "./expandable-text";
@@ -8,13 +8,11 @@ export function RoutePreview({ places, actionLabel = "Explore destination", show
   const [selected, setSelected] = useState(0);
   const active = Math.min(selected,Math.max(0,places.length-1));
   const place = places[active];
-  if(!place)return <p>No destinations are published yet.</p>;
+  if(!place)return <p><PublicText text={"No destinations are published yet."}/></p>;
   return (
     <div className="p-route-layout">
       <div className="p-route-list">
-        <p className="p-preview">
-          Places to discover · Illustrative route, not a published timetable.
-        </p>
+        <p className="p-preview"><PublicText text={"Places to discover · Illustrative route, not a published timetable."}/></p>
         {places.map((destination, i) => (
           <button
             key={destination.id}
@@ -37,13 +35,13 @@ export function RoutePreview({ places, actionLabel = "Explore destination", show
           <p className="p-eyebrow">Selected destination · 0{active + 1}</p>
           <h3>{place.name}</h3>
           <ExpandableText key={place.id} text={place.detail} />
-          <a className="p-text-link" href={place.link}>{actionLabel}</a>
+          <PublicAnchor className="p-text-link" href={place.link}><PublicText text={actionLabel}/></PublicAnchor>
         </div>
       </div>
       {showNote && <div className="p-route-note">
         <span aria-hidden="true">◎</span>
         <p>
-          <Link href="/route">Open the connected live map</Link> for the published route,
+          <PublicAnchor href="/route"><PublicText text={"Open the connected live map"}/></PublicAnchor> for the published route,
           stops and van location. Select a destination above to explore these
           illustrative visitor guides.
         </p>

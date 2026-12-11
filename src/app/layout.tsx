@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { publicLocale, publicLocaleHeader } from "@/modules/content/public-locales/routing";
 import type { Metadata } from "next";
 import "./globals.css";
 import "./brand-tokens.css";
@@ -16,6 +18,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang={publicLocale((await headers()).get(publicLocaleHeader))}><body>{children}</body></html>;
 }

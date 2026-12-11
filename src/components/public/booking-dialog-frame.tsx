@@ -1,14 +1,28 @@
 'use client';
 
+import { PublicLanguageSelector, PublicText, replacePublicLanguage, usePublicCopy } from "./public-locale";
+import { localizedPath, splitPublicPath, publicPath } from "@/modules/content/public-locales/routing";
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, type ReactNode } from 'react';
 import { BrandLogo } from './brand-logo';
 
 export function BookingDialogFrame({ children, title }: { children: ReactNode; title: string }) {
+  const publicT = usePublicCopy();
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+
+  const goBack = useCallback(() => {
+    const { locale } = splitPublicPath(window.location.pathname);
+    window.addEventListener('popstate', () => {
+      const { path } = splitPublicPath(window.location.pathname);
+      if (publicPath(path) && path !== '/book') {
+        replacePublicLanguage(window.location.pathname + window.location.search + window.location.hash, locale);
+      }
+    }, { once: true });
+    router.back();
+  }, [router]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -27,8 +41,8 @@ export function BookingDialogFrame({ children, title }: { children: ReactNode; t
     viewport?.addEventListener('scroll', fitViewport);
     const leave = (event: Event) => {
       const href = (event as CustomEvent<string | null>).detail;
-      if (href) router.replace(href, { scroll: false });
-      else router.back();
+      if (href) router.replace(localizedPath(href, splitPublicPath(window.location.pathname).locale), { scroll: false });
+      else goBack();
     };
     element.addEventListener('booking:released', leave);
 
@@ -39,17 +53,17 @@ export function BookingDialogFrame({ children, title }: { children: ReactNode; t
       if (element.open) element.close();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [router]);
+  }, [goBack, router]);
 
   return (
     <dialog ref={dialog} className="p-checkout-overlay" aria-labelledby={titleId}
       onCancel={event => { event.preventDefault(); closeButton.current?.click(); }}>
       <div className="p-checkout-overlay-bar">
         <BrandLogo light />
-        <span id={titleId}>{title}</span>
-        <button ref={closeButton} type="button" aria-label="Close booking" data-checkout-close
-          onClick={event => { if (!event.defaultPrevented) router.back(); }}>
-          <span className="p-checkout-close-label">Close</span> <span aria-hidden="true">×</span>
+        <span id={titleId}><PublicText text={title}/></span><PublicLanguageSelector/>
+        <button ref={closeButton} type="button" aria-label={publicT("Close booking")} data-checkout-close
+          onClick={event => { if (!event.defaultPrevented) goBack(); }}>
+          <span className="p-checkout-close-label"><PublicText text={"Close"}/></span> <span aria-hidden="true">×</span>
         </button>
       </div>
       {children}

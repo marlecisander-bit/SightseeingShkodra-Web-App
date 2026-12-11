@@ -1,3 +1,4 @@
+import { PublicAnchor, PublicText } from "./public-locale";
 import type { MeetingPoint } from "@/modules/booking/meeting-point";
 import { passengerKeys, type PassengerCounts, type PassengerSnapshot } from "@/modules/booking/passengers";
 import { BookingPriceBreakdown } from "./booking-controls";
@@ -26,14 +27,14 @@ export function MobileBookingReview({date,time,counts,meetingPoint,snapshot}:{
       <li><ReviewIcon name="passengers"/><span>{passengerKeys.filter(key=>counts[key]>0).map(key=>passengerCaption(key,counts[key])).join(" · ")}</span></li>
       {meetingPoint && <li><RouteControlIcon name="stops"/><span>
         <strong>{meetingPoint.name}</strong>
-        <a href={meetingPoint.url} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+        <a href={meetingPoint.url} target="_blank" rel="noopener noreferrer"><PublicText text={"Open in Google Maps"}/></a>
       </span></li>}
-      <li><ReviewIcon name="payment"/><strong>Pay at the van · Cash or card</strong></li>
+      <li><ReviewIcon name="payment"/><strong><PublicText text={"Pay at the van · Cash or card"}/></strong></li>
     </ul>
     {snapshot && <details className="p-ticket-price-details">
-      <summary>Price details</summary>
+      <summary><PublicText text={"Price details"}/></summary>
       <BookingPriceBreakdown snapshot={snapshot} showTotal={false}/>
     </details>}
-    <a className="p-mobile-review-terms" href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</a>
+    <PublicAnchor className="p-mobile-review-terms" href="/terms-and-conditions" target="_blank" rel="noopener noreferrer"><PublicText text={"Booking terms"}/></PublicAnchor>
   </div>;
 }

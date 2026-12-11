@@ -1,3 +1,4 @@
+import { languageAlternates, localizedPath, publicLocales } from "@/modules/content/public-locales/routing";
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { seoConfig } from "@/modules/content/seo";
@@ -10,5 +11,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // No stale cache: withdrawals must take effect immediately.
   const paths = await getPublishedSitemapPaths();
   if (!paths.length) throw Error("No published sitemap content available");
-  return paths.map(path => ({ url: `${config.origin}${path}` }));
+  const origin = config.origin;
+  return paths.flatMap(path => {
+    const languages = languageAlternates(new URL(path, origin));
+    return [...new Set(publicLocales.map(locale => localizedPath(path, locale)))].map(href => ({
+      url: new URL(href, origin).href, alternates: { languages },
+    }));
+  });
 }

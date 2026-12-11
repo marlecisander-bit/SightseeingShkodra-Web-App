@@ -1,4 +1,5 @@
 'use client';
+import { PublicText, usePublicCopy } from '@/components/public/public-locale';
 import { bookYourDay } from '@/modules/content/website-schema';
 import {createPortal} from 'react-dom';
 import { PublicBookingLink as Link } from "./booking";
@@ -9,6 +10,7 @@ import { plannerClock, plannerSummary, type DayPlannerData } from '@/modules/con
 // attaches a second presentation to the same clock/data owner, without polling twice.
 const subscribeHeroTarget=()=>()=>{};
 export function DayPlannerStrip({initial, compact=false, service=false, showSchedule=true, showLive=true, heroSummaryTarget}:{initial?:DayPlannerData;compact?:boolean;service?:boolean;showSchedule?:boolean;showLive?:boolean;heroSummaryTarget?:string}) {
+  const publicT = usePublicCopy();
  const heroTarget=useSyncExternalStore(subscribeHeroTarget,()=>heroSummaryTarget?document.getElementById(heroSummaryTarget):null,()=>null);
  const [data,setData]=useState<DayPlannerData|null>(initial??null),[failed,setFailed]=useState(false),[now,setNow]=useState(()=>new Date());
  const day=plannerClock(now).date;
@@ -24,18 +26,18 @@ export function DayPlannerStrip({initial, compact=false, service=false, showSche
  },[day,initial]);
  const summary=data?plannerSummary(data,now):null;
  if(service) return <><div className="p-home-service-summary">
-  {showSchedule && <div><strong role="status">{summary?.status??(failed?'Schedule temporarily unavailable':'Checking today\u2019s service\u2026')}</strong>{!!summary?.upcoming?.length && <p>{summary.upcoming.join(' \u00b7 ')}</p>}<small>Scheduled departures &middot; Local Shkodra time. Check availability when booking.</small></div>}
-  {showLive && <p role="status">Open the live map for the current van status.</p>}
+  {showSchedule && <div><strong role="status">{summary?.status??(failed?'Schedule temporarily unavailable':'Checking today\u2019s service\u2026')}</strong>{!!summary?.upcoming?.length && <p>{summary.upcoming.join(' \u00b7 ')}</p>}<small><PublicText text={"Scheduled departures · Local Shkodra time. Check availability when booking."}/></small></div>}
+  {showLive && <p role="status"><PublicText text={"Open the live map for the current van status."}/></p>}
  </div>{showSchedule && heroTarget && createPortal(<span>{summary?.upcoming?.length?`Next departure ${summary.upcoming[0]}`:summary?.status??'Check today’s schedule'}</span>,heroTarget)}</>;
- return <div className={`p-facts p-day-planner${compact?" p-day-planner-compact":""}`} aria-label="Plan your day">
-  <Link href="/book"><span>01 / HOP ON</span><strong>{bookYourDay}</strong>{summary?.price!=null&&<small>{`From ${new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(summary.price/100)} per adult`}</small>}<small>{data?.title??'Daily ticket'}</small></Link>
-  {!compact&&<PlannerPanel title="Route & stops" label={<><span>02 / EXPLORE</span><strong>{data?.stops?`${data.stops.length} stops around Shkodra`:data||failed?'Explore route':'Loading route…'}</strong><small>View route &amp; stops</small></>}><ol>{data?.stops?.map(s=><li key={s.id}>{s.label}</li>)}</ol><Link href="/route">Open live map</Link></PlannerPanel>}
-  <PlannerPanel title="Today’s departures" label={<><span>03 / HOP BACK ON</span><strong>{summary?.status??(failed?'Schedule temporarily unavailable':'Checking today’s service…')}</strong><small>{summary?.upcoming?.join(' · ')}</small><small>Times shown in local Shkodra time.</small></>}>{data?.times?.length?<ul>{data.times.map(t=><li key={t}>{t} — {t<=plannerClock(now).time?'Scheduled earlier':t===summary?.upcoming?.[0]?'Next':'Upcoming'}</li>)}</ul>:<p>{summary?.status??'Schedule unavailable'}</p>}<Link href="/book">{bookYourDay}</Link></PlannerPanel>
-  {!compact&&<Link href="/route"><span>ALWAYS CLOSE BY</span><strong>View live van status</strong><small>Open live map for the current van status</small></Link>}
+ return <div className={`p-facts p-day-planner${compact?" p-day-planner-compact":""}`} aria-label={publicT("Plan your day")}>
+  <Link href="/book"><span><PublicText text={"01 / HOP ON"}/></span><strong><PublicText text={bookYourDay}/></strong>{summary?.price!=null&&<small>{`From ${new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(summary.price/100)} per adult`}</small>}<small>{data?.title??'Daily ticket'}</small></Link>
+  {!compact&&<PlannerPanel title={publicT("Route & stops")} label={<><span><PublicText text={"02 / EXPLORE"}/></span><strong>{data?.stops?`${data.stops.length} stops around Shkodra`:data||failed?'Explore route':'Loading route…'}</strong><small><PublicText text={"View route & stops"}/></small></>}><ol>{data?.stops?.map(s=><li key={s.id}><PublicText text={s.label}/></li>)}</ol><Link href="/route"><PublicText text={"Open live map"}/></Link></PlannerPanel>}
+  <PlannerPanel title={publicT("Today’s departures")} label={<><span><PublicText text={"03 / HOP BACK ON"}/></span><strong>{summary?.status??(failed?'Schedule temporarily unavailable':'Checking today’s service…')}</strong><small>{summary?.upcoming?.join(' · ')}</small><small><PublicText text={"Times shown in local Shkodra time."}/></small></>}>{data?.times?.length?<ul>{data.times.map(t=><li key={t}>{t} — {t<=plannerClock(now).time?'Scheduled earlier':t===summary?.upcoming?.[0]?'Next':'Upcoming'}</li>)}</ul>:<p>{summary?.status??'Schedule unavailable'}</p>}<Link href="/book"><PublicText text={bookYourDay}/></Link></PlannerPanel>
+  {!compact&&<Link href="/route"><span><PublicText text={"ALWAYS CLOSE BY"}/></span><strong><PublicText text={"View live van status"}/></strong><small><PublicText text={"Open live map for the current van status"}/></small></Link>}
  </div>;
 }
 
 function PlannerPanel({title,label,children}:{title:string;label:ReactNode;children:ReactNode}) {
  const dialog=useRef<HTMLDialogElement>(null),id=useId();const [open,setOpen]=useState(false);
- return <div><button className="p-planner-trigger" type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={()=>{dialog.current?.showModal();setOpen(true);}}>{label}</button><dialog className="p-planner-dialog" id={id} ref={dialog} aria-label={title} onClose={()=>setOpen(false)}><h2>{title}</h2>{children}<form method="dialog"><button className="ss-button" autoFocus>Close</button></form></dialog></div>;
+ return <div><button className="p-planner-trigger" type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={()=>{dialog.current?.showModal();setOpen(true);}}><PublicText text={label}/></button><dialog className="p-planner-dialog" id={id} ref={dialog} aria-label={title} onClose={()=>setOpen(false)}><h2><PublicText text={title}/></h2>{children}<form method="dialog"><button className="ss-button" autoFocus><PublicText text={"Close"}/></button></form></dialog></div>;
 }

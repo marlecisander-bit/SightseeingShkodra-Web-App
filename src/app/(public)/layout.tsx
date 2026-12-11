@@ -1,3 +1,6 @@
+import { headers } from 'next/headers';
+import { PublicLocaleProvider, PublicText } from '@/components/public/public-locale';
+import { publicLocale, publicLocaleHeader } from '@/modules/content/public-locales/routing';
 import {SeasonalAnnouncement} from '@/components/public/seasonal-announcement';
 import {seasonalActive} from '@/modules/content/seasonal-announcement';
 import {activePublicOffer} from '@/modules/booking/products';
@@ -21,14 +24,15 @@ export default async function PublicLayout({
   children: React.ReactNode;
   booking: React.ReactNode;
 }) {
+  const locale = publicLocale((await headers()).get(publicLocaleHeader));
   const [content,reviews,currentMeetingPoint,products] = await Promise.all([getPublishedWebsite(),getPublicReviewSettings(),getCurrentMeetingPoint(),getBookableProducts().catch(()=>[])]);
   const season = products.some(product=>product.seasonRouteVersion);
   const primary = season ? activePublicOffer(products) : products.find(p=>p.slug===process.env.PUBLIC_HOMEPAGE_PRODUCT_SLUG);
   return (
-    <div className="public-site">
+    <PublicLocaleProvider initial={locale}><div className="public-site">
       <BookingProvider products={products} product={primary} content={content} currentMeetingPoint={currentMeetingPoint}>
         <a className="p-skip" href="#main-content">
-          Skip to content
+          <PublicText text={"Skip to content"}/>
         </a>
         <SeasonalAnnouncement content={season?{...content,"seasonal.enabled":"false"}:content} initialActive={!season&&seasonalActive(content)}><Header content={content} /></SeasonalAnnouncement>
         {process.env.GA4_ENABLED === "true" && process.env.APP_ENV === "production" && process.env.VERCEL_ENV !== "preview" && process.env.NEXT_PUBLIC_SITE_URL === "https://sightseeingshkodra.app" && <PublicAnalytics />}
@@ -37,6 +41,6 @@ export default async function PublicLayout({
         <CheckoutChrome><Footer content={content} googleReviewsUrl={reviews.google_reviews_url} /></CheckoutChrome>
         <WhatsAppContact excludePaths={["/route","/book","/booking/manage"]} href={whatsappLink(content)} label={content['whatsapp.label']??''} desktop={content['whatsapp.desktop']==='true'} mobile={content['whatsapp.mobile']==='true'}/>
       </BookingProvider>
-    </div>
+    </div></PublicLocaleProvider>
   );
 }

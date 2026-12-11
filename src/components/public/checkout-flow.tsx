@@ -1,4 +1,5 @@
 "use client";
+import { PublicAnchor, PublicText, usePublicLocale, usePublicCopy } from "./public-locale";
 import { bookYourDay } from '@/modules/content/website-schema';
 import { reservationLabel } from '@/modules/booking/products';
 import { normalizeCustomerPhone } from "@/modules/booking/customer-phone";
@@ -56,6 +57,8 @@ const messages: Record<string, string> = {
   SESSION_REQUIRED: "Your booking session has ended. Please start again.",
 };
 export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=false,compactTickets=false,onDialogStateChange}: {productHeading?:boolean;mobileDialog?:boolean;dedicated?:boolean;compactTickets?:boolean;onDialogStateChange?:(value:{dirty:boolean;busy:boolean})=>void} = {}) {
+  const publicT = usePublicCopy();
+  const locale = usePublicLocale();
   const { selection, setSelection, availability, reset, product,currentMeetingPoint } = useBooking();
   const checkoutFormId = useId();
   const storageKey = product&&!product.primary ? `${checkoutStorageKey}:${product.id}` : checkoutStorageKey;
@@ -279,15 +282,15 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
   },[]);
   const chosen = attempt?.selection ?? selection;
   const phoneHelpId = checkoutFormId + "-phone-help";
-  const selectionLabel = [chosen.date ? bookingDate(chosen.date,mobileDialog) : "", (attempt?.time ?? selected?.startTime)?.slice(0,5)].filter(Boolean).join(" · ");
-  if (restoring) return <p role="status">Restoring your selection…</p>;
+  const selectionLabel = [chosen.date ? bookingDate(chosen.date,mobileDialog,locale) : "", (attempt?.time ?? selected?.startTime)?.slice(0,5)].filter(Boolean).join(" · ");
+  if (restoring) return <p role="status"><PublicText text={"Restoring your selection…"}/></p>;
   return (
     <div ref={flow} data-mobile-booking={mobileDialog||undefined} data-step={step} data-ticket-selection={selectingTickets || undefined} className={`p-flow${order ? " p-flow-complete" : !attempt?.hold ? " p-flow-when" : ""}`}>
       {productHeading && product && <p className="p-booking-product"><strong>{mobileDialog?product.title.replace(/ - /g," · "):product.title}</strong></p>}
-      {!compactTickets && !order && product && <p>{reservationLabel(product)}</p>}
+      {!compactTickets && !order && product && <p><PublicText text={reservationLabel(product)}/></p>}
       {!compactTickets && <BookingProgress step={step} complete={Boolean(order)} dedicated={dedicated}/>}
       <h2 ref={heading} tabIndex={-1} className={order || selectingTickets ? "p-screen-reader-only" : undefined}>
-        {order
+        <PublicText text={order
           ? order.bookingStatus === "confirmed"
             ? "Your seats are confirmed."
             : order.status === "cancelled"
@@ -296,11 +299,11 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
           : dedicated ? attempt?.hold ? compactTickets ? reviewingTickets ? "Review booking" : "Contact details" : "Contact & review" : "Choose seats"
           : attempt?.hold
             ? review && !mobileDialog ? "Review and confirm" : "Contact details"
-            : selectionStep === 1 ? "Date and departure" : "Passengers"}
+            : selectionStep === 1 ? "Date and departure" : "Passengers"}/>
       </h2>
 
       <div className="p-flow-layout"><div className="p-flow-main">
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert"><PublicText text={error}/></p>}
       {error && attempt?.hold && (
         <Button
           className="p-text-button"
@@ -320,27 +323,25 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
               setOrder(result.order ?? null);
             })
           }
-        >
-          Retry reservation check
-        </Button>
+        ><PublicText text={"Retry reservation check"}/></Button>
       )}
       {attempt?.hold ? (
         <>
           {!order && (!compactTickets || !active) && (
-            <p role="timer" aria-label="Time remaining">
-              {active
+            <p role="timer" aria-label={publicT("Time remaining")}>
+              <PublicText text={active
                 ? `Seats held for ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`
-                : "Seat hold expired. Choose a departure again."}
+                : "Seat hold expired. Choose a departure again."}/>
             </p>
           )}
-          {!order&&dedicated&&!compactTickets&&<p className="p-ticket-policy"><strong>Pay at the van by cash or card.</strong> No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Booking terms</a></p>}
-          {!order && !compactTickets && attempt.hold.passengerSnapshot && <details className="p-ticket-price-details"><summary>Price breakdown</summary><BookingPriceBreakdown snapshot={attempt.hold.passengerSnapshot} showTotal={false}/></details>}
+          {!order&&dedicated&&!compactTickets&&<p className="p-ticket-policy"><strong><PublicText text={"Pay at the van by cash or card."}/></strong> <PublicText text=" No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. "/><PublicAnchor href="/terms-and-conditions" target="_blank" rel="noopener noreferrer"><PublicText text={"Booking terms"}/></PublicAnchor></p>}
+          {!order && !compactTickets && attempt.hold.passengerSnapshot && <details className="p-ticket-price-details"><summary><PublicText text={"Price breakdown"}/></summary><BookingPriceBreakdown snapshot={attempt.hold.passengerSnapshot} showTotal={false}/></details>}
           {order ? (
             <>
               {order.bookingStatus === "confirmed"
                 ? <CompactBookingPass order={order} title={product?.title} customerName={submitted?.name??customer.name}/>
                 : <BookingPassCard order={order}/>}
-              {(!compactTickets || order.bookingStatus !== "confirmed") && <Button className="p-button p-button-booking" onClick={reset}>{bookYourDay}</Button>}
+              {(!compactTickets || order.bookingStatus !== "confirmed") && <Button className="p-button p-button-booking" onClick={reset}><PublicText text={bookYourDay}/></Button>}
             </>
           ) : active ? (
             <form id={checkoutFormId}
@@ -396,12 +397,12 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
                   type="tel"
                   required
                   pattern={"\\+[1-9][0-9 \\(\\)\\-]{5,48}[0-9]"}
-                  title="Include + and country code, for example +355 69 123 4567"
+                  title={publicT("Include + and country code, for example +355 69 123 4567")}
                   maxLength={50}
                   autoComplete="tel"
                   inputMode="tel"
                   placeholder="+355 69 123 4567"
-                  aria-label="Phone number"
+                  aria-label={publicT("Phone number")}
                   aria-describedby={phoneHelpId}
                   value={customer.phone}
                   disabled={busy || Boolean(submitted)}
@@ -409,22 +410,22 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
                     setCustomer({ ...customer, phone: e.target.value })
                   }
                 />
-              <small id={phoneHelpId}>{compactTickets ? "Include your country code. A number with WhatsApp is preferred." : "Include your country code. The operator may contact you about your booking or departure. WhatsApp is preferred."}</small>
+              <small id={phoneHelpId}><PublicText text={compactTickets ? "Include your country code. A number with WhatsApp is preferred." : "Include your country code. The operator may contact you about your booking or departure. WhatsApp is preferred."}/></small>
               </Field>
               </div>}
-              {mobileDialog&&<p className="p-mobile-confirmation-terms">Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure.</p>}
-              {review && !mobileDialog && !compactTickets && <div className="p-review-contact"><h3>Contact details</h3><p>{customer.name}<br/>{customer.email}{customer.phone && <><br/>{customer.phone}</>}</p><Button type="button" className="p-text-button" disabled={busy || Boolean(submitted)} onClick={()=>setReview(false)}>Edit contact details</Button><p>Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure.</p></div>}
+              {mobileDialog&&<p className="p-mobile-confirmation-terms"><PublicText text={"Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure."}/></p>}
+              {review && !mobileDialog && !compactTickets && <div className="p-review-contact"><h3><PublicText text={"Contact details"}/></h3><p>{customer.name}<br/>{customer.email}{customer.phone && <><br/>{customer.phone}</>}</p><Button type="button" className="p-text-button" disabled={busy || Boolean(submitted)} onClick={()=>setReview(false)}><PublicText text={"Edit contact details"}/></Button><p><PublicText text={"Pay at the van by cash or card. Change or cancel online up to 15 minutes before departure."}/></p></div>}
               {reviewingTickets && <MobileBookingReview
                 date={chosen.date} time={attempt.time}
                 counts={chosen.passengers??{adult:chosen.guests,child:0,infant:0}}
                 meetingPoint={currentMeetingPoint} snapshot={attempt.hold.passengerSnapshot}/>}
               <BookingAction form={checkoutFormId} total={compactTickets && !reviewingTickets ? undefined : attempt.total} currency={attempt.hold.passengerSnapshot?.currency??availability.quote?.currency??"EUR"}>
-                <Button type="button" className="p-text-button p-booking-back" disabled={busy || Boolean(submitted)} onClick={() => { if(review&&(compactTickets||(!mobileDialog&&!dedicated))) setReview(false); else void perform(restart); }}>{dedicated&&!compactTickets?"Edit seats":"Back"}</Button><Button className={`p-button p-button-booking p-transaction-action`} disabled={busy || !active}>
-                {busy
+                <Button type="button" className="p-text-button p-booking-back" disabled={busy || Boolean(submitted)} onClick={() => { if(review&&(compactTickets||(!mobileDialog&&!dedicated))) setReview(false); else void perform(restart); }}><PublicText text={dedicated&&!compactTickets?"Edit seats":"Back"}/></Button><Button className={`p-button p-button-booking p-transaction-action`} disabled={busy || !active}>
+                <PublicText text={busy
                   ? review||mobileDialog||dedicated ? "Confirming booking…" : "Saving…"
                   : submitted
                     ? "Retry confirming reservation"
-                    : compactTickets && !reviewingTickets ? "Continue" : review||mobileDialog||dedicated ? "Confirm booking" : "Review booking"}
+                    : compactTickets && !reviewingTickets ? "Continue" : review||mobileDialog||dedicated ? "Confirm booking" : "Review booking"}/>
               </Button></BookingAction>
             </form>
           ) : null}
@@ -434,7 +435,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
               disabled={busy}
               onClick={() => void perform(restart)}
             >
-              {dedicated&&!active?"Check departures again":"Change trip details"}
+              <PublicText text={dedicated&&!active?"Check departures again":"Change trip details"}/>
             </Button>
           )}
         </>
@@ -443,24 +444,24 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
           {!attempt && <BookingFields mobileDialog={mobileDialog} dedicated={dedicated} compactTickets={compactTickets} hideDeparture={Boolean(dailyDeparture)} stage={dedicated?"all":selectionStep===1?"when":"who"}/>}
           {selectingTickets && !attempt && priceSnapshot && (
             <details className="p-ticket-price-details">
-              <summary>Price details</summary>
+              <summary><PublicText text={"Price details"}/></summary>
               <div data-price-refresh={!selected || undefined} aria-hidden={!selected || undefined}>
                 <BookingPriceBreakdown snapshot={priceSnapshot} showTotal={false}/>
               </div>
             </details>
           )}
           {(selectingTickets||!dedicated||selected||attempt)&&<BookingAction compact={selectingTickets} selectionLabel={selectingTickets ? undefined : selectionLabel} total={attempt?.total??selectedTotal} currency={availability.quote?.currency??"EUR"}>
-          {!dedicated && !attempt && selectionStep === 1 && selection.passengers && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(2)}>Edit passengers</Button>}
-          {!dedicated && !attempt && selectionStep === 2 && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(1)}>Back</Button>}<Button
+          {!dedicated && !attempt && selectionStep === 1 && selection.passengers && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(2)}><PublicText text={"Edit passengers"}/></Button>}
+          {!dedicated && !attempt && selectionStep === 2 && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(1)}><PublicText text={"Back"}/></Button>}<Button
             className="p-button p-button-booking p-transaction-action"
             disabled={busy || (!attempt && (!selected || availability.loading || Boolean(availability.error)))}
             onClick={() => { if (!dedicated && !attempt && selectionStep === 1) setSelectionStep(2); else void perform(reserve); }}
           >
-            {busy
+            <PublicText text={busy
               ? "Reserving seats…"
               : attempt
                 ? "Retry reserving these seats"
-                : "Continue"}
+                : "Continue"}/>
           </Button></BookingAction>}
         </>
       )}

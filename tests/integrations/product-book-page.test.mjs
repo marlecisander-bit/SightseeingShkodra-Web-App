@@ -6,6 +6,7 @@ globalThis.productPageDirectory=()=>directory;
 globalThis.productPageResolve=async id=>{calls.push(id);return id===product.id?product:null;};
 registerHooks({resolve(s,c,next){
  let source;
+ if(s.endsWith('/public-locale'))source='export function PublicLink(){};export function PublicText(){};';
  if(s==='next/link')source='export default function Link(){}';
  if(s==='next/navigation')source="export function notFound(){throw Error('NOT_FOUND')}";
  if(s.endsWith('/booking/products-server'))source='export const resolveBookableProduct=id=>globalThis.productPageResolve(id);export const getBookableProducts=async()=>globalThis.productPageDirectory();';
