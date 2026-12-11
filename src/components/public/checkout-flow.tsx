@@ -286,7 +286,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
   if (restoring) return <p role="status"><PublicText text={"Restoring your selection…"}/></p>;
   return (
     <div ref={flow} data-mobile-booking={mobileDialog||undefined} data-step={step} data-ticket-selection={selectingTickets || undefined} className={`p-flow${order ? " p-flow-complete" : !attempt?.hold ? " p-flow-when" : ""}`}>
-      {productHeading && product && <p className="p-booking-product"><strong>{mobileDialog?product.title.replace(/ - /g," · "):product.title}</strong></p>}
+      {productHeading && product && <p className="p-booking-product"><strong>{mobileDialog?publicT(product.title).replace(/ - /g," · "):publicT(product.title)}</strong></p>}
       {!compactTickets && !order && product && <p><PublicText text={reservationLabel(product)}/></p>}
       {!compactTickets && <BookingProgress step={step} complete={Boolean(order)} dedicated={dedicated}/>}
       <h2 ref={heading} tabIndex={-1} className={order || selectingTickets ? "p-screen-reader-only" : undefined}>
@@ -329,9 +329,9 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
         <>
           {!order && (!compactTickets || !active) && (
             <p role="timer" aria-label={publicT("Time remaining")}>
-              <PublicText text={active
-                ? `Seats held for ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`
-                : "Seat hold expired. Choose a departure again."}/>
+              {active
+                ? publicT("Seats held for {time}", {time: `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`})
+                : publicT("Seat hold expired. Choose a departure again.")}
             </p>
           )}
           {!order&&dedicated&&!compactTickets&&<p className="p-ticket-policy"><strong><PublicText text={"Pay at the van by cash or card."}/></strong> <PublicText text=" No payment is taken online. Online changes and cancellation close 15 minutes before departure. Your booking is confirmed when your ticket appears. "/><PublicAnchor href="/terms-and-conditions" target="_blank" rel="noopener noreferrer"><PublicText text={"Booking terms"}/></PublicAnchor></p>}
