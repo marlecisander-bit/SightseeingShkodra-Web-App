@@ -11,6 +11,8 @@ export async function renderYourDay(content,places=[]){
  if(!YourDay){
   const self=JSON.stringify(import.meta.url);
   const hook=registerHooks({resolve(specifier,ctx,next){
+   // Next.js request metadata is outside this public body rendering probe.
+   if(specifier==='@/modules/content/public-locales/metadata')return {url:'data:text/javascript,'+encodeURIComponent("export async function localizedMetadata(metadata){return metadata;}"),shortCircuit:true};
    if(specifier==='@/modules/content/website-server')return {url:new URL('./request-website.mjs',import.meta.url).href,shortCircuit:true};
    if(specifier==='@/modules/content/destinations-server')return {url:new URL('./request-destinations.mjs',import.meta.url).href,shortCircuit:true};
    return next(specifier,ctx);
