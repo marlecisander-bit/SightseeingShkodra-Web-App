@@ -166,8 +166,8 @@
     grid-area: 3 / 1; border-top: 1px solid var(--map-border);
     border-radius: 16px 16px 0 0; padding: 4px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
   }
-  .stopsCard[data-expanded='false'] .stopTimeline { display: none; }
-  .stopsCard[data-expanded='true'] .stopTimeline { max-height: 27dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .stopsCard[data-expanded='false'] .stopListBody { display: none; }
+  .stopsCard[data-expanded='true'] .stopListBody { max-height: 27dvh; overflow-y: auto; overscroll-behavior: contain; }
   .page .stopsCard .stopsToggle {
     display: block; min-height: 44px; margin-inline-start: auto; padding-inline: 8px;
     background: transparent; border: 0; color: var(--map-accent); font-size: 13px; font-weight: 750;
@@ -225,3 +225,19 @@
   max-width: 92px; text-align: end; color: var(--ss-green-ink);
   font-size: 12px; font-weight: 750; overflow-wrap: anywhere;
 }
+
+.stopTimeline li[data-inspected] button { background: var(--map-tint); }
+.stopInfo {
+  margin-block-start: 12px; padding: 16px;
+  border-block-start: 1px solid #dbe0e4; border-radius: 0 0 10px 10px;
+  background: #eef0f2; overflow-wrap: anywhere;
+}
+.stopInfoKicker {
+  margin: 0 0 7px; color: var(--map-accent); font-size: 12px;
+  font-weight: 750; letter-spacing: .08em; text-transform: uppercase;
+}
+.stopInfo h3 { margin: 0; font-size: 19px; line-height: 1.25; }
+.stopInfoDescription { margin: 8px 0 0; color: var(--ss-muted); font-size: 14px; line-height: 1.45; }
+.stopInfoLive { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.stopInfoLive strong { color: var(--ss-green-ink); }
+.stopInfoActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 12px; }
