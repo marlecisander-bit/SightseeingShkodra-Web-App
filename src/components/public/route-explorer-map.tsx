@@ -164,7 +164,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
               badge.setAttribute('aria-hidden', 'true');
               L.marker(position, {
                 keyboard: false, interactive: false, zIndexOffset: -1000,
-                icon: L.divIcon({ className: styles.routeArrowIcon, html: badge, iconSize: [14, 14] }),
+                icon: L.divIcon({ className: styles.routeArrowIcon, html: badge, iconSize: [16, 16] }),
               }).addTo(layer);
             }
           }
