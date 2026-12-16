@@ -60,6 +60,8 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const [requestedPanel, setPanel] = useState<Panel>(preview ? previewPanel : null);
   const [selection, select] = useState<string | null>(null);
   const [stopsExpanded, setStopsExpanded] = useState(false);
+  const [inspectedStopId, setInspectedStopId] = useState<string | null>(null);
+  const stopInfoSection = useRef<HTMLElement>(null);
   const stopsToggle = useRef<HTMLButtonElement>(null);
   const [reset, setReset] = useState(0);
   const panelElement = useRef<HTMLElement>(null);
@@ -77,7 +79,6 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const selected = stops[selectedIndex];
   const selectedPoi = pois.find(poi => poi.id === selection);
   const panel = requestedPanel === 'stop' && !selected && !selectedPoi ? null : requestedPanel;
-  const canvasSelection = panel === 'stop' || panel === 'boarding' ? selection : null;
   const scheduleProduct = planner.product?.slug;
   const nearest = walkingToNearestStop(stops, visitor);
   const pickup = walkingBoarding(planner.product?.mode, boarding, stops, visitor);
@@ -95,6 +96,18 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const eta = vehicle && nextStop ? routeEta(live.journey, nextStop.id) : null;
   const showStopsCard = !preview && stopProgress.length > 0;
   const featuredStop = vehicle ? stopProgress.find(stop => stop.state === 'current') ?? nextStop : undefined;
+  const infoIndex = stops.findIndex(stop => stop.id === (inspectedStopId ?? featuredStop?.id));
+  const infoStop = stops[infoIndex < 0 ? 0 : infoIndex];
+  const infoIsBoarding = !!boarding && boarding.stopId === infoStop?.id;
+  const infoTitle = infoIsBoarding ? boarding.name : infoStop?.place?.name ?? infoStop?.name;
+  const infoText = (infoIsBoarding ? boarding.directions : undefined) || infoStop?.place?.text || infoStop?.description;
+  const infoDirections = infoIsBoarding ? boarding.url : infoStop?.coordinate ?
+    `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(infoStop.coordinate.join(','))}` : null;
+  const infoProgress = stopProgress.find(stop => stop.id === infoStop?.id && stop.state);
+  const infoEta = infoProgress?.state === 'next' ? eta : null;
+  const canvasSelection = panel === 'stop' || panel === 'boarding' ? selection :
+    !panel && infoStop?.id === inspectedStopId ? infoIsBoarding ? 'boarding' : inspectedStopId : null;
+
   const vanStatus = live.closed ? 'Tracking is outside scheduled operating hours.' :
     vehicle ? movementLabel ?? 'Van location live' : 'Live location unavailable';
   const lastKnownTime = observedAt ? new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
@@ -203,8 +216,21 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   }
   function choose(id: string) {
     const boardingId = id === 'boarding' || (boarding?.coordinate && id === boarding.stopId);
+    const stopId = boardingId ? boarding?.stopId : id;
+    if (stops.some(stop => stop.id === stopId)) setInspectedStopId(stopId ?? null);
     setFollowingVan(false);
     show(boardingId ? 'boarding' : 'stop', boardingId ? 'boarding' : id);
+  }
+  function inspectStop(id: string) {
+    close(false);
+    setFollowingVan(false);
+    setInspectedStopId(id);
+    setStopsExpanded(true);
+    requestAnimationFrame(() => {
+      const section = stopInfoSection.current;
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: 'nearest' });
+    });
   }
   function close(restoreFocus = true) {
     locationRequest.current += 1;
@@ -289,7 +315,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
           </button>
         </header>
         <p className={styles.vanStatus}><PublicText text={vanStatus} /></p>
-        {featuredStop && <button type="button" className={styles.featuredStop} onClick={() => choose(featuredStop.id)}>
+        {featuredStop && <button type="button" className={styles.featuredStop} onClick={() => inspectStop(featuredStop.id)}>
           <span className={styles.timelineNumber}>{featuredStop.number}</span>
           <span className={styles.timelineStop}>
             <strong><PublicText text={featuredStop.name} /></strong>
@@ -297,14 +323,16 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
           </span>
           {featuredStop.state === 'next' && eta && <span className={styles.timelineStatus}><PublicText text={eta} /></span>}
         </button>}
-        <ol id="live-map-stop-list" className={styles.stopTimeline}>
+        <div id="live-map-stop-list" className={styles.stopListBody}>
+        <ol className={styles.stopTimeline}>
           {stopProgress.map(({ id, name, number, state, returning, segmentPassed }) => {
             const type = stops[number - 1]?.stopType;
             const description = returning ? 'Return to stop' : type ? stopLabels[type] : undefined;
             const status = state === 'current' ? 'Van here' : state === 'departed' ? 'Passed' :
               state === 'next' ? eta ?? 'Next stop' : '';
-            return <li key={returning ? 'return' : id} data-state={state} data-segment-passed={segmentPassed || undefined}>
-              <button type="button" onClick={() => choose(id)} aria-current={state === 'current' ? 'step' : undefined}>
+            const inspected = id === infoStop?.id && returning === (infoProgress?.returning ?? false);
+            return <li key={returning ? 'return' : id} data-state={state} data-inspected={inspected || undefined} data-segment-passed={segmentPassed || undefined}>
+              <button type="button" onClick={() => inspectStop(id)} aria-controls="live-map-stop-info" aria-current={state === 'current' ? 'step' : undefined}>
                 <span className={styles.timelineNumber}>{number}</span>
                 <span className={styles.timelineStop}>
                   <strong><PublicText text={name} /></strong>
@@ -315,6 +343,28 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
             </li>;
           })}
         </ol>
+        {infoStop && <section ref={stopInfoSection} className={styles.stopInfo} id="live-map-stop-info"
+          aria-labelledby="live-map-stop-info-title" tabIndex={-1}>
+          <p className={styles.stopInfoKicker}>
+            <PublicText text="Stop " />{infoIndex < 0 ? 1 : infoIndex + 1}
+            {infoStop.stopType && <> · <PublicText text={stopLabels[infoStop.stopType]} /></>}
+          </p>
+          <h3 id="live-map-stop-info-title"><PublicText text={infoTitle} /></h3>
+          {infoText && <p className={styles.stopInfoDescription}><PublicText text={infoText} /></p>}
+          {vehicle && (infoEta || infoProgress?.state === 'current') && <p className={styles.stopInfoLive}>
+            <strong><PublicText text={infoEta ?? 'Van here'} /></strong>
+            <span className={styles.plate}>AB429XB</span>
+          </p>}
+          {(infoDirections || infoStop.place?.link?.startsWith('/explore/')) && <div className={styles.stopInfoActions}>
+            {infoDirections && <a className={styles.directions} href={infoDirections} target="_blank" rel="noopener noreferrer">
+              <PublicText text="Get directions" /> <span aria-hidden="true">↗</span>
+            </a>}
+            {infoStop.place?.link?.startsWith('/explore/') && <PublicAnchor className={styles.guideLink} href={infoStop.place.link}>
+              <PublicText text="Visitor guide" />
+            </PublicAnchor>}
+          </div>}
+        </section>}
+        </div>
       </aside>}
       {panel && <section ref={panelElement} className={styles.panel} id="route-panel" aria-label={panel === 'stop' ? selected?.name ?? selectedPoi?.name : panel === 'location' ? 'Boarding directions' : panel === 'tracking' ? 'Tracking details' : panel} data-map-obstacle>
         <button ref={panelClose} className={styles.close} type="button" aria-label={publicT("Close panel")} onClick={() => close()}>×</button>
@@ -400,6 +450,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
         <button type="button" onClick={() => {
           close(false);
           setVisitor(null);
+          setInspectedStopId(null);
           setFollowingVan(false);
           setReset(value => value + 1);
         }}><RouteControlIcon name="route" /><PublicText text={"Route"}/></button>
