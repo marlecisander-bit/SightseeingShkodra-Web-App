@@ -11,6 +11,7 @@ import '../../../public/live-map-workspace/css/stop-design.css';
 import type { Position } from '@/modules/tracking/positions';
 import type { Coordinate, PublishedMap, StopDesign } from '@/modules/tracking/published-map';
 import { routeVehicleDirection, type RouteBoarding, type RouteStop } from '@/modules/tracking/route-itinerary';
+import { directedRouteLines } from '@/modules/tracking/route-direction';
 import styles from './route-explorer.module.css';
 
 type Props = {
@@ -19,6 +20,7 @@ type Props = {
   visitor: { coordinate: Coordinate; accuracy: number } | null; centerVisitor: boolean; locationTarget?: Coordinate;
   onSelect: (id: string) => void;
   attachStopNames?: boolean;
+  showRouteDirection?: boolean;
 };
 
 function mapObstacles(canvas: HTMLElement) {
@@ -60,7 +62,7 @@ const stopPhotoSizes = '80px';
 const selectedStopPhotoSizes = '120px';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false }: Props) {
+export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false, showRouteDirection = false }: Props) {
   const publicT = usePublicCopy();
   const locale = usePublicLocale();
   const surface = useRef<HTMLDivElement>(null);
@@ -131,6 +133,51 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     observer.observe(surface.current);
     return () => { observer.disconnect(); instance.remove(); map.current = null; van.current = null; lastFit.current = null; };
   }, []);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !showRouteDirection) return;
+    const layer = L.layerGroup().addTo(instance);
+    const directed = routes.map(route => ({ route, lines: directedRouteLines(route, stops) }));
+
+    function draw() {
+      if (!instance) return;
+      layer.clearLayers();
+      const viewport = instance.getBounds().pad(0.1);
+      const spacing = instance.getZoom() < 14 ? 130 : 105;
+      for (const { route, lines } of directed) for (const line of lines) {
+        let remaining = spacing / 2;
+        let start = instance.project(line[0]);
+        for (const coordinate of line.slice(1)) {
+          const end = instance.project(coordinate);
+          const delta = end.subtract(start);
+          const length = Math.hypot(delta.x, delta.y);
+          if (length && remaining <= length) {
+            const rotation = Math.atan2(delta.y, delta.x);
+            for (; remaining <= length; remaining += spacing) {
+              const position = instance.unproject(start.add(delta.multiplyBy(remaining / length)));
+              if (!viewport.contains(position)) continue;
+              const badge = document.createElement('span');
+              badge.className = styles.routeArrow;
+              badge.style.background = route.color === 'var(--ss-route)' ? 'var(--ss-route-red, #d90000)' : route.color;
+              badge.style.rotate = `${rotation}rad`;
+              badge.setAttribute('aria-hidden', 'true');
+              L.marker(position, {
+                keyboard: false, interactive: false, zIndexOffset: -1000,
+                icon: L.divIcon({ className: styles.routeArrowIcon, html: badge, iconSize: [14, 14] }),
+              }).addTo(layer);
+            }
+          }
+          remaining -= length;
+          start = end;
+        }
+      }
+    }
+
+    draw();
+    instance.on('moveend resize', draw);
+    return () => { instance.off('moveend resize', draw); layer.remove(); };
+  }, [routes, stops, showRouteDirection]);
 
   useEffect(() => {
     const instance = map.current;

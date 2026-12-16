@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { directedRouteLines } from '../../src/modules/tracking/route-direction.ts';
 import { freshRoutePosition, nearestRouteStop, lastKnownRoutePosition, routeBoarding, routeEta, routeItinerary, routeStopProgress, routeVehicleDirection, walkingBoarding, walkingToNearestStop } from '../../src/modules/tracking/route-itinerary.ts';
 
 const point = (id, number) => ({ id, name: id, number, kind: 'stop', coordinate: [42, 19] });
@@ -150,4 +151,15 @@ test('connector turns green between confirmed stops and stays red across a skipp
   ] };
   assert.deepEqual(routeStopProgress(stops, journey).map(stop => stop.segmentPassed),
     [false, true, false, false, false]);
+});
+
+
+test('direction arrows follow the published stop sequence on open routes and closed loops', () => {
+  const a = [42, 19], b = [42, 19.1], c = [42.1, 19.1], d = [42.1, 19];
+  const stops = [{ id: 'a', coordinate: a }, { id: 'b', coordinate: b }, { id: 'c', coordinate: c }];
+  const route = { id: 'route', name: 'Tour', color: '#d90000', stopSequence: ['a', 'b', 'c'] };
+  assert.deepEqual(directedRouteLines({ ...route, lines: [[c, b], [b, a]] }, stops), [[a, b], [b, c]]);
+  assert.deepEqual(directedRouteLines({ ...route, lines: [[a, d, c, b, a]] }, stops), [[a, b, c, d, a]]);
+  assert.deepEqual(directedRouteLines({ ...route, lines: [[a, b, c, d, a]] }, stops), [[a, b, c, d, a]]);
+  assert.deepEqual(directedRouteLines({ ...route, stopSequence: undefined, lines: [[a, b]] }, stops), []);
 });

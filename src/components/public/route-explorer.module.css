@@ -175,7 +175,7 @@
     border-radius: 16px 16px 0 0; padding: 4px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
   }
   .stopsCard[data-expanded='false'] .stopListBody { display: none; }
-  .stopsCard[data-expanded='true'] .stopListBody { max-height: 27dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .stopsCard[data-expanded='true'] .stopListBody { max-height: 32dvh; overflow-y: auto; overscroll-behavior: contain; }
   .page .stopsCard .stopsToggle {
     display: block; min-height: 44px; margin-inline-start: auto; padding-inline: 8px;
     background: transparent; border: 0; color: var(--map-accent); font-size: 13px; font-weight: 750;
@@ -236,7 +236,7 @@
 
 .stopTimeline li[data-inspected] button { background: var(--map-tint); }
 .stopInfo {
-  margin-block-start: 12px; padding: 16px;
+  margin-block-start: 16px; padding: clamp(20px, 2vw, 24px) 16px;
   border-block-start: 1px solid #dbe0e4; border-radius: 0 0 10px 10px;
   background: #eef0f2; overflow-wrap: anywhere;
 }
@@ -248,4 +248,16 @@
 .stopInfoDescription { margin: 8px 0 0; color: var(--ss-muted); font-size: 14px; line-height: 1.45; }
 .stopInfoLive { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
 .stopInfoLive strong { color: var(--ss-green-ink); }
-.stopInfoActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 12px; }
+.stopInfoActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 16px; }
+
+.routeArrowIcon { pointer-events: none; }
+.routeArrow {
+  display: grid; place-items: center; box-sizing: border-box;
+  width: 14px; height: 14px; border: 1.5px solid white; border-radius: 50%;
+  box-shadow: 0 1px 2px #0005;
+}
+.routeArrow::after {
+  content: ''; width: 5px; height: 5px;
+  border-top: 1.5px solid white; border-right: 1.5px solid white;
+  transform: translateX(-1px) rotate(45deg);
+}
