@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 import { publicCopy, formatPublicCopy, relocalizePublicCopy } from '@/modules/content/public-locales/copy';
 import { bookingMoney, passengerCaption } from './booking-presentation';
 import type { PassengerKey } from '@/modules/booking/passengers';
@@ -74,15 +74,22 @@ export function PublicAnchor({ href, ...props }: ComponentProps<'a'>) {
 
 export function PublicLanguageSelector({ fallback }: { fallback?: ReactNode } = {}) {
   const locale = useContext(Locale);
+  const pointerSelection = useRef(false);
   const t = usePublicCopy();
   if (!locale) return fallback ?? null;
   return <label className="p-language">
-    <select aria-label={t('Website language')} value={locale} onChange={event => {
-      const next = event.currentTarget.value as PublicLocale;
-      const { pathname, search, hash } = window.location;
-      // Retain the current history entry, checkout dialog state and live map instance.
-      replacePublicLanguage(pathname + search + hash, next);
-    }}>
+    <select aria-label={t('Website language')} value={locale}
+      onPointerDown={() => { pointerSelection.current = true; }}
+      onKeyDown={() => { pointerSelection.current = false; }}
+      onBlur={() => { pointerSelection.current = false; }}
+      onChange={event => {
+        const selector = event.currentTarget;
+        const next = selector.value as PublicLocale;
+        if (pointerSelection.current) selector.blur();
+        const { pathname, search, hash } = window.location;
+        // Retain the current history entry, checkout dialog state and live map instance.
+        replacePublicLanguage(pathname + search + hash, next);
+      }}>
       {publicLocales.map(code => (
         <option value={code} key={code} lang={code} aria-label={languages[code]}>
           {code.toUpperCase()}
