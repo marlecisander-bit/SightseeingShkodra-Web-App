@@ -153,7 +153,7 @@
     --stops-inset: 16px;
     grid-area: 1 / 2; border-inline-start: 1px solid var(--map-border); padding: var(--stops-inset);
   }
-  .stopsCard .stopInfo {
+  .page .stopsCard .stopInfo {
     margin-inline: calc(-1 * var(--stops-inset));
     padding-inline: var(--stops-inset);
     border-radius: 0;
@@ -235,7 +235,7 @@
 }
 
 .stopTimeline li[data-inspected] button { background: var(--map-tint); }
-.stopInfo {
+.page .stopInfo {
   margin-block-start: 16px; padding: clamp(20px, 2vw, 24px) 16px;
   border-block-start: 1px solid #dbe0e4; border-radius: 0 0 10px 10px;
   background: #eef0f2; overflow-wrap: anywhere;
