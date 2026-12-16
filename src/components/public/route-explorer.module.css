@@ -253,11 +253,11 @@
 .routeArrowIcon { pointer-events: none; }
 .routeArrow {
   display: grid; place-items: center; box-sizing: border-box;
-  width: 14px; height: 14px; border: 1.5px solid white; border-radius: 50%;
+  width: 16px; height: 16px; border: 2px solid white; border-radius: 50%;
   box-shadow: 0 1px 2px #0005;
 }
 .routeArrow::after {
-  content: ''; width: 5px; height: 5px;
-  border-top: 1.5px solid white; border-right: 1.5px solid white;
+  content: ''; width: 6px; height: 6px;
+  border-top: 2.5px solid white; border-right: 2.5px solid white;
   transform: translateX(-1px) rotate(45deg);
 }
