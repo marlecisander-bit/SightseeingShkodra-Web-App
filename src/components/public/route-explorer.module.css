@@ -149,7 +149,15 @@
   }
   .page .workspace[data-stops-card] .panel { right: calc(var(--stops-width) + 18px); }
   .workspace[data-stops-card] .bar { left: calc((100% - var(--stops-width)) / 2); }
-  .stopsCard { grid-area: 1 / 2; border-inline-start: 1px solid var(--map-border); padding: 16px; }
+  .stopsCard {
+    --stops-inset: 16px;
+    grid-area: 1 / 2; border-inline-start: 1px solid var(--map-border); padding: var(--stops-inset);
+  }
+  .stopsCard .stopInfo {
+    margin-inline: calc(-1 * var(--stops-inset));
+    padding-inline: var(--stops-inset);
+    border-radius: 0;
+  }
 }
 @media (max-width: 999px) {
   .workspace[data-stops-card] { grid-template: minmax(0, 1fr) auto auto auto / minmax(0, 1fr); }
@@ -236,7 +244,7 @@
   margin: 0 0 7px; color: var(--map-accent); font-size: 12px;
   font-weight: 750; letter-spacing: .08em; text-transform: uppercase;
 }
-.stopInfo h3 { margin: 0; font-size: 19px; line-height: 1.25; }
+.page .stopInfo h3 { margin: 0; font-size: 19px; line-height: 1.25; }
 .stopInfoDescription { margin: 8px 0 0; color: var(--ss-muted); font-size: 14px; line-height: 1.45; }
 .stopInfoLive { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
 .stopInfoLive strong { color: var(--ss-green-ink); }

@@ -357,7 +357,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
           </p>}
           {(infoDirections || infoStop.place?.link?.startsWith('/explore/')) && <div className={styles.stopInfoActions}>
             {infoDirections && <a className={styles.directions} href={infoDirections} target="_blank" rel="noopener noreferrer">
-              <PublicText text="Get directions" /> <span aria-hidden="true">↗</span>
+              <PublicText text="Get directions" />
             </a>}
             {infoStop.place?.link?.startsWith('/explore/') && <PublicAnchor className={styles.guideLink} href={infoStop.place.link}>
               <PublicText text="Visitor guide" />
