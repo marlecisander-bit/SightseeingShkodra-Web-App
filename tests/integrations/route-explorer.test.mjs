@@ -42,8 +42,10 @@ test('tracking hides expired and future observations', () => {
 });
 
 test('only an upstream valid next-stop estimate is displayed', () => {
-  const journey = { confidence: { eta: 'valid' }, stops: [{ state: 'next', eta: '~2 min' }] };
+  const journey = { confidence: { eta: 'valid' }, stops: [{ id: 'lake', state: 'next', eta: '~2 min' }] };
   assert.equal(routeEta(journey), '~2 min');
+  assert.equal(routeEta(journey, 'lake'), '~2 min');
+  assert.equal(routeEta(journey, 'castle'), null);
   assert.equal(routeEta({ ...journey, confidence: { eta: 'historical' } }), null);
   assert.equal(routeEta(null), null);
 });
