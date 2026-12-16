@@ -49,9 +49,11 @@ export function lastKnownRoutePosition(position?: Position | null, now = Date.no
   return position && Number.isFinite(age) && age >= 0 ? position : null;
 }
 
-export function routeEta(journey?: JourneySnapshot | null) {
-  return journey?.confidence?.eta === 'valid' ?
-    journey.stops.find(stop => stop.state === 'next' && stop.eta)?.eta ?? null : null;
+export function routeEta(journey?: JourneySnapshot | null, nextStopId?: string) {
+  if (journey?.confidence?.eta !== 'valid') return null;
+  return journey.stops.find(stop =>
+    stop.state === 'next' && stop.eta && (nextStopId === undefined || stop.id === nextStopId)
+  )?.eta ?? null;
 }
 
 export function routeItinerary(publishedStops: DayPlannerData['stops'], map: PublishedMap | undefined, places: RoutePlace[], photos: StopPhotos = {}) {

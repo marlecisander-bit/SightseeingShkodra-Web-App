@@ -9,7 +9,7 @@ import { RouteControlIcon } from './route-control-icon';
 import { ProductBookingLink } from './product-booking-link';
 import { plannerClock, type DayPlannerData } from '@/modules/content/day-planner';
 import type { StopPhotos } from '@/modules/content/stop-photos';
-import { nearbyBoardingAccuracy, routeBoarding, routeItinerary, routeStopProgress, walkingBoarding, walkingToNearestStop, type RoutePlace } from '@/modules/tracking/route-itinerary';
+import { nearbyBoardingAccuracy, routeBoarding, routeEta, routeItinerary, routeStopProgress, walkingBoarding, walkingToNearestStop, type RoutePlace } from '@/modules/tracking/route-itinerary';
 import { expireRouteStatus, routeStatusDeadline, type RouteStatus } from '@/modules/tracking/route-status';
 import { bookYourDay, safeWebsiteImage, sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
 import type { MeetingPoint } from '@/modules/booking/meeting-point';
@@ -50,7 +50,6 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const { stops, pois } = useMemo(() => routeItinerary(fallbackStops, map, places, stopPhotos), [fallbackStops, map, places, stopPhotos]);
   const boarding = useMemo(() => routeBoarding(meeting, map), [meeting, map]);
   const routes = map?.routes ?? emptyRoutes;
-  const eta = map === data.map ? live.eta : null;
   const movement = live.movement?.match(/^(At stop|Heading to): (.+)$/);
   const movementLabel = movement
     ? publicT(movement[1] + ': {stop}', { stop: publicT(movement[2]) })
@@ -60,8 +59,8 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const activeProduct = products.find(product => product.active !== false && product.slug === planner.product?.slug);
   const [requestedPanel, setPanel] = useState<Panel>(preview ? previewPanel : null);
   const [selection, select] = useState<string | null>(null);
-  const [revealedStop, setRevealedStop] = useState<string | null>(null);
-  const stopLine = useRef<HTMLOListElement>(null);
+  const [stopsExpanded, setStopsExpanded] = useState(false);
+  const stopsToggle = useRef<HTMLButtonElement>(null);
   const [reset, setReset] = useState(0);
   const panelElement = useRef<HTMLElement>(null);
   const panelClose = useRef<HTMLButtonElement>(null);
@@ -92,6 +91,12 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const vehicle = canTrack ? live.position : null;
   const lastKnownVehicle = canTrack && !vehicle ? live.lastKnown : null;
   const stopProgress = routeStopProgress(stops, vehicle ? live.journey : live.sharedProgress ?? null);
+  const nextStop = stopProgress.find(stop => stop.state === 'next');
+  const eta = vehicle && nextStop ? routeEta(live.journey, nextStop.id) : null;
+  const showStopsCard = !preview && stopProgress.length > 0;
+  const featuredStop = vehicle ? stopProgress.find(stop => stop.state === 'current') ?? nextStop : undefined;
+  const vanStatus = live.closed ? 'Tracking is outside scheduled operating hours.' :
+    vehicle ? movementLabel ?? 'Van location live' : 'Live location unavailable';
   const lastKnownTime = observedAt ? new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Tirane',
   }).format(new Date(observedAt)) : null;
@@ -249,15 +254,6 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     return () => document.removeEventListener('click', onClick, true);
   }, [panel, preview]);
 
-  useEffect(() => {
-    if (revealedStop === null) return;
-    function dismissOutside(event: PointerEvent) {
-      if (event.target instanceof Node && !stopLine.current?.contains(event.target)) setRevealedStop(null);
-    }
-    document.addEventListener('pointerdown', dismissOutside, true);
-    return () => document.removeEventListener('pointerdown', dismissOutside, true);
-  }, [revealedStop]);
-
   useEffect(() => () => { locationRequest.current += 1; }, []);
   useEffect(() => {
     if (panel) panelClose.current?.focus({ preventScroll: true });
@@ -266,35 +262,60 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   return <main id="main-content" data-route-explorer={preview ? undefined : true} className={preview ? `${styles.page} ${styles.preview}` : styles.page}
     onKeyDown={event => {
     if (event.key !== 'Escape') return;
-    if (revealedStop !== null) setRevealedStop(null);
-    else if (panel) close();
+    if (panel) close();
+    else if (stopsExpanded && stopsToggle.current?.getClientRects().length) {
+      setStopsExpanded(false);
+      stopsToggle.current.focus();
+    }
   }}>
     <h1 className={preview ? undefined : styles.visuallyHidden}><PublicText text={(requireAssignedRoute && planner.title) || content['routePage.title'] || map?.routes[0]?.name || 'Tour route'}/></h1>
-    <div className={styles.workspace}>
+    <div className={styles.workspace} data-stops-card={showStopsCard || undefined}>
       <div className={styles.map}>
         {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map attachStopNames routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose} /></MapBoundary>}
         {!preview && vehicle && <p className={styles.mapStatus}><PublicText text={"Live position"}/></p>}
-        {!preview && stopProgress.length > 0 && <ol ref={stopLine} className={styles.stopProgress} aria-label={publicT("Route progress")} data-map-obstacle>
-          {stopProgress.map(({ id, name, number, state, returning, segmentPassed }, index) => {
-            const key = returning ? 'return' : id;
-            const open = revealedStop === key;
-            const labelId = `route-stop-name-${index}`;
-            return <li key={key} data-state={state} data-segment-passed={segmentPassed || undefined}>
-              <button type="button" aria-expanded={open} aria-controls={open ? labelId : undefined}
-                aria-describedby={open ? labelId : undefined} aria-current={state === 'current' ? 'step' : undefined}
-                onClick={() => setRevealedStop(open ? null : key)}>
-                <span className={styles.visuallyHidden}><PublicText text={returning ? 'Return to stop ' : 'Stop '}/></span>{number}
-                {state && <span className={styles.visuallyHidden}><PublicText text={state === 'current' ? ', van here' : state === 'next' ? ', next stop' : ', departed'}/></span>}
-              </button>
-              {open && <span id={labelId} className={styles.stopName} data-map-obstacle><PublicText text={name}/></span>}
-            </li>;
-          })}
-        </ol>}
         {!preview && trackingError && !staticMap &&
           <button className={styles.retryTracking} type="button" data-map-obstacle
             onClick={() => refreshTracking.current?.()}><PublicText text={"Retry tracking"}/></button>}
       </div>
+      {showStopsCard && <aside className={styles.stopsCard} data-expanded={stopsExpanded} aria-labelledby="live-map-stops-title">
+        <header className={styles.stopsHeader}>
+          <h2 id="live-map-stops-title"><PublicText text="Stops" /></h2>
+          <span className={styles.plate}>AB429XB</span>
+          <button ref={stopsToggle} className={styles.stopsToggle} type="button" aria-expanded={stopsExpanded}
+            aria-controls="live-map-stop-list" onClick={() => setStopsExpanded(open => !open)}>
+            <PublicText text={stopsExpanded ? 'Hide stop list' : 'All stops'} />
+            <span aria-hidden="true">{stopsExpanded ? ' ▾' : ' ▴'}</span>
+          </button>
+        </header>
+        <p className={styles.vanStatus}><PublicText text={vanStatus} /></p>
+        {featuredStop && <button type="button" className={styles.featuredStop} onClick={() => choose(featuredStop.id)}>
+          <span className={styles.timelineNumber}>{featuredStop.number}</span>
+          <span className={styles.timelineStop}>
+            <strong><PublicText text={featuredStop.name} /></strong>
+            <small><PublicText text={featuredStop.state === 'current' ? 'Van here' : 'Next stop'} /></small>
+          </span>
+          {featuredStop.state === 'next' && eta && <span className={styles.timelineStatus}><PublicText text={eta} /></span>}
+        </button>}
+        <ol id="live-map-stop-list" className={styles.stopTimeline}>
+          {stopProgress.map(({ id, name, number, state, returning, segmentPassed }) => {
+            const type = stops[number - 1]?.stopType;
+            const description = returning ? 'Return to stop' : type ? stopLabels[type] : undefined;
+            const status = state === 'current' ? 'Van here' : state === 'departed' ? 'Passed' :
+              state === 'next' ? eta ?? 'Next stop' : '';
+            return <li key={returning ? 'return' : id} data-state={state} data-segment-passed={segmentPassed || undefined}>
+              <button type="button" onClick={() => choose(id)} aria-current={state === 'current' ? 'step' : undefined}>
+                <span className={styles.timelineNumber}>{number}</span>
+                <span className={styles.timelineStop}>
+                  <strong><PublicText text={name} /></strong>
+                  {description && <small><PublicText text={description} /></small>}
+                </span>
+                {status && <span className={styles.timelineStatus}><PublicText text={status} /></span>}
+              </button>
+            </li>;
+          })}
+        </ol>
+      </aside>}
       {panel && <section ref={panelElement} className={styles.panel} id="route-panel" aria-label={panel === 'stop' ? selected?.name ?? selectedPoi?.name : panel === 'location' ? 'Boarding directions' : panel === 'tracking' ? 'Tracking details' : panel} data-map-obstacle>
         <button ref={panelClose} className={styles.close} type="button" aria-label={publicT("Close panel")} onClick={() => close()}>×</button>
         <div className={styles.panelBody} data-panel-scroll>
@@ -347,7 +368,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
             </div>
           </>}
           {panel === 'tracking' && <><h2><PublicText text={"Tracking details"}/></h2>
-            <p role="status"><PublicText text={live.closed ? 'Tracking is outside scheduled operating hours.' : vehicle ? movementLabel ?? 'Van location live' : 'Live location unavailable'}/></p>
+            <p role="status"><PublicText text={vanStatus}/></p>
             {lastKnownTime && <p className={styles.trackingTime}><PublicText text={"Last GPS update at "}/>{lastKnownTime}<PublicText text={", Shkodra time."}/></p>}
             {vehicle && eta && <p><PublicText text={"Next stop in "}/><PublicText text={eta}/>.</p>}
           </>}
