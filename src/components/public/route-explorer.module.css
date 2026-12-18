@@ -269,13 +269,13 @@
   width: 30px; height: 30px;
 }
 .vanBadge[data-stale] { --van-sticker-color: #57545b; }
-.vanBadge[data-docked] { translate: 39px 0; }
+.vanBadge[data-docked] { translate: 41px 0; }
 .vanSticker {
-  display: block; width: 48px; max-width: none; height: auto;
+  display: block; width: 54px; max-width: none; height: auto;
   position: absolute; left: 50%; top: 50%; translate: -50% -50%;
   filter: drop-shadow(0 1px 1px #0007);
 }
-.vanBadge[data-docked] .vanSticker { width: 38px; }
+.vanBadge[data-docked] .vanSticker { width: 42px; }
 .vanHeading { position: absolute; inset: 0; rotate: var(--van-bearing, 0deg); }
 .vanBadge[data-heading] .vanHeading::before {
   content: ''; position: absolute; top: -6px; left: 50%; translate: -50% 0;
