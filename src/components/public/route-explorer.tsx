@@ -60,6 +60,10 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const [requestedPanel, setPanel] = useState<Panel>(preview ? previewPanel : null);
   const [selection, select] = useState<string | null>(null);
   const [stopsExpanded, setStopsExpanded] = useState(false);
+  const [mobileStopDetails, setMobileStopDetails] = useState(false);
+  const mobileStopList = useRef<HTMLOListElement>(null);
+  const mobileListOffset = useRef(0);
+  const inspectedControl = useRef<HTMLElement | null>(null);
   const [inspectedStopId, setInspectedStopId] = useState<string | null>(null);
   const stopInfoSection = useRef<HTMLElement>(null);
   const stopsToggle = useRef<HTMLButtonElement>(null);
@@ -221,11 +225,36 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   function choose(id: string) {
     const boardingId = id === 'boarding' || (boarding?.coordinate && id === boarding.stopId);
     const stopId = boardingId ? boarding?.stopId : id;
-    if (stops.some(stop => stop.id === stopId)) setInspectedStopId(stopId ?? null);
+    if (stopId && stops.some(stop => stop.id === stopId)) {
+      if (showStopsCard && isMobileMap()) { inspectStop(stopId); return; }
+      setInspectedStopId(stopId);
+    }
     setFollowingVan(false);
     show(boardingId ? 'boarding' : 'stop', boardingId ? 'boarding' : id);
   }
+  function isMobileMap() {
+    return window.matchMedia('(max-width: 999px)').matches;
+  }
+  function backToStops() {
+    setMobileStopDetails(false);
+    requestAnimationFrame(() => {
+      const list = mobileStopList.current;
+      if (list) list.scrollTop = mobileListOffset.current;
+      const control = inspectedControl.current;
+      if (control && list?.contains(control)) control.focus({ preventScroll: true });
+      else list?.focus({ preventScroll: true });
+    });
+  }
+  function toggleStops() {
+    setMobileStopDetails(false);
+    setStopsExpanded(open => !open);
+  }
   function inspectStop(id: string) {
+    if (isMobileMap() && !mobileStopDetails) {
+      mobileListOffset.current = mobileStopList.current?.scrollTop ?? 0;
+      inspectedControl.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setMobileStopDetails(true);
+    }
     close(false);
     setFollowingVan(false);
     setInspectedStopId(id);
@@ -233,14 +262,17 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     requestAnimationFrame(() => {
       const section = stopInfoSection.current;
       section?.focus({ preventScroll: true });
-      section?.scrollIntoView({ block: 'nearest' });
+      if (isMobileMap()) {
+        const container = section?.parentElement;
+        if (container) container.scrollTop = 0;
+      } else section?.scrollIntoView({ block: 'nearest' });
     });
   }
   function close(restoreFocus = true) {
     locationRequest.current += 1;
     setPanel(null);
     select(null);
-    if (restoreFocus) previousControl.current?.focus({ preventScroll: true });
+    if (restoreFocus) requestAnimationFrame(() => previousControl.current?.focus({ preventScroll: true }));
   }
   function findMe() {
     setFollowingVan(false);
@@ -293,13 +325,14 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     onKeyDown={event => {
     if (event.key !== 'Escape') return;
     if (panel) close();
+    else if (mobileStopDetails && isMobileMap()) backToStops();
     else if (stopsExpanded && stopsToggle.current?.getClientRects().length) {
       setStopsExpanded(false);
       stopsToggle.current.focus();
     }
   }}>
     <h1 className={preview ? undefined : styles.visuallyHidden}><PublicText text={(requireAssignedRoute && planner.title) || content['routePage.title'] || map?.routes[0]?.name || 'Tour route'}/></h1>
-    <div className={styles.workspace} data-stops-card={showStopsCard || undefined}>
+    <div className={styles.workspace} data-stops-card={showStopsCard || undefined} data-open-panel={panel ?? undefined}>
       <div className={styles.map}>
         {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops parkedAt={parkedAt} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose} /></MapBoundary>}
@@ -308,12 +341,12 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
           <button className={styles.retryTracking} type="button" data-map-obstacle
             onClick={() => refreshTracking.current?.()}><PublicText text={"Retry tracking"}/></button>}
       </div>
-      {showStopsCard && <aside className={styles.stopsCard} data-expanded={stopsExpanded} aria-labelledby="live-map-stops-title">
+      {showStopsCard && <aside className={styles.stopsCard} data-expanded={stopsExpanded} data-stop-details={mobileStopDetails || undefined} aria-labelledby="live-map-stops-title">
         <header className={styles.stopsHeader}>
           <h2 id="live-map-stops-title"><PublicText text="Stops" /></h2>
           <span className={styles.plate}>AB429XB</span>
           <button ref={stopsToggle} className={styles.stopsToggle} type="button" aria-expanded={stopsExpanded}
-            aria-controls="live-map-stop-list" onClick={() => setStopsExpanded(open => !open)}>
+            aria-controls="live-map-stop-list" onClick={toggleStops}>
             <PublicText text={stopsExpanded ? 'Hide stop list' : 'All stops'} />
             <span aria-hidden="true">{stopsExpanded ? ' ▾' : ' ▴'}</span>
           </button>
@@ -328,7 +361,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
           {featuredStop.state === 'next' && eta && <span className={styles.timelineStatus}><PublicText text={eta} /></span>}
         </button>}
         <div id="live-map-stop-list" className={styles.stopListBody}>
-        <ol className={styles.stopTimeline}>
+        <ol ref={mobileStopList} className={styles.stopTimeline} tabIndex={-1}>
           {stopProgress.map(({ id, name, number, state, returning, segmentPassed }) => {
             const type = stops[number - 1]?.stopType;
             const description = returning ? 'Return to stop' : type ? stopLabels[type] : undefined;
@@ -351,6 +384,9 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
         </ol>
         {infoStop && <section ref={stopInfoSection} className={styles.stopInfo} id="live-map-stop-info"
           aria-labelledby="live-map-stop-info-title" tabIndex={-1}>
+          <button className={styles.backToStops} type="button" onClick={backToStops}>
+            <span aria-hidden="true">‹</span> <PublicText text="Back to stops" />
+          </button>
           <p className={styles.stopInfoKicker}>
             <PublicText text="Stop " />{infoIndex < 0 ? 1 : infoIndex + 1}
             {infoStop.stopType && <> · <PublicText text={stopLabels[infoStop.stopType]} /></>}
@@ -451,8 +487,14 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
           onClick={() => panel === 'departures' ? close() : show('departures')}><RouteControlIcon name="departures" /><PublicText text={"Departures"}/></button>}
         <button type="button" disabled={preview} aria-expanded={panel === 'location'} aria-controls={panel === 'location' ? 'route-panel' : undefined} onClick={() => panel === 'location' ? close() : findMe()}><RouteControlIcon name="me" /><PublicText text={"Find me"}/></button>
         <button type="button" disabled={preview} aria-expanded={panel === 'tracking'} aria-controls={panel === 'tracking' ? 'route-panel' : undefined} onClick={() => {
-          if (panel === 'tracking' && followingVan) { close(); return; }
-          show('tracking');
+          if (showStopsCard && isMobileMap()) {
+            close(false);
+            setStopsExpanded(false);
+            setMobileStopDetails(false);
+          } else {
+            if (panel === 'tracking' && followingVan) { close(); return; }
+            show('tracking');
+          }
           setFollowingVan(true);
           setFindVehicle(value => value + 1);
         }}><RouteControlIcon name="van" /><PublicText text={"Find van"}/></button>

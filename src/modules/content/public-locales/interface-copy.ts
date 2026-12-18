@@ -156,6 +156,7 @@ View route & stops¦Vedi percorso e fermate¦Route und Haltestellen ansehen¦Ver
 View route and boarding point¦Vedi percorso e punto di partenza¦Route und Einstieg ansehen¦Ver ruta y punto de embarque
 Stop¦Fermata¦Haltestelle¦Parada
 Return to stop¦Ritorno alla fermata¦Zurück zur Haltestelle¦Vuelta a la parada
+Back to stops¦Torna alle fermate¦Zurück zu den Haltestellen¦Volver a las paradas
 All stops¦Tutte le fermate¦Alle Haltestellen¦Todas las paradas
 Hide stop list¦Chiudi elenco fermate¦Haltestellenliste schließen¦Ocultar lista de paradas
 Passed¦Superata¦Passiert¦Ya pasó
