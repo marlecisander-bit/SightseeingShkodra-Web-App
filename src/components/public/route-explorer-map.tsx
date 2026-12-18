@@ -21,6 +21,8 @@ type Props = {
   onSelect: (id: string) => void;
   attachStopNames?: boolean;
   showRouteDirection?: boolean;
+  numberedStops?: boolean;
+  parkedAt?: Coordinate;
 };
 
 function mapObstacles(canvas: HTMLElement) {
@@ -62,7 +64,7 @@ const stopPhotoSizes = '80px';
 const selectedStopPhotoSizes = '120px';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false, showRouteDirection = false }: Props) {
+export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false, showRouteDirection = false, numberedStops = false, parkedAt }: Props) {
   const publicT = usePublicCopy();
   const locale = usePublicLocale();
   const surface = useRef<HTMLDivElement>(null);
@@ -73,8 +75,8 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
   const vanDirection = useRef<ReturnType<typeof routeVehicleDirection> | null>(null);
   const lastFit = useRef<number | null>(null);
   const lastFind = useRef(0);
-  const vehicleLat = (vehicle ?? lastKnownVehicle)?.lat;
-  const vehicleLng = (vehicle ?? lastKnownVehicle)?.lng;
+  const vehicleLat = parkedAt?.[0] ?? (vehicle ?? lastKnownVehicle)?.lat;
+  const vehicleLng = parkedAt?.[1] ?? (vehicle ?? lastKnownVehicle)?.lng;
   const targetLat = locationTarget?.[0];
   const targetLng = locationTarget?.[1];
   const manualView = useEffectEvent(() => onManualView());
@@ -92,6 +94,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     });
     const obstacles = [
       ...symbols,
+      ...Array.from(canvas.querySelectorAll('[data-van-icon][data-docked]'), icon => icon.getBoundingClientRect()),
       ...Array.from(canvas.querySelectorAll('[data-attached-stop-name]'), label => label.getBoundingClientRect()),
       ...mapObstacles(canvas),
     ];
@@ -249,8 +252,8 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
 
       const title = poi ? name : start ? `Start here: ${name}` : `Stop ${number}: ${name}`;
       const marker = L.marker(location, {
-        icon: L.divIcon({ className: design ? `stop-photo-marker ${styles.photoMarker} ${start ? styles.boardingPhoto : ''}` : start ? styles.startMarker : styles.marker,
-          html: content, iconSize: design ? [44, 44] : [34, 34], iconAnchor: design ? [22, 22] : [17, start ? 30 : 17] }),
+        icon: L.divIcon({ className: design ? `stop-photo-marker ${styles.photoMarker} ${start ? styles.boardingPhoto : ''}` : start ? numberedStops ? `${styles.marker} ${styles.numberedBoarding}` : styles.startMarker : styles.marker,
+          html: content, iconSize: design ? [44, 44] : [34, 34], iconAnchor: design ? [22, 22] : [17, start && !numberedStops ? 30 : 17] }),
         keyboard: true, autoPanOnFocus: false, title, zIndexOffset: start ? 250 : 0,
       }).addTo(group);
       const button = marker.getElement();
@@ -269,13 +272,17 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       if (!stop.coordinate || (boarding?.coordinate && boarding.stopId === stop.id)) return;
       const sourceName = stop.place?.name ?? stop.name;
       const name = sourceName.replace(/^Stop\s+\d+\s*[-–—:]\s*/i, '').trim() || sourceName;
-      addPin(stop.id, stop.coordinate, stop.design?.number ?? String(index + 1), name, stop.design);
+      addPin(stop.id, stop.coordinate, numberedStops ? String(index + 1) : stop.design?.number ?? String(index + 1), name, numberedStops ? undefined : stop.design);
     });
     for (const poi of pois) addPin(poi.id, poi.coordinate, '•', poi.name, undefined, true);
-    if (boarding?.coordinate) addPin('boarding', boarding.coordinate, '●', boarding.name, stops.find(stop => stop.id === boarding.stopId)?.design);
+    if (boarding?.coordinate) {
+      const index = stops.findIndex(stop => stop.id === boarding.stopId);
+      addPin('boarding', boarding.coordinate, numberedStops && index >= 0 ? String(index + 1) : '●',
+        boarding.name, numberedStops ? undefined : stops[index]?.design);
+    }
     placeLabels();
     return () => { group.remove(); markers.clear(); markerLabels.clear(); };
-  }, [attachStopNames, boarding, pois, routes, stops]);
+  }, [attachStopNames, boarding, numberedStops, pois, routes, stops]);
 
   useEffect(() => {
     for (const [id, { label, name, title, number, poi }] of labels.current) {
@@ -341,36 +348,59 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       van.current?.remove();
       van.current = null;
       vanDirection.current = null;
+      placeLabels();
       return;
     }
     if (!map.current) return;
-    const point: Coordinate = [displayed.lat, displayed.lng];
+    const docked = vehicle ? parkedAt : undefined;
+    const point: Coordinate = docked ?? [displayed.lat, displayed.lng];
     const label = vehicle ? 'Live sightseeing van' : 'Sightseeing van, GPS updates unavailable';
     if (!van.current) {
-      const image = document.createElement('img');
-      image.src = '/live-map-workspace/assets/brand/sightseeing-van.svg';
-      image.className = styles.vanMarker;
+      const icon = numberedStops ? document.createElement('span') : document.createElement('img');
+      icon.dataset.vanIcon = '';
+      icon.className = numberedStops ? styles.vanBadge : styles.vanMarker;
+      if (icon instanceof HTMLImageElement) {
+        icon.src = '/live-map-workspace/assets/brand/sightseeing-van.svg';
+      } else {
+        icon.setAttribute('role', 'img');
+        const sticker = document.createElement('img');
+        sticker.src = '/images/live-map-van-sticker.webp';
+        sticker.className = styles.vanSticker;
+        sticker.alt = '';
+        const heading = document.createElement('span');
+        heading.className = styles.vanHeading;
+        icon.append(sticker, heading);
+      }
       van.current = L.marker(point, {
-        icon: L.divIcon({ html: image, className: '',
-          iconSize: [58, 38], iconAnchor: [29, 19] }),
+        icon: L.divIcon({
+          html: icon, className: '',
+          iconSize: numberedStops ? [30, 30] : [58, 38],
+        }),
         pane: 'tourVehicle', keyboard: false, interactive: false,
       }).addTo(map.current);
     } else van.current.setLatLng(point);
-    const icon = van.current.getElement()?.querySelector('img');
-    if (vehicle) vanDirection.current = routeVehicleDirection(vanDirection.current, vehicle);
+    const icon = van.current.getElement()?.querySelector<HTMLElement>('[data-van-icon]');
+    if (vehicle && !docked) vanDirection.current = routeVehicleDirection(vanDirection.current, vehicle);
     if (icon) {
-      icon.alt = label;
-      if (vehicle) {
-        icon.title = label;
-        const bearing = vanDirection.current?.bearing;
-        // The artwork faces west at zero rotation.
-        icon.style.rotate = bearing == null ? '' : `${bearing - 270}deg`;
+      const bearing = vehicle && !docked ? vanDirection.current?.bearing : null;
+      icon.toggleAttribute('data-docked', Boolean(docked));
+      icon.toggleAttribute('data-stale', !vehicle);
+      if (vehicle) icon.title = label;
+      else icon.removeAttribute('title');
+      if (icon instanceof HTMLImageElement) {
+        icon.alt = label;
+        // The illustrated van faces west at zero rotation.
+        if (vehicle) icon.style.rotate = bearing == null ? '' : `${bearing - 270}deg`;
       } else {
-        icon.removeAttribute('title');
+        icon.setAttribute('aria-label', label);
+        if (bearing == null) icon.style.removeProperty('--van-bearing');
+        else icon.style.setProperty('--van-bearing', `${bearing}deg`);
+        icon.toggleAttribute('data-heading', bearing != null);
       }
     }
-    if (!vehicle) vanDirection.current = null;
-  }, [vehicle, lastKnownVehicle]);
+    if (!vehicle || docked) vanDirection.current = null;
+    placeLabels();
+  }, [vehicle, lastKnownVehicle, numberedStops, parkedAt]);
 
   useEffect(() => {
     if (!followingVan || vehicleLat === undefined || vehicleLng === undefined) return;
@@ -381,10 +411,10 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       lastFind.current = findVehicle;
       instance.invalidateSize({ animate: false });
       instance.setView([vehicleLat, vehicleLng], requested ? Math.max(followZoom, instance.getZoom()) : followZoom, { animate: false });
-      keepVisible(instance, [vehicleLat, vehicleLng], 32);
+      keepVisible(instance, [vehicleLat, vehicleLng], parkedAt ? 60 : 32);
     });
     return () => cancelAnimationFrame(frame);
-  }, [findVehicle, followingVan, vehicleLat, vehicleLng]);
+  }, [findVehicle, followingVan, parkedAt, vehicleLat, vehicleLng]);
 
   useEffect(() => {
     const instance = map.current;
