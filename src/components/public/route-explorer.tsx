@@ -95,10 +95,14 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const nextStop = stopProgress.find(stop => stop.state === 'next');
   const eta = vehicle && nextStop ? routeEta(live.journey, nextStop.id) : null;
   const showStopsCard = !preview && stopProgress.length > 0;
-  const featuredStop = vehicle ? stopProgress.find(stop => stop.state === 'current') ?? nextStop : undefined;
+  const currentStop = vehicle ? stopProgress.find(stop => stop.state === 'current') : undefined;
+  const parkedAt = currentStop && (currentStop.id === boarding?.stopId && boarding.coordinate
+    ? boarding.coordinate : stops.find(stop => stop.id === currentStop.id)?.coordinate);
+  const featuredStop = vehicle ? currentStop ?? nextStop : undefined;
   const infoIndex = stops.findIndex(stop => stop.id === (inspectedStopId ?? featuredStop?.id));
   const infoStop = stops[infoIndex < 0 ? 0 : infoIndex];
   const infoIsBoarding = !!boarding && boarding.stopId === infoStop?.id;
+  const infoPhoto = infoStop?.photo?.url ?? infoStop?.place?.image ?? infoStop?.design?.photoUrl;
   const infoTitle = infoIsBoarding ? boarding.name : infoStop?.place?.name ?? infoStop?.name;
   const infoText = (infoIsBoarding ? boarding.directions : undefined) || infoStop?.place?.text || infoStop?.description;
   const infoDirections = infoIsBoarding ? boarding.url : infoStop?.coordinate ?
@@ -297,7 +301,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     <h1 className={preview ? undefined : styles.visuallyHidden}><PublicText text={(requireAssignedRoute && planner.title) || content['routePage.title'] || map?.routes[0]?.name || 'Tour route'}/></h1>
     <div className={styles.workspace} data-stops-card={showStopsCard || undefined}>
       <div className={styles.map}>
-        {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map attachStopNames showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
+        {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops parkedAt={parkedAt} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose} /></MapBoundary>}
         {!preview && vehicle && <p className={styles.mapStatus}><PublicText text={"Live position"}/></p>}
         {!preview && trackingError && !staticMap &&
@@ -338,7 +342,9 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
                   <strong><PublicText text={name} /></strong>
                   {description && <small><PublicText text={description} /></small>}
                 </span>
-                {status && <span className={styles.timelineStatus}><PublicText text={status} /></span>}
+                {status && <span className={styles.timelineStatus}><PublicText text={status} />
+                  {vehicle && state === 'current' && <small className={styles.timelinePlate}>AB429XB</small>}
+                </span>}
               </button>
             </li>;
           })}
@@ -350,6 +356,9 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
             {infoStop.stopType && <> · <PublicText text={stopLabels[infoStop.stopType]} /></>}
           </p>
           <h3 id="live-map-stop-info-title"><PublicText text={infoTitle} /></h3>
+          {infoPhoto && <Image className={styles.stopInfoPhoto} unoptimized={!safeWebsiteImage(infoPhoto)} src={infoPhoto}
+            alt={infoStop.photo?.alt ?? infoStop.place?.alt ?? ''} width={480} height={200}
+            sizes="(max-width: 999px) 92vw, 400px" quality={85} />}
           {infoText && <p className={styles.stopInfoDescription}><PublicText text={infoText} /></p>}
           {vehicle && (infoEta || infoProgress?.state === 'current') && <p className={styles.stopInfoLive}>
             <strong><PublicText text={infoEta ?? 'Van here'} /></strong>
