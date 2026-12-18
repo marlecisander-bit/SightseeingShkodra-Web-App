@@ -137,7 +137,7 @@
 .mapStatus {position:absolute;top:12px;left:12px;z-index:2;margin:0;padding:.4rem .7rem;
   border-radius:999px;background:white;color:var(--map-accent);font-weight:700;font-size:.8rem;pointer-events:none}
 
-.stopsToggle, .featuredStop { display: none; }
+.stopsToggle, .featuredStop, .backToStops { display: none; }
 .stopsCard {
   min-height: 0; overflow: auto; background: white;
   padding: 12px 16px; overscroll-behavior: contain;
@@ -160,22 +160,35 @@
   }
 }
 @media (max-width: 999px) {
-  .workspace[data-stops-card] { grid-template: minmax(0, 1fr) auto auto auto / minmax(0, 1fr); }
+  .workspace[data-stops-card] { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
   .workspace[data-stops-card] .bar {
-    grid-area: 4 / 1; position: static; transform: none; grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-area: 3 / 1; position: static; transform: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     border-width: 1px 0 0; border-radius: 0; box-shadow: none;
+    padding: 4px max(5px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
   }
   .workspace[data-stops-card] .bar[data-departures=false] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workspace[data-stops-card] .bar button { min-height: 48px; }
   .page .workspace[data-stops-card] .panel {
     grid-area: 2 / 1; position: relative; inset: auto; width: 100%;
-    max-height: min(24dvh, 220px); border-radius: 16px 16px 0 0;
+    max-height: min(40dvh, 350px); border-radius: 16px 16px 0 0;
   }
+  .workspace[data-stops-card][data-open-panel] .stopsCard { display: none; }
   .stopsCard {
-    grid-area: 3 / 1; border-top: 1px solid var(--map-border);
+    grid-area: 2 / 1; border-top: 1px solid var(--map-border);
     border-radius: 16px 16px 0 0; padding: 4px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
   }
   .stopsCard[data-expanded='false'] .stopListBody { display: none; }
-  .stopsCard[data-expanded='true'] .stopListBody { max-height: 32dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .stopsCard[data-expanded='true'] .stopListBody { max-height: 36dvh; overflow: auto; overscroll-behavior: contain; }
+  .stopsCard .stopTimeline { max-height: 36dvh; overflow: auto; overscroll-behavior: contain; }
+  .stopsCard:not([data-stop-details]) .stopInfo,
+  .stopsCard[data-stop-details] .stopTimeline { display: none; }
+  .page .stopsCard[data-stop-details] .stopInfo { margin-block-start: 4px; padding-block-start: 8px; }
+  .page .stopsCard .backToStops {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px;
+    border: 0; border-radius: 8px; background: transparent; color: var(--map-accent);
+    font-size: 13px; font-weight: 750;
+  }
   .page .stopsCard .stopsToggle {
     display: block; min-height: 44px; margin-inline-start: auto; padding-inline: 8px;
     background: transparent; border: 0; color: var(--map-accent); font-size: 13px; font-weight: 750;
@@ -186,6 +199,7 @@
     border: 0; border-radius: 8px; color: inherit; background: var(--map-tint);
   }
   .stopsCard .vanStatus { margin: 0 0 4px; padding: 5px 8px; }
+  .stopsCard[data-expanded='false']:has(.featuredStop) .vanStatus { display: none; }
 }
 .stopsHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .stopsHeader h2 { margin: 0; font-size: 20px; }
