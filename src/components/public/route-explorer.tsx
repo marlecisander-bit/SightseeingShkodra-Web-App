@@ -95,13 +95,11 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const canTrack = routes.length > 0 && live.mapVersion !== null;
   const vehicle = canTrack ? live.position : null;
   const lastKnownVehicle = canTrack && !vehicle ? live.lastKnown : null;
-  const stopProgress = routeStopProgress(stops, vehicle ? live.journey : live.sharedProgress ?? null);
+  const stopProgress = routeStopProgress(stops, live.journey ?? live.sharedProgress ?? null);
   const nextStop = stopProgress.find(stop => stop.state === 'next');
   const eta = vehicle && nextStop ? routeEta(live.journey, nextStop.id) : null;
   const showStopsCard = !preview && stopProgress.length > 0;
   const currentStop = vehicle ? stopProgress.find(stop => stop.state === 'current') : undefined;
-  const parkedAt = currentStop && (currentStop.id === boarding?.stopId && boarding.coordinate
-    ? boarding.coordinate : stops.find(stop => stop.id === currentStop.id)?.coordinate);
   const featuredStop = vehicle ? currentStop ?? nextStop : undefined;
   const infoIndex = stops.findIndex(stop => stop.id === (inspectedStopId ?? featuredStop?.id));
   const infoStop = stops[infoIndex < 0 ? 0 : infoIndex];
@@ -117,7 +115,9 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     !panel && infoStop?.id === inspectedStopId ? infoIsBoarding ? 'boarding' : inspectedStopId : null;
 
   const vanStatus = live.closed ? 'Tracking is outside scheduled operating hours.' :
-    vehicle ? movementLabel ?? 'Van location live' : 'Live location unavailable';
+    vehicle ? live.stopped ? 'Van stopped' : movementLabel ?? 'Van location live' :
+    lastKnownVehicle ? live.stopped ? 'Last known position · Van was stopped' : 'Last known position · GPS delayed' :
+    'Live location unavailable';
   const lastKnownTime = observedAt ? new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Tirane',
   }).format(new Date(observedAt)) : null;
@@ -150,7 +150,12 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
         const changed = String(status.mapVersion) !== String(version);
         if (changed && !nextMap) throw Error('Map version unavailable');
         version = status.mapVersion;
-        setData(current => ({ map: changed ? nextMap : current.map, status: expireRouteStatus(status) }));
+        setData(current => ({
+          map: changed ? nextMap : current.map,
+          status: !changed && !status.closed && !status.observedAt && current.status.observedAt
+            ? expireRouteStatus(current.status, Date.now(), true)
+            : expireRouteStatus(status),
+        }));
         setTrackingError(false);
       } catch {
         if (!controller.signal.aborted) {
@@ -334,7 +339,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     <h1 className={preview ? undefined : styles.visuallyHidden}><PublicText text={(requireAssignedRoute && planner.title) || content['routePage.title'] || map?.routes[0]?.name || 'Tour route'}/></h1>
     <div className={styles.workspace} data-stops-card={showStopsCard || undefined} data-open-panel={panel ?? undefined}>
       <div className={styles.map}>
-        {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops parkedAt={parkedAt} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
+        {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops parkedAt={vehicle && (live.stopped || currentStop) ? [vehicle.lat, vehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose} /></MapBoundary>}
         {!preview && vehicle && <p className={styles.mapStatus}><PublicText text={"Live position"}/></p>}
         {!preview && trackingError && !staticMap &&
@@ -351,7 +356,9 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
             <span aria-hidden="true">{stopsExpanded ? ' ▾' : ' ▴'}</span>
           </button>
         </header>
-        <p className={styles.vanStatus}><PublicText text={vanStatus} /></p>
+        <p className={styles.vanStatus}><PublicText text={vanStatus} />
+          {!live.closed && (lastKnownVehicle || live.stopped) && lastKnownTime && <> · {lastKnownTime}</>}
+        </p>
         {featuredStop && <button type="button" className={styles.featuredStop} onClick={() => inspectStop(featuredStop.id)}>
           <span className={styles.timelineNumber}>{featuredStop.number}</span>
           <span className={styles.timelineStop}>

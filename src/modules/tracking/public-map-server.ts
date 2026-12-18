@@ -78,6 +78,8 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
         offline_seconds: typeof state?.offline_seconds === 'number' ? state.offline_seconds : undefined,
       };
     }
+    const motion = tracking.data?.snapshot?.position?.movement_state;
+    const stopped = motion === 'STATIONARY' || motion === 'PARKED_AT_STOP';
     const snapshot = {
       state: tracking.error ? 'unavailable' : position ? 'ready' : 'empty',
       positions: position ? [position] : [],
@@ -104,7 +106,7 @@ export async function readPublicMap(requestSignal?: AbortSignal, includeServiceH
       );
       if (sourceMap && sourceJourney) sharedProgress = projectSharedStopProgress(sourceJourney, sourceMap, publishedMap);
     }
-    return { ...(includeSource ? { source: map.geometry as unknown } : {}), mapVersion, snapshotMapVersion, map: publishedMap, snapshot, journey, sharedProgress, trackingVehicleConfigured: !!project.default_vehicle_id, ...(includeServiceHours ? {serviceHours:hours.error?null:hours.data} : {}) };
+    return { ...(includeSource ? { source: map.geometry as unknown } : {}), mapVersion, snapshotMapVersion, map: publishedMap, snapshot, stopped, journey, sharedProgress, trackingVehicleConfigured: !!project.default_vehicle_id, ...(includeServiceHours ? {serviceHours:hours.error?null:hours.data} : {}) };
   } catch {
     return null;
   }

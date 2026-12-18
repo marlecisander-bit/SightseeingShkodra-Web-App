@@ -12,12 +12,12 @@ test('public tracking distinguishes open hours, closure, delay and expired last-
   assert.equal(open.closed, false);
   assert.equal(open.movement, 'At stop');
   const priorMap = routePublicStatus({ ...data, snapshotMapVersion: 120 }, now);
-  assert.equal(priorMap.position, null);
-  assert.equal(priorMap.lastKnown, position);
+  assert.equal(priorMap.position, position);
+  assert.equal(priorMap.lastKnown, null);
   assert.equal(priorMap.journey, null);
   const sharedProgress = { stops: [{ id: '1', state: 'departed' }] };
   const seasonal = routePublicStatus({ ...data, snapshotMapVersion: 120, sharedProgress }, now);
-  assert.equal(seasonal.position, null);
+  assert.equal(seasonal.position, position);
   assert.equal(seasonal.eta, null);
   assert.equal(seasonal.sharedProgress, sharedProgress);
   assert.equal(expireRouteStatus(seasonal, routeStatusDeadline(seasonal)).sharedProgress, undefined);
@@ -42,4 +42,29 @@ test('seasonal notice uses operational facts only when the declared service and 
   assert.deepEqual(seasonalServiceFacts(content, planner, now), { departures: '11:00', stops: ['The lake'] });
   assert.equal(seasonalServiceFacts({ ...content, 'seasonal.stops': 'Another stop' }, planner, now), null);
   assert.equal(seasonalServiceFacts(content, { ...planner, title: 'Another tour' }, now), null);
+});
+
+test('stationary seasonal GPS keeps the real fix and time through delay and reconnect', () => {
+  const now = Date.parse('2026-12-18T14:40:11Z');
+  const fix = { vehicleId: 'van', lat: 42.06775, lng: 19.51283, updatedAt: new Date(now).toISOString() };
+  const data = { mapVersion: 135, snapshotMapVersion: 121, snapshot: { positions: [fix] },
+    stopped: true, journey: { movement: 'Heading to: wrong stop' } };
+  const live = routePublicStatus(data, now);
+  assert.equal(live.position, fix);
+  assert.equal(live.stopped, true);
+  assert.equal(live.movement, null);
+  assert.equal(live.journey, null);
+  assert.equal(live.eta, null);
+  for (const status of [expireRouteStatus(live, now, true), expireRouteStatus(live, now + 90000),
+    routePublicStatus(data, now + 3600000)]) {
+    assert.equal(status.position, null);
+    assert.equal(status.lastKnown, fix);
+    assert.equal(status.stopped, true);
+    assert.equal(status.observedAt, fix.updatedAt);
+    assert.equal(routeStatusDeadline(status), null);
+  }
+  const moving = routePublicStatus({ ...data, stopped: false }, now);
+  assert.equal(moving.stopped, false);
+  assert.equal(expireRouteStatus(moving, now + 3600000).lastKnown, fix);
+  assert.equal(routePublicStatus(data, now - 1).lastKnown, null);
 });

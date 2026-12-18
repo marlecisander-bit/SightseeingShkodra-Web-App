@@ -2,24 +2,31 @@ import { freshRoutePosition, lastKnownRoutePosition, routeEta, routeLivePosition
 import { withinTrackingHours } from './service-hours';
 import type { readPublicMap } from './public-map-server';
 
-const historyMs = 600_000;
+const closedHistoryMs = 600_000;
+
+function retainFix(age: number, closed: boolean) {
+  return age >= 0 && (!closed || age < closedHistoryMs);
+}
 
 export function routePublicStatus(data: Awaited<ReturnType<typeof readPublicMap>>, now = Date.now()) {
   const observed = lastKnownRoutePosition(data?.snapshot.positions[0], now);
   const closed = withinTrackingHours(data?.serviceHours ?? null, new Date(now)) === false;
   const versionMismatch = data?.snapshotMapVersion != null && String(data.snapshotMapVersion) !== String(data.mapVersion);
-  const position = closed || versionMismatch ? null : freshRoutePosition(observed, now);
-  const lastKnown = observed && !position && now - Date.parse(observed.updatedAt) < historyMs ? observed : null;
+  // Coordinates belong to the vehicle. Journey and ETA belong to a route version.
+  const position = closed ? null : freshRoutePosition(observed, now);
+  const journey = position && !versionMismatch ? data?.journey ?? null : null;
+  const lastKnown = observed && !position && retainFix(now - Date.parse(observed.updatedAt), closed) ? observed : null;
   return {
     mapVersion: data?.mapVersion ?? null,
     closed,
     position,
     lastKnown,
     observedAt: observed?.updatedAt ?? null,
-    movement: position ? data?.journey?.movement ?? null : null,
-    eta: position ? routeEta(data?.journey) : null,
-    journey: position ? data?.journey ?? null : null,
-    ...(!closed && data?.sharedProgress && freshRoutePosition(observed, now)
+    stopped: !!(position || lastKnown) && data?.stopped === true,
+    movement: journey?.movement ?? null,
+    eta: journey ? routeEta(journey) : null,
+    journey,
+    ...(position && data?.sharedProgress
       ? { sharedProgress: data.sharedProgress } : {}),
   };
 }
@@ -33,7 +40,8 @@ export function expireRouteStatus(status: RouteStatus, now = Date.now(), disconn
   return {
     ...status,
     position,
-    lastKnown: !position && age >= 0 && age < historyMs ? observed : null,
+    lastKnown: !position && retainFix(age, status.closed) ? observed : null,
+    stopped: !!observed && retainFix(age, status.closed) && status.stopped,
     movement: position ? status.movement : null,
     eta: position ? status.eta : null,
     journey: position ? status.journey : null,
@@ -43,5 +51,7 @@ export function expireRouteStatus(status: RouteStatus, now = Date.now(), disconn
 
 export function routeStatusDeadline(status: RouteStatus) {
   const observed = status.position ?? status.lastKnown;
-  return observed ? Date.parse(observed.updatedAt) + (status.position || status.sharedProgress ? routeLivePositionMs : historyMs) : null;
+  if (!observed) return null;
+  if (status.position || status.sharedProgress) return Date.parse(observed.updatedAt) + routeLivePositionMs;
+  return status.closed ? Date.parse(observed.updatedAt) + closedHistoryMs : null;
 }
