@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
       { source: "/shkodra-a-symphony-of-faith-and-harmony-discover-local-culture", destination: "/explore/centre", permanent: true },
       { source: "/behind-the-gold-leaf-the-venetian-soul-of-shkodra", destination: "/explore/venetian-mask-factory", permanent: true },
       { source: "/unlocking-the-past-shkodras-essential-museums", destination: "/explore/marubi-national-museum-of-photography", permanent: true },
+      { source: "/mappa_percorso", destination: "/it/route", permanent: true },
+      { source: "/the-stone-backbone-of-history-unveiling-the-secrets-of-ura-e-mesit", destination: "/explore/bridge", permanent: true },
       // Preserve the existing www.app alias contract for every nonmarketing path.
       { source: "/:path*", destination: "https://sightseeingshkodra.app/:path*", permanent: false, has: [{type: "host", value: "www\\.sightseeingshkodra\\.app"}] },
     ];

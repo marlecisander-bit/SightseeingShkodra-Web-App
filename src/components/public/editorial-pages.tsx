@@ -22,6 +22,8 @@ export function ExploreView({home,c,places=websitePlaces(c)}: {home?: Homepage; 
     <h1><PublicText text={c['explorePage.title']}/></h1>
     <p className="p-lead"><PublicText text={c['explorePage.text']}/></p>
     {places.map((place,index) => {
+      const guideHref = place.link.startsWith("/explore/") || (!place.aliases && home?.content[`explore-${place.id}`])
+        ? `/explore/${place.id}` : null;
       const query = typeof place.lat === 'number' && typeof place.lng === 'number'
         ? `${place.lat},${place.lng}`
         : `${place.name}, ${place.location || 'Shkodra, Albania'}`;
@@ -32,7 +34,9 @@ export function ExploreView({home,c,places=websitePlaces(c)}: {home?: Homepage; 
         <div>
           <p className="p-eyebrow"><PublicText text={place.tag}/></p>
           <div className="p-guide-title">
-            <h2><PublicText text={place.name}/></h2>
+            <h2>{guideHref
+              ? <Link href={guideHref} prefetch={false} style={{color:'inherit',textDecoration:'none'}}><PublicText text={place.name}/></Link>
+              : <PublicText text={place.name}/>}</h2>
             <a className="p-guide-map-pin" href={mapsUrl} target="_blank" rel="noopener noreferrer"
               aria-label={`Open ${place.name} in Google Maps`}>
               <RouteControlIcon name="stops"/>
@@ -41,8 +45,8 @@ export function ExploreView({home,c,places=websitePlaces(c)}: {home?: Homepage; 
           <p className="p-lead"><PublicText text={place.text}/></p>
           <ExpandableText text={place.detail}/>
           <div className="p-button-group">
-            {(place.link.startsWith("/explore/") || !place.aliases && home?.content[`explore-${place.id}`])
-              ? <ActionLink href={`/explore/${place.id}`}><PublicText text={c['labels.guide']}/></ActionLink>
+            {guideHref
+              ? <ActionLink href={guideHref}><PublicText text={c['labels.guide']}/><span className="p-screen-reader-only"> — <PublicText text={place.name}/></span></ActionLink>
               : <p className="p-preview"><PublicText text={"Full visitor guide coming soon."}/></p>}
             <BookButton />
           </div>
