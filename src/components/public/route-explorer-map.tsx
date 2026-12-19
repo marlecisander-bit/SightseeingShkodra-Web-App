@@ -188,10 +188,30 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     const instance = map.current;
     if (!instance || !surface.current) return;
     const canvas = surface.current;
-    const tiles = L.tileLayer(tileUrl, { maxZoom: 19, attribution, referrerPolicy: 'strict-origin' });
+    // Keep the original image requests, even when the browser's HTTP cache is disabled.
+    const early = canvas.previousElementSibling?.shadowRoot;
+    const images = new Map(Array.from(early?.querySelectorAll('img') ?? [], img => [img.src, img] as const));
+    class RouteTiles extends L.TileLayer {
+      createTile(coords: L.Coords, done: L.DoneCallback) {
+        const url = this.getTileUrl(coords);
+        const img = images.get(url);
+        if (!img) return super.createTile(coords, done);
+        images.delete(url);
+        img.removeAttribute('style');
+        const finish = () => done(img.naturalWidth ? undefined : new Error('Tile unavailable'), img);
+        if (img.complete) queueMicrotask(finish);
+        else {
+          img.addEventListener('load', finish, { once:true });
+          img.addEventListener('error', finish, { once:true });
+        }
+        return img;
+      }
+    }
+    const tiles = new RouteTiles(tileUrl, { maxZoom: 19, attribution, referrerPolicy: 'strict-origin' });
     tiles.on('tileerror', () => canvas.setAttribute('data-tiles', 'unavailable'));
     tiles.on('tileload', () => canvas.removeAttribute('data-tiles'));
     tiles.addTo(instance);
+    images.clear();
     // Release the temporary layer after Leaflet has adopted the cached images.
     const frame = requestAnimationFrame(() => onMapStart?.(true));
     return () => { cancelAnimationFrame(frame); tiles.remove(); };

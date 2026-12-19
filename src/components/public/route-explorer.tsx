@@ -27,9 +27,8 @@ type MapProps = ComponentProps<typeof import('./route-explorer-map').default>;
 // Route values are numeric data attributes only. Shadow DOM keeps the temporary
 // images separate from React's hydration tree. Client navigation skips this step.
 const paintMap = `(() => {
-  const host = document.currentScript.parentElement;
-  requestAnimationFrame(() => {
-    if (!host.isConnected || host.nextElementSibling || !host.dataset.bounds) return;
+    const host = document.currentScript.parentElement.querySelector('[data-bounds]');
+    if (!host || host.nextElementSibling || !host.dataset.bounds) return;
     const w = host.clientWidth, h = host.clientHeight;
     if (w <= 88 || h <= 78) return;
     const [south, west, north, east] = host.dataset.bounds.split(',').map(Number);
@@ -63,7 +62,6 @@ const paintMap = `(() => {
     credit.textContent = '© OpenStreetMap contributors';
     credit.style.cssText = 'position:absolute;bottom:5px;left:8px;background:white;font:12px sans-serif;padding:2px 7px;border-radius:10px';
     root.append(credit);
-  });
 })();`;
 
 function InitialMap({routes, stops, pois, boarding}: MapProps) {
@@ -80,7 +78,6 @@ function InitialMap({routes, stops, pois, boarding}: MapProps) {
   return <div data-bounds={bounds.every(Number.isFinite) ? bounds.join(',') : undefined}
     style={{position:'absolute', inset:0, overflow:'hidden', pointerEvents:'none'}}>
     <p className={styles.loading} role="status"><PublicText text={"Loading map…"}/></p>
-    <script dangerouslySetInnerHTML={{__html: paintMap}} />
   </div>;
 }
 
@@ -557,6 +554,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
           setReset(value => value + 1);
         }}><RouteControlIcon name="route"/><span>{publicT('Fit full route')}</span></button>
       </nav>
+      {!preview && <script dangerouslySetInnerHTML={{__html: paintMap}} />}
     </div>
   </main>;
 }
