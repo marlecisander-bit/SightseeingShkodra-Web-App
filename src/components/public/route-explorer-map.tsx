@@ -21,7 +21,7 @@ type Props = {
   visitor: { coordinate: Coordinate; accuracy: number } | null; centerVisitor: boolean; locationTarget?: Coordinate;
   onSelect: (id: string) => void;
   stopPopup?: ReactNode;
-  onMapStart?: (started: boolean) => void;
+  onTilesAdopted?: (started: boolean) => void;
   onDismissStop?: () => void;
   attachStopNames?: boolean;
   showRouteDirection?: boolean;
@@ -69,7 +69,7 @@ const stopPhotoSizes = '80px';
 const selectedStopPhotoSizes = '120px';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, stopPopup, onMapStart, onDismissStop, attachStopNames = false, showRouteDirection = false, numberedStops = false, progress, parkedAt }: Props) {
+export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, stopPopup, onTilesAdopted, onDismissStop, attachStopNames = false, showRouteDirection = false, numberedStops = false, progress, parkedAt }: Props) {
   const [popupHost] = useState(() => document.createElement('div'));
   const popupId = stopPopup ? selected : null;
   const dismissStop = useEffectEvent(() => onDismissStop?.());
@@ -210,12 +210,40 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     const tiles = new RouteTiles(tileUrl, { maxZoom: 19, attribution, referrerPolicy: 'strict-origin' });
     tiles.on('tileerror', () => canvas.setAttribute('data-tiles', 'unavailable'));
     tiles.on('tileload', () => canvas.removeAttribute('data-tiles'));
-    tiles.addTo(instance);
-    images.clear();
-    // Release the temporary layer after Leaflet has adopted the cached images.
-    const frame = requestAnimationFrame(() => onMapStart?.(true));
-    return () => { cancelAnimationFrame(frame); tiles.remove(); };
-  }, [onMapStart]);
+    // Leave the painted basemap in place under Leaflet's interactive overlays
+    // until the first movement. A changed layout or view uses Leaflet immediately.
+    const view = early?.querySelector<HTMLElement>('[data-view]')?.dataset.view;
+    const [width, height, zoom, x, y] = view?.split(',').map(Number) ?? [];
+    const size = instance.getSize();
+    const center = instance.project(instance.getCenter(), Math.round(instance.getZoom()));
+    const aligned = images.size && width === size.x && height === size.y && zoom === instance.getZoom()
+      && Math.abs(center.x - x) < 1 && Math.abs(center.y - y) < 1;
+    const credit = early?.querySelector('a');
+    let frame = 0;
+    const adopt = () => {
+      instance.off('movestart resize', adopt);
+      early?.removeEventListener('error', adopt, true);
+      canvas.style.backgroundColor = '';
+      if (aligned) instance.attributionControl.removeAttribution(attribution);
+      tiles.addTo(instance);
+      images.clear();
+      frame = requestAnimationFrame(() => onTilesAdopted?.(true));
+    };
+    if (aligned) {
+      canvas.style.backgroundColor = 'transparent';
+      if (credit) credit.hidden = true;
+      instance.attributionControl.addAttribution(attribution);
+      instance.on('movestart resize', adopt);
+      early?.addEventListener('error', adopt, true);
+      if (Array.from(images.values()).some(img => img.complete && !img.naturalWidth)) adopt();
+    } else adopt();
+    return () => {
+      cancelAnimationFrame(frame);
+      instance.off('movestart resize', adopt);
+      early?.removeEventListener('error', adopt, true);
+      tiles.remove();
+    };
+  }, [onTilesAdopted]);
 
   useEffect(() => {
     const instance = map.current;

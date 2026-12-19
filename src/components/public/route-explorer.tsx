@@ -47,6 +47,7 @@ const paintMap = `(() => {
     if (!(left >= 0 && top >= 0 && right <= 2**z && bottom <= 2**z)) return;
     const root = host.attachShadow({mode:'open'});
     const layer = document.createElement('div');
+    layer.dataset.view = [w,h,zoom,cx,cy].join(',');
     layer.style.cssText = 'position:absolute;inset:0;transform-origin:0 0;transform:scale('+scale+')';
     root.append(layer);
     for (let i=left; i<right; i++) for (let j=top; j<bottom; j++) {
@@ -61,7 +62,7 @@ const paintMap = `(() => {
     const credit = document.createElement('a');
     credit.href = 'https://www.openstreetmap.org/copyright';
     credit.textContent = '© OpenStreetMap contributors';
-    credit.style.cssText = 'position:absolute;bottom:5px;left:8px;background:white;font:12px sans-serif;padding:2px 7px;border-radius:10px';
+    credit.style.cssText = 'pointer-events:auto;position:absolute;bottom:5px;left:8px;background:white;font:12px sans-serif;padding:2px 7px;border-radius:10px';
     root.append(credit);
 })();`;
 
@@ -87,14 +88,14 @@ const InteractiveMap = lazy(() => import('./route-explorer-map'));
 
 function Map(props: MapProps) {
   const [ready, setReady] = useState(false);
-  const [started, setStarted] = useState(false);
+  const [adopted, setAdopted] = useState(false);
   useEffect(() => {
     const task = setTimeout(() => setReady(true), 0);
     return () => clearTimeout(task);
   }, []);
   return <>
-    {!started && <InitialMap {...props} />}
-    {ready && <Suspense fallback={null}><InteractiveMap {...props} onMapStart={setStarted} /></Suspense>}
+    {!adopted && <InitialMap {...props} />}
+    {ready && <Suspense fallback={null}><InteractiveMap {...props} onTilesAdopted={setAdopted} /></Suspense>}
   </>;
 }
 
