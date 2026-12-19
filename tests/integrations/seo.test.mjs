@@ -102,3 +102,15 @@ test("page canonical and private response headers agree with crawl policy", asyn
  assert.equal(globalHeaders['Referrer-Policy'],'strict-origin-when-cross-origin');
  assert.equal(rules.find(rule=>rule.source==='/admin/:operatorId/live-map/workspace').headers.find(header=>header.key==='X-Frame-Options').value,'SAMEORIGIN');
 });
+
+test('guide language, identity and breadcrumb links stay on the same localized route', () => {
+  for (const locale of ['en','it','de','es']) {
+    const origin = 'https://example.com';
+    const base = origin + (locale === 'en' ? '' : '/' + locale);
+    const [page, crumbs] = guideStructuredData(origin,'lake','Lake','View',locale)['@graph'];
+    assert.equal(page.inLanguage,locale);
+    assert.equal(page['@id'],base+'/explore/lake');
+    assert.equal(page.breadcrumb['@id'],crumbs['@id']);
+    assert.deepEqual(crumbs.itemListElement.map(c => c.item),[locale==='en'?origin+'/':base,base+'/explore',page.url]);
+  }
+});

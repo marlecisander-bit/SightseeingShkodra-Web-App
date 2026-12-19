@@ -1,3 +1,4 @@
+import { publicCopy } from '@/modules/content/public-locales/copy';
 import { localizedMetadata, requestPublicLocale } from '@/modules/content/public-locales/metadata';
 import { localizedPath } from '@/modules/content/public-locales/routing';
 import { PublicText } from '@/components/public/public-locale';
@@ -37,6 +38,7 @@ export default async function Guide({ params }: Props) {
   const { slug } = await params;
   const { place, content } = await guide(slug);
   const c = await getPublishedWebsite();
+  const locale = await requestPublicLocale();
   const { origin } = seoConfig();
   return (
     <main id="main-content" className="p-subpage p-container">
@@ -50,8 +52,9 @@ export default async function Guide({ params }: Props) {
               guideStructuredData(
                 origin,
                 slug,
-                content.title,
-                content.metaDescription ?? content.text.slice(0, 160),
+                publicCopy(locale, content.title),
+                publicCopy(locale, content.metaDescription ?? content.text.slice(0, 160)),
+                locale,
               ),
             ),
           }}

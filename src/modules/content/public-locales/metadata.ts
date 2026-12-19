@@ -21,6 +21,7 @@ export async function localizedMetadata(metadata: Metadata): Promise<Metadata> {
   });
   return {
     ...metadata, title, description,
+    ...(original && { metadataBase: new URL(original.origin) }),
     ...(url && { alternates: { ...metadata.alternates, canonical: url,
       ...(original && typeof metadata.robots === 'object' && metadata.robots?.index && { languages: languageAlternates(original) }),
     } }),
