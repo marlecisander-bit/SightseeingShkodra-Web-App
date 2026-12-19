@@ -24,7 +24,7 @@ function TextBlock({ text, collapsedLines = { mobile: 4, tablet: 5, desktop: 6 }
   const id = useId();
   const ref = useRef<HTMLParagraphElement & HTMLQuoteElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const [overflows, setOverflows] = useState(false);
+  const [overflows, setOverflows] = useState<boolean | null>(null);
   const limits = typeof collapsedLines === "number"
     ? { mobile: collapsedLines, tablet: collapsedLines, desktop: collapsedLines }
     : collapsedLines;
@@ -61,7 +61,7 @@ function TextBlock({ text, collapsedLines = { mobile: 4, tablet: 5, desktop: 6 }
     "--tablet-lines": limits.tablet,
     "--desktop-lines": limits.desktop,
   } as CSSProperties}>
-    <Tag ref={ref} id={id} className={`${styles.text}${className ? ` ${className}` : ""}`} data-collapsed={overflows && !expanded ? "true" : undefined}>{localized}</Tag>
+    <Tag ref={ref} id={id} className={`${styles.text}${className ? ` ${className}` : ""}`} data-measuring={overflows === null && localized.trim() ? "true" : undefined} data-collapsed={overflows && !expanded ? "true" : undefined}>{localized}</Tag>
     {overflows && <button type="button" className={styles.toggle} aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(value => !value)}>{t(expanded ? lessLabel : moreLabel)}</button>}
   </div>;
 }

@@ -31,3 +31,19 @@
 .toggle:focus-visible { outline:3px solid var(--ss-focus); outline-offset:3px; }
 @media(max-width:1023px) { .root > .text { --visible-lines:var(--tablet-lines); } }
 @media(max-width:767px) { .root > .text { --visible-lines:var(--mobile-lines); } }
+
+/* Keep the desktop image and guide heading stable while the first
+   overflow check runs. Without scripting, show the full article. */
+@media (min-width:701px) and (scripting:enabled) {
+  :global(.p-guide-story) .root > .text[data-measuring=true] {
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:var(--visible-lines);
+    overflow:hidden;
+  }
+  :global(.p-guide-story) .root:has(> .text[data-measuring=true])::after {
+    content:"";
+    display:block;
+    height:48px;
+  }
+}

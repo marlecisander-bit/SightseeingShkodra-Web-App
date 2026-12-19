@@ -80,7 +80,8 @@ const nextConfig: NextConfig = {
   images: {
     // Retain the default small widths and bridge the jump from 384 to 640
     // for high-density stop portraits and tour cards.
-    deviceSizes: [640, 672, 750, 828, 1080, 1200, 1920, 2048, 3840],
+    // Fill the gap between laptop and full HD for the full-width hero.
+    deviceSizes: [640, 672, 750, 828, 1080, 1200, 1366, 1440, 1600, 1920, 2048, 3840],
     imageSizes: [32, 48, 64, 96, 128, 256, 384, 480, 544],
     qualities: [75, 85], formats: ["image/avif", "image/webp"], remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/website-media/**", search: "" }] },
   experimental: {
