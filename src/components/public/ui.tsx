@@ -38,6 +38,12 @@ export function SectionHeading({
     </div>
   );
 }
+export function preloadMedia(src:string, alt:string, sizes?:string, quality?:number) {
+    const image = getImageProps({src,alt,fill:true,quality,sizes:sizes ?? "(max-width: 700px) 100vw, 50vw",
+      unoptimized:src.startsWith("https://") && !/^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/website-media\/[^?]+$/.test(src)}).props;
+    preload(image.src,{as:'image',imageSrcSet:image.srcSet,imageSizes:image.sizes,fetchPriority:'high'});
+}
+
 export function Media({
   src,
   alt,
@@ -60,9 +66,7 @@ export function Media({
   // The first experience can be the mobile LCP instead of the background.
   // Share Next's exact candidates so the head hint and img reuse one request.
   if (priority && !mobileSrc) {
-    const image = getImageProps({src,alt,fill:true,quality,sizes:sizes ?? "(max-width: 700px) 100vw, 50vw",
-      unoptimized:src.startsWith("https://") && !/^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/website-media\/[^?]+$/.test(src)}).props;
-    preload(image.src,{as:'image',imageSrcSet:image.srcSet,imageSizes:image.sizes,fetchPriority:'high'});
+    preloadMedia(src, alt, sizes, quality);
   }
   return (
     <div className={`p-media ${className}`}>
@@ -112,9 +116,9 @@ export function Footer({ content = initialWebsiteContent, googleReviewsUrl = '' 
        <div className="p-footer-inner">
          <HomeLink className="p-footer-logo" aria-label="Sightseeing Shkodra homepage"><BrandLogo /></HomeLink>
          {socials.length>0&&<div className="p-footer-social" aria-label="Social and review platforms">{socials.map(([id,label,url])=><a key={id} href={url} aria-label={label} title={label} target="_blank" rel="noopener noreferrer"><Image src={'/brand/social/'+id+'.svg'} alt="" width={32} height={32} unoptimized className={id==='getyourguide'?'p-social-wide':undefined}/></a>)}</div>}
-         <Link className="ss-button p-footer-staff" href="/admin"><ButtonContent><PublicText text={"Staff Login"}/></ButtonContent></Link>
+         <Link prefetch={false} className="ss-button p-footer-staff" href="/admin"><ButtonContent><PublicText text={"Staff Login"}/></ButtonContent></Link>
          <p className="p-footer-identity"><span>© <PublicText text={c['footer.year']}/> <PublicText text={c['footer.business']}/></span><span><PublicText text={"VAT: "}/><PublicText text={c['footer.vat']}/></span></p>
-         <nav className="p-footer-legal" aria-label="Legal"><Link href="/contact"><PublicText text="Contact us"/></Link><Link href="/privacy-policy"><PublicText text={"Privacy Policy"}/></Link><Link href="/terms-and-conditions"><PublicText text={"Terms & Conditions"}/></Link></nav>
+         <nav className="p-footer-legal" aria-label="Legal"><Link prefetch={false} href="/contact"><PublicText text="Contact us"/></Link><Link prefetch={false} href="/privacy-policy"><PublicText text={"Privacy Policy"}/></Link><Link prefetch={false} href="/terms-and-conditions"><PublicText text={"Terms & Conditions"}/></Link></nav>
        </div>
       </footer>
     </>

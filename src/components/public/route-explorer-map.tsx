@@ -299,8 +299,44 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       addPin('boarding', boarding.coordinate, numberedStops && index >= 0 ? String(index + 1) : '●',
         boarding.name, numberedStops ? undefined : stops[index]?.design);
     }
+    // Keep boarding fixed. Shift only the screen icon of overlapping stops,
+    // leaving the route geometry, coordinates and directions unchanged.
+    function separateStops() {
+      if (!instance || !numberedStops) return;
+      const placed: L.Point[] = [];
+      const ids = ['boarding', ...stops.map(stop => stop.id).filter(id => id !== 'boarding')];
+      for (const id of ids) {
+        const pin = markers.get(id);
+        const icon = pin?.getElement();
+        if (!pin || !icon) continue;
+        const point = instance.latLngToContainerPoint(pin.getLatLng());
+        const offsets = [L.point(0, 0)];
+        for (const other of placed) {
+          const dx = other.x - point.x, dy = other.y - point.y;
+          if (Math.abs(dx) < 46 && Math.abs(dy) < 46) {
+            offsets.push(L.point(dx + 46, 0), L.point(dx - 46, 0),
+              L.point(0, dy + 46), L.point(0, dy - 46));
+          }
+        }
+        const size = instance.getSize();
+        const shift = offsets.sort((a,b) => a.distanceTo([0,0]) - b.distanceTo([0,0])).find(offset => {
+          const target = point.add(offset);
+          if ((offset.x || offset.y) && (target.x < 22 || target.y < 22 ||
+              target.x > size.x - 22 || target.y > size.y - 22)) return false;
+          return placed.every(other => Math.abs(other.x-target.x) >= 46 || Math.abs(other.y-target.y) >= 46);
+        }) ?? L.point(0,0);
+        placed.push(point.add(shift));
+        icon.style.marginLeft = (shift.x - 22) + 'px';
+        icon.style.marginTop = (shift.y - 22) + 'px';
+      }
+    }
+    instance.on('zoomend resize', separateStops);
+    separateStops();
     placeLabels();
-    return () => { group.remove(); markers.clear(); markerLabels.clear(); };
+    return () => {
+      instance.off('zoomend resize', separateStops);
+      group.remove(); markers.clear(); markerLabels.clear();
+    };
   }, [attachStopNames, boarding, numberedStops, pois, routes, stops]);
 
   useEffect(() => {
@@ -389,11 +425,20 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     const marker = popupId ? pins.current.get(popupId) : null;
     if (!instance || !marker) return;
     overview.current = false;
+    const popupOffset = (): L.Point => {
+      const icon = marker.getElement();
+      return L.point(parseFloat(icon?.style.marginLeft || '-22') + 22, parseFloat(icon?.style.marginTop || '-22'));
+    };
     const popup = L.popup({
       className: styles.stopPopup, closeOnClick: false, closeOnEscapeKey: false,
-      closeButton: false, offset: [0, -22], minWidth: 0, maxWidth: 320,
+      closeButton: false, offset: popupOffset(), minWidth: 0, maxWidth: 320,
       autoPanPaddingTopLeft: [8, 8], autoPanPaddingBottomRight: [8, 36],
     }).setLatLng(marker.getLatLng()).setContent(popupHost);
+    function syncOffset() {
+      popup.options.offset = popupOffset();
+      popup.update();
+    }
+    instance.on('zoomend resize', syncOffset);
     function outside(event: MouseEvent) {
       if (event.target instanceof Node && !popup.getElement()?.contains(event.target)) dismissStop();
     }
@@ -424,6 +469,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       observer.disconnect();
       document.removeEventListener('click', outside, true);
       document.removeEventListener('keydown', escape, true);
+      instance.off('zoomend resize', syncOffset);
       popup.remove();
     };
   }, [popupId, popupHost, boarding, stops, routes, pois]);

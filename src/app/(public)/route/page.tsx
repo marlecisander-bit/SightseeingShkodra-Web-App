@@ -31,14 +31,20 @@ export default async function RoutePage({searchParams}: {searchParams:Promise<{d
     const {content} = await getWebsitePublication();
     return <RouteExplorer {...routeDemo(scenario)} content={{...content,'departures.showOnHomepage':'true'}} />;
   }
-  const pin = typeof departure==='string' ? await readDepartureRoutePin(departure).catch(()=>null) : null;
-  const [products, places, meeting, content] = await Promise.all([
-    getBookableProducts().catch(() => []), getPublicDestinations().catch(() => []), getCurrentMeetingPoint(), getWebsitePublication().then(result => result.content),
+  // The GPS read only depends on the assigned departure and product.
+  const routeData = Promise.all([
+    typeof departure === 'string' ? readDepartureRoutePin(departure).catch(() => null) : null,
+    getBookableProducts().catch(() => []),
+  ]).then(async ([pin, products]) => {
+    const product = pin ? products.find(offer => offer.slug === pin.slug) : activePublicOffer(products);
+    const version = pin?.version ?? product?.seasonRouteVersion ?? undefined;
+    const requireAssignedRoute = !!departure || version !== undefined || usesFixedDepartureItinerary(products);
+    const tracking = departure && !pin ? null : await readPublicMap(undefined,true,version,!pin && !gpsStream);
+    return { pin, product, version, requireAssignedRoute, tracking };
+  });
+  const [{pin, product, version, requireAssignedRoute, tracking}, places, meeting, content] = await Promise.all([
+    routeData, getPublicDestinations().catch(() => []), getCurrentMeetingPoint(), getWebsitePublication().then(result => result.content),
   ]);
-  const product = pin ? products.find(offer=>offer.slug===pin.slug) : activePublicOffer(products);
-  const version = pin?.version ?? product?.seasonRouteVersion ?? undefined;
-  const requireAssignedRoute = !!departure || version !== undefined || usesFixedDepartureItinerary(products);
-  const tracking = departure && !pin ? null : await readPublicMap(undefined,true,version,!pin && !gpsStream);
   const planner: DayPlannerData = {
     date: plannerClock().date, title: product?.title ?? 'View tickets',
     product: product && { slug: product.slug, mode: product.mode, minutes: product.minutes },

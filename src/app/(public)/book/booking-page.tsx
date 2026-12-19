@@ -1,4 +1,6 @@
-import { localizedMetadata } from '@/modules/content/public-locales/metadata';
+import { localizedPath } from '@/modules/content/public-locales/routing';
+import { publicCopy } from '@/modules/content/public-locales/copy';
+import { localizedMetadata, requestPublicLocale } from '@/modules/content/public-locales/metadata';
 import { PublicLink as Link, PublicText } from "@/components/public/public-locale";
 import {notFound} from 'next/navigation';
 import {getBookableProducts,resolveBookableProduct} from '@/modules/booking/products-server';
@@ -7,7 +9,7 @@ import {getCurrentMeetingPoint} from '@/modules/booking/meeting-point-server';
 import {getTourInclusions} from '@/modules/content/tour-details-server';
 import {isPublicTourPublished} from '@/modules/content/sitemap-server';
 import {getWebsitePublication,getPublishedWebsite} from '@/modules/content/website-server';
-import {editorialMetadata} from '@/modules/content/seo';
+import {editorialMetadata, safeJsonLd, seoConfig} from '@/modules/content/seo';
 import {BookingFlow,BookingProvider} from '@/components/public/booking';
 import {pausedDailyTicket} from '@/components/public/seasonal-booking-copy';
 import {BookingDialogFrame} from '@/components/public/booking-dialog-frame';
@@ -19,8 +21,8 @@ export async function generateMetadata(){
  return localizedMetadata(editorialMetadata('/book','bookPage',content,published&&product));
 }
 export default async function Book({searchParams,overlay=false}:{searchParams:Promise<Query>;overlay?:boolean}){
- const [{productId,date,adult,child,infant},content,products,meeting,inclusions]=await Promise.all([
-  searchParams,getPublishedWebsite(),getBookableProducts().catch(()=>[]),getCurrentMeetingPoint(),getTourInclusions(),
+ const [{productId,date,adult,child,infant},content,products,meeting,inclusions,locale]=await Promise.all([
+  searchParams,getPublishedWebsite(),getBookableProducts().catch(()=>[]),getCurrentMeetingPoint(),getTourInclusions(),requestPublicLocale(),
  ]);
  if(productId!==undefined&&(typeof productId!=='string'||!productId))notFound();
  const product=productId?await resolveBookableProduct(productId,true):activePublicOffer(products);
@@ -30,7 +32,16 @@ export default async function Book({searchParams,overlay=false}:{searchParams:Pr
  const count=(value:string|undefined,fallback:number)=>value&&/^\d{1,2}$/.test(value)?Number(value):fallback;
  const passengers={adult:Math.max(1,count(adult,1)),child:count(child,0),infant:count(infant,0)};
  const guests=passengers.adult+passengers.child+passengers.infant;
+ const {origin,index}=seoConfig();
+ const trip = !overlay && index && origin && product && product.active !== false && !productId && !seasonal ? {
+   '@context':'https://schema.org', '@type':'TouristTrip',
+   name:publicCopy(locale,product.title),
+   description:product.card?.description ? publicCopy(locale,product.card.description) : undefined,
+   url:origin+localizedPath('/book',locale),
+   provider:{'@type':'Organization','@id':origin+'/#organization',name:content['footer.business']||'Sightseeing Shkodra'},
+ } : null;
  const page=<main id={overlay?undefined:"main-content"} className="p-subpage p-container p-book-page p-ticket-app">
+  {trip && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(trip)}}/>}
   <header className="p-ticket-intro">
    <h1><PublicText text={product?.title??'Book your tour'}/></h1>
    {product&&<p><PublicText text={seasonal?.validity??reservationLabel(product)}/></p>}
@@ -44,7 +55,7 @@ export default async function Book({searchParams,overlay=false}:{searchParams:Pr
   <details className="p-ticket-other"><summary><PublicText text={"Other experiences"}/></summary><ul>{products.filter(offer=>offer.id!==product?.id).map(offer=><li key={offer.id}>{offer.active===false?
    <><strong><PublicText text={offer.title}/></strong> · <PublicText text={pausedDailyTicket(offer)?.returnLabel||offer.unavailableMessage||'Currently unavailable'}/></>:
    <Link replace={overlay} scroll={false} data-checkout-switch={overlay||undefined} href={`/book?productId=${offer.id}`}><PublicText text={offer.title}/></Link>}</li>)}</ul></details>
-  <nav aria-label="Booking help" className="p-ticket-help"><Link href="/booking/manage" target={overlay?"_blank":undefined}><PublicText text={"Find my booking"}/></Link><Link href="/faq" target={overlay?"_blank":undefined}><PublicText text={"Booking help"}/></Link></nav>
+  <nav aria-label="Booking help" className="p-ticket-help"><Link prefetch={false} href="/booking/manage" target={overlay?"_blank":undefined}><PublicText text={"Find my booking"}/></Link><Link prefetch={false} href="/faq" target={overlay?"_blank":undefined}><PublicText text={"Booking help"}/></Link></nav>
  </main>;
  return overlay?<BookingDialogFrame title={product?.title??"Book your tour"}>{page}</BookingDialogFrame>:page;
 }
