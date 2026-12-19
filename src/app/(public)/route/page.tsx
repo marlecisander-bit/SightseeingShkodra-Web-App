@@ -1,3 +1,4 @@
+import { isolatedRouteDemo, routeDemo } from '@/modules/tracking/route-demo';
 import { gpsStream } from '@/modules/tracking/gps-stream';
 import { localizedMetadata } from '@/modules/content/public-locales/metadata';
 import { PublicText } from '@/components/public/public-locale';
@@ -24,8 +25,12 @@ export async function generateMetadata() {
   const { content, published } = await getWebsitePublication();
   return localizedMetadata(editorialMetadata('/route', 'routePage', content, published));
 }
-export default async function RoutePage({searchParams}: {searchParams:Promise<{departure?:string}>}) {
-  const {departure} = await searchParams;
+export default async function RoutePage({searchParams}: {searchParams:Promise<{departure?:string;scenario?:string}>}) {
+  const {departure,scenario} = await searchParams;
+  if (!departure && isolatedRouteDemo()) {
+    const {content} = await getWebsitePublication();
+    return <RouteExplorer {...routeDemo(scenario)} content={{...content,'departures.showOnHomepage':'true'}} />;
+  }
   const pin = typeof departure==='string' ? await readDepartureRoutePin(departure).catch(()=>null) : null;
   const [products, places, meeting, content] = await Promise.all([
     getBookableProducts().catch(() => []), getPublicDestinations().catch(() => []), getCurrentMeetingPoint(), getWebsitePublication().then(result => result.content),
