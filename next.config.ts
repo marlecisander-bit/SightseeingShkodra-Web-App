@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Send descriptions and canonical links in the initial head, even on dynamic pages.
+  htmlLimitedBots: /.*/,
   poweredByHeader: false,
   async redirects() {
     // Exact retired public entry points only; never match customer/token routes.

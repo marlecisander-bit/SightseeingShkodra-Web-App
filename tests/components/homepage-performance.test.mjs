@@ -15,8 +15,11 @@ test('server hero preload matches picture candidates with mutually exclusive mob
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(Hero))),d=dom.window.document;
  try{const hints=[...d.querySelectorAll('link[rel="preload"][as="image"]')];assert.equal(hints.length,2);
  const image=d.querySelector('picture img'),source=d.querySelector('picture source');
- assert.equal(hints[0].media,'(max-width:599px)');assert.equal(hints[1].media,'(min-width:600px)');
- assert.equal(hints[0].getAttribute('imagesrcset'),source.srcset);assert.equal(hints[1].getAttribute('imagesrcset'),image.srcset);
+ // React can emit high priority preloads first. Match by media, not DOM order.
+ const mobile=hints.find(h=>h.media==='(max-width:599px)'),desktop=hints.find(h=>h.media==='(min-width:600px)');
+ assert.ok(mobile);assert.ok(desktop);assert.equal(mobile.media,source.media);
+ assert.equal(mobile.getAttribute('fetchpriority'),'low');assert.equal(desktop.getAttribute('fetchpriority'),'high');
+ assert.equal(mobile.getAttribute('imagesrcset'),source.srcset);assert.equal(desktop.getAttribute('imagesrcset'),image.srcset);
  for(const hint of hints)assert.equal(hint.getAttribute('imagesizes'),'100vw');assert.equal(image.getAttribute('loading'),'eager');assert.equal(image.getAttribute('fetchPriority'),'high');
  }finally{dom.window.close();}
 });

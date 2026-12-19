@@ -21,6 +21,7 @@ type Props = {
   visitor: { coordinate: Coordinate; accuracy: number } | null; centerVisitor: boolean; locationTarget?: Coordinate;
   onSelect: (id: string) => void;
   stopPopup?: ReactNode;
+  denseMapMedia?: string;
   onTilesAdopted?: (started: boolean) => void;
   onDismissStop?: () => void;
   attachStopNames?: boolean;
@@ -69,7 +70,7 @@ const stopPhotoSizes = '80px';
 const selectedStopPhotoSizes = '120px';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, stopPopup, onTilesAdopted, onDismissStop, attachStopNames = false, showRouteDirection = false, numberedStops = false, progress, parkedAt }: Props) {
+export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, stopPopup, denseMapMedia, onTilesAdopted, onDismissStop, attachStopNames = false, showRouteDirection = false, numberedStops = false, progress, parkedAt }: Props) {
   const [popupHost] = useState(() => document.createElement('div'));
   const popupId = stopPopup ? selected : null;
   const dismissStop = useEffectEvent(() => onDismissStop?.());
@@ -215,7 +216,12 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
         return img;
       }
     }
-    const tiles = new RouteTiles(tileUrl, { maxZoom: 19, attribution, referrerPolicy: 'strict-origin' });
+    // Match the initial basemap and preserve zoom 19 without requesting level 20.
+    const dense = denseMapMedia && window.matchMedia(denseMapMedia).matches;
+    const tiles = new RouteTiles(tileUrl, {
+      maxZoom: 19, attribution, referrerPolicy: 'strict-origin',
+      ...(dense && { tileSize: 128, zoomOffset: 1, maxNativeZoom: 18 }),
+    });
     tiles.on('tileerror', () => canvas.setAttribute('data-tiles', 'unavailable'));
     tiles.on('tileload', () => canvas.removeAttribute('data-tiles'));
     // Leave the painted basemap in place under Leaflet's interactive overlays
@@ -251,7 +257,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       early?.removeEventListener('error', adopt, true);
       tiles.remove();
     };
-  }, [onTilesAdopted]);
+  }, [denseMapMedia, onTilesAdopted]);
 
   useEffect(() => {
     const instance = map.current;
