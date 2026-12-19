@@ -23,6 +23,13 @@ export function splitPublicPath(pathname: string | null | undefined): { locale: 
   return locale !== 'en' && publicPath(path) ? { locale, path } : { locale: 'en', path: pathnameValue };
 }
 
+// Missing pages have no registered route. Keep the server locale for their
+// header and footer without making the unknown path eligible for rewriting.
+export function publicViewLocale(pathname: string, initial: PublicLocale): PublicLocale {
+  const { locale, path } = splitPublicPath(pathname);
+  return publicPath(path) ? locale : initial;
+}
+
 export function localizedPath(href: string, locale: PublicLocale): string {
   if (!href.startsWith('/') || href.startsWith('//')) return href;
   const suffixStart = href.search(/[?#]/);

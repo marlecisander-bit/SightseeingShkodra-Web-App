@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { languageAlternates, localizedPath, publicLocales, splitPublicPath } from '../../src/modules/content/public-locales/routing.ts';
+import { languageAlternates, localizedPath, publicLocales, publicViewLocale, splitPublicPath } from '../../src/modules/content/public-locales/routing.ts';
 import { formatPublicCopy, publicCopy, relocalizePublicCopy } from '../../src/modules/content/public-locales/copy.ts';
 import { publicLegalCopy } from '../../src/modules/content/public-locales/legal-copy.ts';
 import { bookingMoney, passengerCaption } from '../../src/components/public/booking-presentation.ts';
@@ -47,4 +47,12 @@ test('hreflang gives all equivalent shareable paths plus the original English de
     es: origin + '/es/explore/lake',
     'x-default': origin + '/explore/lake',
   });
+});
+
+test('missing pages retain their request locale without authorizing new localized paths', () => {
+  assert.equal(publicViewLocale('/it/missing-example', 'it'), 'it');
+  assert.equal(localizedPath('/it/missing-example', 'es'), '/it/missing-example');
+  assert.equal(publicViewLocale('/de/contact', 'it'), 'de');
+  assert.equal(publicViewLocale('/contact', 'it'), 'en');
+  assert.equal(localizedPath('/it/admin', 'es'), '/it/admin');
 });

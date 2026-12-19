@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useRef, useSyncExternalStore, typ
 import { publicCopy, formatPublicCopy, relocalizePublicCopy } from '@/modules/content/public-locales/copy';
 import { bookingMoney, passengerCaption } from './booking-presentation';
 import type { PassengerKey } from '@/modules/booking/passengers';
-import { localizedPath, publicLocales, splitPublicPath, type PublicLocale } from '@/modules/content/public-locales/routing';
+import { localizedPath, publicLocales, publicViewLocale, splitPublicPath, type PublicLocale } from '@/modules/content/public-locales/routing';
 
 const Locale = createContext<PublicLocale | null>(null);
 const changeEvent = 'shkodra:locale';
@@ -24,7 +24,7 @@ function subscribe(notify: () => void) {
 export function PublicLocaleProvider({ initial, children }: { initial: PublicLocale; children: ReactNode }) {
   const pathname = usePathname();
   const locale = useSyncExternalStore(subscribe,
-    () => splitPublicPath(window.location.pathname || pathname).locale, () => initial);
+    () => publicViewLocale(window.location.pathname || pathname, initial), () => initial);
   useEffect(() => {
     document.documentElement.lang = locale;
     return () => { document.documentElement.lang = 'en'; };
