@@ -25,7 +25,12 @@ export function HomepageStopPortraits({ stops, learnLabel }: { stops: RouteStop[
     label: stop.name,
     name: stop.name,
     number: index + 1,
-    place: stop.place,
+    // Route places can also contain the full visitor guide and CMS media.
+    // Only serialize the fields the stop selector and its detail card read.
+    place: stop.place && {
+      id: stop.place.id, name: stop.place.name, text: stop.place.text,
+      link: stop.place.link, image: stop.place.image, alt: stop.place.alt,
+    },
     state: 'upcoming',
     eta: '',
     ...(stop.photo

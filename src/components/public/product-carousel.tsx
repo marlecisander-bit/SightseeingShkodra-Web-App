@@ -21,8 +21,9 @@ export function ProductCarousel({children,titles}:{children:ReactNode;titles:str
     setView(old=>Object.keys(next).every(key=>old[key as keyof typeof old]===next[key as keyof typeof next])?old:next);
   },[]);
   useEffect(()=>{
-    measure();
-    if(typeof ResizeObserver==="undefined")return;
+    // ResizeObserver delivers the initial size after layout, avoiding a
+    // synchronous layout read during hydration and a second identical pass.
+    if(typeof ResizeObserver==="undefined"){measure();return;}
     const observer=new ResizeObserver(measure);if(rail.current)observer.observe(rail.current);
     return()=>observer.disconnect();
   },[measure,titles.length]);
