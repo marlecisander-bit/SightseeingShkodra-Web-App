@@ -1,0 +1,168 @@
+/* Unified visual system; existing structures and CMS content remain authoritative. */
+.public-site .p-header, .public-site .p-header-solid { height:calc(var(--p-header-height) + env(safe-area-inset-top)); padding-top:calc(10px + env(safe-area-inset-top)); padding-bottom:10px; background:var(--ss-route-red); color:var(--ss-white); border-color:transparent; }
+.public-site .p-brand-logo { width:170px; }
+.public-site .p-header :is(a,button):focus-visible { outline-color:var(--ss-yellow); }
+.public-site .p-navigation a:hover { text-decoration:underline; text-underline-offset:6px; }
+.public-site .p-button { min-height:var(--ss-button-height); font-weight:700; }
+.public-site .p-button-booking { background:var(--ss-yellow); border-color:var(--ss-yellow); color:var(--ss-charcoal); }
+.public-site .p-button-booking:hover { background:var(--ss-yellow-hover); border-color:var(--ss-yellow-hover); }
+.public-site .p-button-booking:active { background:var(--ss-yellow-active); border-color:var(--ss-yellow-active); }
+.public-site :is(.p-stop-preview,.p-ticket,.p-booking-dialog,.p-tracking-shell) { border-radius:var(--ss-radius); box-shadow:var(--ss-shadow); }
+.public-site .p-stop-preview { overflow:hidden; }
+.public-site .p-stepper { border-radius:var(--ss-radius-control); }
+.public-site .p-route-note { border-color:var(--ss-turquoise-ink); border-radius:var(--ss-radius); }
+.public-site .p-route-note > span, .public-site .p-map-cross { color:var(--ss-turquoise-ink); }
+.public-site .p-section-heading .p-eyebrow::before { content:''; display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--ss-yellow); margin-right:var(--ss-space-2); }
+.public-site [data-destination=lake] { --destination:var(--ss-destination-lake); }
+.public-site [data-destination=castle] { --destination:var(--ss-destination-castle); }
+.public-site [data-destination=centre] { --destination:var(--ss-destination-centre); }
+.public-site [data-destination=bridge] { --destination:var(--ss-destination-bridge); }
+.public-site .p-stop-number { display:grid; place-items:center; min-width:36px; height:36px; border-radius:50%; background:var(--destination,var(--ss-sand)); color:var(--ss-charcoal); font-weight:700; }
+.public-site [data-destination=centre] .p-stop-number { color:var(--ss-white); }
+.public-site .p-route-list button[aria-pressed=true] { border-bottom-color:var(--destination,var(--ss-primary)); background:var(--ss-cream); }
+.public-site .p-stop-preview[data-destination] { border-top:4px solid var(--destination,var(--ss-primary)); }
+.public-site .p-progress { flex-wrap:wrap; }
+.public-site em { font-style:normal; }
+@media(max-width:900px) { .public-site .p-navigation.is-open { top:100%; background:var(--ss-primary); color:var(--ss-white); } }
+@media(max-width:700px) {
+ .public-site { --p-gutter:16px; --p-header-height:68px; }
+ .public-site .p-header,.public-site .p-header-solid { height:calc(var(--p-header-height) + env(safe-area-inset-top)); gap:6px; }
+ .public-site .p-brand-logo { width:104px; }
+
+}
+
+.public-site .p-navigation a[aria-current=page] { text-decoration:underline; text-decoration-color:var(--ss-yellow); text-decoration-thickness:3px; text-underline-offset:7px; }
+
+.public-site .p-screen-reader-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+/* Hero V2: one viewport composition; content can grow on short screens. */
+.public-site .p-header-home:not(.p-header-solid){background:transparent;border-color:transparent;text-shadow:0 1px 8px #0009}
+.public-site .p-header{transition:background-color 250ms ease;border-bottom-color:transparent}
+.public-site .p-navigation a[aria-current]{text-decoration:none;position:relative}
+.public-site .p-nav-label{display:inline-block;position:relative}
+.public-site .p-navigation a[aria-current] .p-nav-label::after{content:"";position:absolute;height:3px;border-radius:2px;background:var(--ss-yellow);left:0;right:0;bottom:-7px}
+.public-site .p-header .p-brand-logo{width:210px}
+.public-site .p-navigation .p-menu-back{display:none}
+.public-site .p-menu-backdrop{display:none}
+@media(min-width:901px) and (max-width:1100px){
+ .public-site .p-header{gap:14px}
+ .public-site .p-header .p-brand-logo{width:190px}
+ .public-site .p-navigation{gap:12px}
+}
+/* Keep the CMS photograph natural; readability support follows glyphs only,
+   rather than stacking dark gradients across the photograph. */
+.public-site .p-header-home:not(.p-header-solid) .p-menu-toggle,
+.public-site .p-header-home:not(.p-header-solid){text-shadow:0 1px 2px #000,0 0 3px #000b}
+@media(prefers-reduced-motion:reduce){.public-site .p-header{transition:none}}
+
+/* One mobile/tablet photo fills the stable visible viewport, including Discover.
+   Content can extend it on short screens without clipping controls. */
+@media(max-width:900px){
+ .public-site .p-header-home{padding-inline:max(var(--p-gutter),env(safe-area-inset-left)) max(var(--p-gutter),env(safe-area-inset-right))}
+ .public-site .p-header-home .p-menu-toggle{margin-left:auto;min-width:44px;min-height:44px}
+ /* The photo covers the content rows without contributing intrinsic height.
+    A bounded subject region separates copy from the commercial controls. */
+ .public-site .p-header .p-brand-logo{width:190px}
+ .public-site .p-menu-toggle{font-size:28px;line-height:1;cursor:pointer}
+ .public-site .p-menu-backdrop{display:block;position:fixed;inset:0;z-index:29;width:100%;height:100%;border:0;padding:0;background:rgba(0,0,0,.12);cursor:pointer}
+ .public-site .p-navigation.is-open{background:rgba(83,8,32,.97);backdrop-filter:blur(12px);padding-bottom:calc(24px + env(safe-area-inset-bottom));scrollbar-gutter:stable}
+ .public-site .p-navigation.is-open>*{flex-shrink:0}
+ .public-site .p-header-back{display:none}
+ .public-site .p-navigation .p-menu-back{display:block}
+ .public-site:has(>.p-home) .p-navigation.is-open{top:100%}
+}
+@media(max-width:700px){.public-site .p-header .p-brand-logo{width:145px}}
+/* Crop expendable sky from the portrait photo while keeping its proportions.
+   The bottom anchor brings the vehicle above the price without a taller hero. */
+/* Landscape retains the landscape photograph in the same bounded region. */
+
+.p-passengers{display:grid;gap:12px;width:100%}.p-passengers>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.p-passengers small{display:block;font-size:12px}.p-passengers .p-stepper{width:140px;min-height:44px}.p-passengers .p-stepper button{min-width:44px;min-height:44px}
+
+/* One shared photographic ending, including the CTA and footer navigation. */
+.public-site .p-planner-trigger { border:0; background:transparent; color:inherit; font:inherit; text-align:left; padding:0; width:100%; min-height:44px; cursor:pointer; }
+.public-site .p-planner-trigger:focus-visible { outline:3px solid var(--ss-focus); outline-offset:5px; }
+.public-site .p-planner-trigger:hover strong { text-decoration:underline; }
+.public-site .p-planner-dialog { width:min(520px,calc(100% - 32px)); max-height:80svh; overflow:auto; border:1px solid var(--ss-border); border-radius:var(--ss-radius); padding:24px; color:var(--ss-ink); background:var(--ss-white); }
+.p-planner-dialog::backdrop { background:#0006; }
+.public-site .p-planner-dialog h2 { font-size:24px; }
+.public-site .p-planner-dialog form { margin-top:24px; }
+@media(max-width:700px) { .public-site .p-planner-dialog { margin:auto auto 0; width:100%; max-width:100%; border-radius:var(--ss-radius) var(--ss-radius) 0 0; } }
+
+.public-site .p-day-planner > * { min-width:0; }
+.public-site .p-day-planner > a { text-decoration:none; color:inherit; min-height:44px; }
+.public-site .p-day-planner summary { cursor:pointer; min-height:44px; }
+.public-site .p-day-planner > a:hover strong,.public-site .p-day-planner summary:hover strong { text-decoration:underline; }
+.public-site .p-day-planner :is(a,summary):focus-visible { outline:3px solid var(--ss-focus); outline-offset:5px; }
+.public-site .p-day-planner li { font-size:14px; line-height:1.7; }
+@media(max-width:1023px) and (min-width:701px) { .public-site .p-day-planner { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:700px) { .public-site .p-day-planner { grid-template-columns:1fr; } }
+
+/* Live page: operational map first; shared planner and booking remain authoritative. */
+.public-site .p-live-page { padding-top:calc(88px + env(safe-area-inset-top)); }
+.public-site .p-live-page > .p-eyebrow { margin-bottom:8px; }
+.public-site .p-live-page > h1 { font-size:clamp(1.6rem,4vw,2.5rem); line-height:1.15; margin:0 0 12px; }
+.public-site .p-live-page > h1 br { display:none; }
+.public-site .p-live-page > h1 em::before { content:' '; }
+.public-site .p-live-page > .p-lead { font-size:16px; line-height:1.5; margin:0 0 20px; }
+.public-site .p-live-page iframe { height:clamp(340px,62svh,680px); }
+.public-site .p-live-service { margin-top:28px; }
+.public-site .p-live-service h2 { font-size:clamp(1.4rem,3vw,2rem); }
+.public-site .p-live-service .p-day-planner { margin:16px 0; padding:16px; gap:20px; }
+.public-site .p-live-service .p-day-planner small { overflow-wrap:anywhere; }
+.public-site .p-planner-dialog { padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
+@media(min-width:768px) { .public-site .p-live-page { padding-top:104px; } }
+
+@media(min-width:430px) { .public-site .p-live-service .p-day-planner-compact { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* A hidden hero still leaves room for the fixed global navigation. */
+.public-site .p-home-no-hero { padding-top:var(--p-header-height); }
+
+/* Shared transaction presentation; no global bottom action bar. */
+.public-site .p-book-page{max-width:1180px;}
+.public-site .p-flow{max-width:none;width:100%;}
+.public-site .p-flow-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);gap:24px;align-items:start;}
+.public-site .p-flow-main{min-width:0;display:grid;gap:20px;}
+.public-site .p-flow-layout>aside{position:sticky;top:100px;}
+.public-site .p-flow .p-booking-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;}
+.public-site .p-booking-party{display:grid;gap:24px;min-width:0;}
+.public-site .p-flow .p-availability-status{grid-column:1/-1;}
+.public-site .p-contact-fields{display:grid;gap:16px;}
+.public-site .p-booking-confirm{background:var(--brand-red);color:white;}
+.public-site .p-header-back{color:white;white-space:nowrap;font-size:14px;}
+.public-site .p-transaction-action{min-height:48px;width:100%;}
+.public-site .p-flow [role=alert]{padding:12px;border-left:3px solid var(--brand-red);background:var(--brand-red-soft);}
+.public-site .p-flow-layout:has(.p-flow-main>section:only-child){grid-template-columns:1fr;}
+@media(max-width:1000px){.public-site .p-flow .p-booking-fields{grid-template-columns:1fr;}}
+@media(max-width:767px){
+.public-site .p-flow-layout{grid-template-columns:1fr;gap:16px;}
+.public-site .p-flow-layout>aside{position:static;}
+.public-site .p-flow .p-progress{display:flex;gap:12px;font-size:13px;}
+.public-site .p-progress span{width:24px;height:24px;}
+.public-site .p-transaction-action{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:2;box-shadow:0 0 0 8px var(--p-paper);}
+.public-site .p-flow-main{gap:16px;}
+.public-site .p-header-back{white-space:normal;max-width:84px;text-align:center;}
+}
+
+.public-site .p-booking-price strong{display:block;font-size:clamp(22px,3vw,32px);}.public-site .p-booking-price small{display:block;font-size:13px;margin-top:4px;}
+
+.public-site .p-flow-complete .p-flow-layout{grid-template-columns:minmax(0,680px);justify-content:center;}
+
+.public-site .p-flow .p-step-caption{display:none;}.public-site .p-booking-dialog .p-flow{margin-top:0;}
+
+/* Completed steps retain their semantic labels and the shared progress layout. */
+.p-progress li[data-complete=true] span{background:var(--brand-red);color:white}
+@media(max-width:767px){.p-contact-fields:focus-within~.p-transaction-action{position:static;box-shadow:none}}
+
+@media(max-width:767px){.p-flow:not(.p-flow-when) .p-flow-layout>aside{order:-1}}
+
+@media(max-width:767px){.p-book-page>h1,.p-book-page>.p-eyebrow{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.p-book-page .p-flow{margin-top:16px}.p-book-page .p-flow>h2{margin-top:20px}.p-booking-party{gap:16px}}
+
+.public-site .p-booking-action{display:flex;align-items:center;gap:16px;padding-block:12px;background:var(--p-paper)}
+.public-site .p-action-total{flex:0 0 auto;display:grid;gap:4px}.p-action-total>span{font-size:13px}.p-action-total>strong{font-size:20px}
+.public-site .p-booking-action .p-transaction-action{position:static;box-shadow:none;flex:1;width:auto}
+.public-site .p-flow>h2{scroll-margin-top:90px}
+@media(max-width:767px){.public-site .p-booking-action{position:sticky;bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:2}.public-site .p-contact-fields:focus-within~.p-booking-action{position:static}.public-site .p-flow-when .p-flow-layout>aside{display:none}}
+
+/* Shared compact footer. Invitation remains a separate section above it. */
+.public-site .p-legal-page{padding-block:calc(var(--p-header-height) + 40px) 56px;min-height:50vh;}
+.public-site .p-legal-text{white-space:pre-wrap;overflow-wrap:anywhere;max-width:75ch;line-height:1.75;}
+

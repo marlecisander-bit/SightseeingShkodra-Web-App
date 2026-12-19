@@ -1,0 +1,206 @@
+/* Give the hero content more room below the phone header. */
+@media (max-width:599px) and (orientation:portrait) {
+ .public-site #home-hero > :first-child:has(h1) {
+  padding-block-start:calc(var(--hero-header-offset,calc(68px + env(safe-area-inset-top))) + 28px);
+ }
+}
+
+/* The hero uses quick facts; the original descriptions stay in Tour details. */
+.public-site #home-hero #experiences [data-count] > div:has(> article) {
+ grid-template-rows:repeat(5,auto);
+ row-gap:0;
+}
+.public-site #home-hero #experiences [data-count] article {
+ display:grid;
+ grid-row:span 5;
+ grid-template-rows:subgrid;
+ container-type:inline-size;
+ --tour-photo-height:80cqw;
+}
+.public-site #home-hero #experiences article > div:not(:has(> h3)) {
+ grid-row:1;
+ height:var(--tour-photo-height);
+ min-height:0;
+ aspect-ratio:auto;
+}
+.public-site #home-hero #experiences article > div:has(> h3) {
+ display:grid;
+ grid-row:2/span 4;
+ grid-template-rows:subgrid;
+ grid-template-columns:repeat(12,minmax(0,1fr));
+ gap:0 3px;
+ padding:18px 12px 17px;
+}
+.public-site #home-hero #experiences article h3 {
+ grid-row:1;
+ grid-column:1/-1;
+ align-self:start;
+ font-size:clamp(17px,2.5vw,22px);
+ line-height:1.18;
+ margin:0 0 13px;
+}
+.public-site #home-hero #experiences article > div:has(> h3) > p,
+.public-site #home-hero #experiences article [data-summary] > ul,
+.public-site #home-hero #experiences article [data-mobile-amenities] > p,
+.public-site #home-hero #experiences article [data-summary] > div:has(> [data-all-amenities]) > span,
+.public-site #home-hero #experiences article[data-inactive] > div:has(> h3) > div:last-child:not([data-summary]) {
+ display:none;
+}
+.public-site #home-hero #experiences article [data-summary] {display:contents;}
+.public-site #home-hero #experiences article [data-mobile-amenities] {
+ display:block;
+ grid-row:3;
+ grid-column:1/-1;
+ align-self:center;
+}
+.public-site #home-hero #experiences article [data-mobile-amenities] [role="group"] {
+ display:grid;
+ grid-auto-flow:column;
+ grid-auto-columns:minmax(0,44px);
+ gap:clamp(2px,1cqw,4px);
+}
+.public-site #home-hero #experiences article [data-mobile-amenities] button,
+.public-site #home-hero #experiences article [data-all-amenities] {
+ display:grid;
+ place-items:center;
+ width:44px;
+ min-width:44px;
+ min-height:44px;
+ padding:0;
+ border:0;
+ border-radius:11px;
+ background:var(--ss-cream);
+ color:var(--p-red);
+}
+.public-site #home-hero #experiences article [data-mobile-amenities] button {
+  width:100%;
+  min-width:0;
+  min-height:42px;
+ }
+.public-site #home-hero #experiences article [data-mobile-amenities] button[aria-expanded="true"] {
+ background:var(--p-red);
+ color:white;
+}
+.public-site #home-hero #experiences article [data-mobile-amenities] svg {width:21px;height:21px;}
+.public-site #home-hero #experiences article [data-summary] > div:has(> [data-all-amenities]) {
+ display:flex;
+ position:absolute;
+ grid-area:auto;
+ inset-block-start:calc(var(--tour-photo-height) - 54px);
+ inset-inline-end:10px;
+ z-index:2;
+ min-height:0;
+}
+.public-site #home-hero #experiences article [data-all-amenities]:not([hidden]) {
+ position:relative;
+ box-sizing:border-box;
+ height:44px;
+ font-size:0;
+ text-decoration:none;
+ background:var(--p-paper);
+ box-shadow:0 2px 8px rgb(0 0 0 / 24%);
+}
+.public-site #home-hero #experiences article [data-all-amenities]::before {
+ content:"";
+ position:absolute;
+ inset:0;
+ margin:auto;
+ pointer-events:none;
+ width:20px;
+ height:20px;
+ background:currentColor;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5m0-8h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.public-site #home-hero #experiences article > div:has(> h3) > div:has(> [data-product-booking]) {
+ display:flex;
+ grid-row:4;
+ grid-column:1/6;
+ align-items:center;
+ padding:14px 0 0;
+ border:0;
+}
+.public-site #home-hero #experiences article div[data-product-booking] {
+ margin:0;
+ padding:0;
+ gap:0;
+}
+.public-site #home-hero #experiences article div[data-product-booking] strong {
+ font-size:clamp(19px,3vw,24px);
+}
+.public-site #home-hero #experiences article div[data-product-booking] span {font-size:11px;}
+.public-site #home-hero #experiences article :is(a[data-product-booking],button.p-button-booking,[data-phone-details]) {
+ grid-row:4;
+ grid-column:6/-1;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ align-self:center;
+ width:100%;
+ min-height:44px;
+ margin:14px 0 0;
+ padding:7px 8px;
+ white-space:normal;
+ font-size:14px;
+ text-align:center;
+}
+.public-site #home-hero #experiences article[data-inactive] [data-phone-details] {display:none;}
+@media(max-width:599px) and (orientation:portrait) {
+ .public-site #home-hero #experiences [data-count]:not([data-count="1"]) > div:has(> article) {
+  grid-auto-columns:83vw;
+  padding-inline-end:max(0px,calc(17vw - max(16px,env(safe-area-inset-left))));
+ }
+ .public-site #home-hero #experiences [data-count] article {
+  --tour-photo-height:clamp(172px,calc(27svh + 32px),252px);
+ }
+}
+
+.public-site #home-hero #experiences [data-tour-facts] {
+ grid-row:2;
+ grid-column:1/-1;
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:4px 6px;
+ margin:0 0 13px;
+ padding:0;
+ list-style:none;
+}
+.public-site #home-hero #experiences [data-tour-facts] li {
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ border-radius:6px;
+ padding:3px 6px;
+ color:var(--ss-charcoal);
+ background:var(--ss-cream);
+ font-size:11px;
+ font-weight:650;
+ line-height:1.25;
+}
+.public-site #home-hero #experiences [data-tour-facts] svg {
+ width:15px;height:15px;flex:none;color:var(--p-red);
+}
+.public-site #home-hero #experiences article:has([data-tour-facts]) [data-mobile-amenities]
+ :is(button[aria-label="2-hour ticket"],button[aria-label="Full-day ticket"]) {display:none;}
+
+/* The walking pin reaches the top of its SVG view box. */
+.public-site #home-hero #experiences [data-mobile-amenities] button[aria-label="Walking included"] svg {
+ overflow:visible;
+}
+
+.public-site .p-language select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 112px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.public-site .p-language option { color: var(--ss-charcoal); background: white; }
+.public-site .p-ticket-language { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }

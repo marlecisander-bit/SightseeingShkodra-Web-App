@@ -15,6 +15,9 @@
     "test:db": "tsx --test --test-concurrency=2 tests/database/*.test.mjs",
     "test:identity": "tsx --test tests/identity/*.test.mjs",
     "test": "npm run test:components && npm run test:identity && npm run test:integrations && npm run test:db && npm run test:postgres && npm run test:cms-verification",
+    "test:browser": "node --test tests/browser/public-site.mjs",
+    "test:restore": "bash scripts/rehearse-recovery.sh",
+    "audit:all": "npm audit --omit=dev --audit-level=low && npm audit --audit-level=high",
     "test:components": "tsx --test tests/components/*.test.mjs",
     "test:integrations": "tsx --conditions=react-server --test --test-concurrency=2 tests/integrations/*.test.mjs",
     "fixtures:preview": "node scripts/preview-fixtures.mjs",
@@ -52,6 +55,7 @@
     "jsdom": "30.1.3",
     "jsqr": "^1.4.0",
     "pg": "8.23.0",
+    "playwright-core": "1.66.1",
     "pngjs": "^7.0.0",
     "tsx": "4.23.14",
     "typescript": "5.9.3"

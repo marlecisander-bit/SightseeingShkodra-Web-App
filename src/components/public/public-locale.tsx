@@ -1,9 +1,10 @@
 'use client';
 
+import { updatePageMetadata } from './update-page-metadata';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, use, useContext, useEffect, useRef, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
-import { loadPublicCopy, publicCopy, formatPublicCopy, relocalizePublicCopy } from '@/modules/content/public-locales/copy';
+import { loadPublicCopy, publicCopy, formatPublicCopy } from '@/modules/content/public-locales/copy';
 import { bookingMoney, passengerCaption } from './booking-presentation';
 import type { PassengerKey } from '@/modules/booking/passengers';
 import { localizedPath, publicLocales, publicViewLocale, splitPublicPath, type PublicLocale } from '@/modules/content/public-locales/routing';
@@ -117,11 +118,7 @@ export function PublicLanguageSelector({ fallback }: { fallback?: ReactNode } = 
 
 export function replacePublicLanguage(href: string, locale: PublicLocale) {
   const previous = splitPublicPath(window.location.pathname).locale;
-  if (previous !== locale) {
-    document.title = relocalizePublicCopy(document.title, previous, locale);
-    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (description) description.content = relocalizePublicCopy(description.content, previous, locale);
-  }
+  if (previous !== locale) updatePageMetadata(previous, locale);
   window.history.replaceState(window.history.state, '', localizedPath(href, locale));
   window.dispatchEvent(new Event(changeEvent));
 }

@@ -1,0 +1,175 @@
+/* One header and booking action; mobile CTA follows the actual hero action. */
+@media(max-width:900px){
+ .public-site .p-header{--p-header-height:68px;gap:10px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+ .public-site .p-header .p-brand-logo{width:145px}
+ .public-site .p-header .p-wordmark{order:0}
+ .public-site .p-header .p-menu-toggle{order:2;margin-left:0;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0}
+ .public-site .p-header:has(.p-header-back) .p-menu-toggle{margin-left:auto}
+ .public-site .p-header.p-header-home[data-mobile-solid="false"]{background:transparent}
+ .public-site .p-header.p-header-home[data-mobile-solid="true"]{background:var(--ss-route-red);text-shadow:none}
+}
+
+/* Ease phone headline sizing into the unchanged desktop scale. */
+
+/* Homepage information flow; shared Tour, booking and map pages retain their styling. */
+.public-site .p-home .p-section{padding-block:clamp(28px,5vw,64px)}
+.public-site .p-home .p-section-heading{margin-bottom:28px}
+.public-site .p-home-service{background:var(--ss-sand,#fff8ee)}
+.public-site .p-home-service-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.public-site .p-home-service-grid>div{min-width:0}
+.public-site .p-home-service-grid h2{font-size:clamp(28px,3vw,42px);line-height:1.1;margin:0 0 16px}
+.public-site .p-home-service-grid>div>p{max-width:48ch}
+.public-site .p-home-service-grid .p-button{display:flex;width:fit-content;margin-top:20px}
+.public-site .p-home-timetable{border-top:1px solid var(--ss-border);margin-top:24px;padding-top:20px}
+.public-site .p-home-timetable h3{font-size:20px;line-height:1.2;margin:0 0 14px}
+.public-site .p-home-service-summary{margin:16px 0}
+.public-site .p-home-service-summary strong{font-size:20px}
+.public-site .p-home-service-summary small{font-size:13px;display:block;max-width:45ch}
+.public-site .p-home-service iframe{height:320px}
+@media(max-width:900px){
+ .public-site .p-home .p-section-heading{gap:16px;margin-bottom:22px}
+ .public-site .p-home .p-section h2{font-size:clamp(28px,4vw,32px);line-height:1.12}
+ .public-site .p-home-service-grid{grid-template-columns:1fr;gap:24px}
+ .public-site .p-home .p-stop-preview>div{padding:20px}
+ .public-site .p-home .p-stop-preview h3{font-size:24px}
+}
+@media(max-width:900px){
+ .public-site .p-home-service iframe{height:260px}
+ .public-site .p-home .p-route-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .public-site .p-home .p-route-list .p-preview{grid-column:1/-1;margin:0 0 8px}
+ .public-site .p-home .p-route-list button{padding:12px 8px;gap:8px;min-height:64px}
+ .public-site .p-home .p-route-list button small{display:none}
+ .public-site .p-home .p-route-list .p-stop-number{font-size:13px}
+ .public-site .p-home .p-stop-preview>.p-media{height:220px;min-height:0;aspect-ratio:auto}
+ .public-site .p-home .p-route-layout{gap:20px}
+}
+.public-site .p-home>.p-section.p-home-service{padding-block:48px}
+.public-site .p-home-timetable{padding-top:8px;margin-top:16px}
+.public-site .p-home-timetable summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:12px;letter-spacing:.08em}
+.public-site .p-home-timetable summary::after{content:'+';margin-left:auto;font-size:20px}
+.public-site .p-home-timetable[open] summary::after{content:'−'}
+.public-site .p-home-timetable summary:focus-visible{outline:3px solid var(--brand-red);outline-offset:3px}
+@media(max-width:900px){
+ .public-site .p-home>.p-section.p-home-service{padding-block:32px}
+ .public-site .p-home-service .interactive-widget[data-presentation="compact"] iframe{height:240px}
+ .public-site .p-home-service-summary{margin-block:8px 12px}
+ .public-site .p-home-service-summary p{margin-block:8px}
+ .public-site .p-home-service-grid>div>p{line-height:1.5;margin-bottom:12px}
+}
+.public-site .p-home-inline-map{margin-top:12px;border-top:1px solid var(--ss-border)}
+.public-site .p-home-inline-map summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;font-size:14px}
+.public-site .p-home-inline-map summary:focus-visible{outline:3px solid var(--brand-red);outline-offset:3px}
+.public-site .p-home-service-grid>div+div{border:1px solid var(--ss-border);border-radius:var(--ss-radius);padding:20px;background:var(--ss-white,#fff)}
+.public-site .p-home-service-grid>div+div .p-home-timetable{margin-top:0;border-top:0;padding-top:0}
+@media(max-width:900px){.public-site .p-home-service-grid{gap:20px}}
+.public-site .p-home-service-grid[data-live="false"]{grid-template-columns:1fr}
+.public-site .p-home .p-home-service+.p-section{padding-top:64px}
+.public-site .p-home .p-booking-price .p-price-prefix{font-size:.65em;font-weight:400}
+@media(max-width:900px){.public-site .p-home .p-home-service+.p-section{padding-top:40px}}
+
+
+/* Connected published route: flexible columns; vertical timeline below tablet. */
+.public-site .p-home-stops{border-top:1px solid var(--ss-border)}
+/* The divider needs its own inset despite adjacent sections sharing spacing. */
+.public-site .p-home>.p-section.p-home-stops{padding-top:32px}
+@media(max-width:900px){.public-site .p-home>.p-section.p-home-stops{padding-top:24px}}
+.public-site .p-home-route-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px 48px}
+.public-site .p-home-route-heading>div{min-width:0;max-width:65ch}
+.public-site .p-home-route-heading h2{font-size:clamp(28px,3vw,42px);line-height:1.12;margin-bottom:16px}
+.public-site .p-home-route-heading p:last-child{margin-bottom:0}
+.public-site .p-home-route-heading>.p-button{flex:none;max-width:100%}
+.public-site .p-home-stops > ol{list-style:none;padding:0;margin:36px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:24px 0}
+.public-site .p-home-stops > ol > li{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;padding-right:24px}
+.public-site .p-home-stops > ol > li:not(:last-child)::before{content:"";position:absolute;top:22px;left:44px;right:0;height:1px;background:var(--ss-primary-border)}
+.public-site .p-home-stops > ol > li>span{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--ss-primary-border);border-radius:50%;background:var(--ss-primary-soft);color:var(--ss-primary);font-size:13px;font-weight:700}
+.public-site .p-home-stops > ol > li a{font-size:18px;font-weight:600;line-height:1.4;min-height:44px;display:flex;align-items:flex-start;padding-block:8px;overflow-wrap:anywhere}
+.public-site .p-home-stops > ol > li a:hover{color:var(--ss-primary);text-decoration:underline;text-underline-offset:4px}
+.public-site .p-home-stops > ol > li a:focus-visible{outline:3px solid var(--ss-focus);outline-offset:4px;border-radius:4px}
+.public-site .p-route-ticket{margin-top:32px}
+/* One shared footer; its grid reflows without duplicating CMS content. */
+.public-site .p-global-footer{background:var(--ss-charcoal);color:#fff;width:100%;padding:16px var(--p-gutter) max(12px,env(safe-area-inset-bottom))}
+.public-site .p-footer-inner{width:100%;max-width:var(--p-container);margin-inline:auto;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"logo social staff" "identity identity legal";align-items:center;gap:8px 24px}
+.public-site .p-footer-logo{grid-area:logo;display:inline-flex;align-items:center;min-height:44px;width:180px;max-width:100%;justify-self:start}
+.public-site .p-footer-logo img{width:100%;height:auto}
+.public-site .p-footer-social{grid-area:social;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;min-width:0}
+.public-site .p-footer-social a{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:8px}
+.public-site .p-footer-social img{width:24px;height:24px;object-fit:contain;filter:brightness(0) invert(1)}
+.public-site .p-footer-social .p-social-wide{width:36px;height:28px}
+.public-site .p-footer-social a:hover{background:#ffffff20}
+.public-site .p-footer-staff{grid-area:staff;justify-self:end;background:transparent;border:1px solid #ffffff80;color:#fff;min-height:44px;padding:8px 16px;font-size:14px;max-width:100%}
+.public-site .p-footer-staff:hover{background:#fff;color:var(--ss-charcoal)}
+.public-site .p-global-footer a:focus-visible{outline:3px solid var(--ss-yellow);outline-offset:3px}
+.public-site .p-footer-identity{grid-area:identity;margin:0;display:flex;flex-wrap:wrap;gap:0 20px;min-width:0;font-size:13px;line-height:1.5;color:#e5e2e5}
+.public-site .p-footer-identity span{overflow-wrap:anywhere}
+.public-site .p-footer-legal{grid-area:legal;justify-self:end;display:flex;gap:0 20px;flex-wrap:wrap;min-width:0;font-size:13px;line-height:1.5;color:#e5e2e5}
+.public-site .p-footer-legal a{min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
+.public-site .p-footer-legal a:hover{color:var(--ss-yellow)}
+@media(min-width:768px) and (max-width:1000px){
+ .public-site .p-footer-legal{gap:0 12px;font-size:12px}
+}
+@media(max-width:767px){
+ .public-site .p-global-footer{padding-block:8px max(8px,env(safe-area-inset-bottom))}
+ .public-site .p-footer-inner{grid-template-columns:clamp(60px,calc(100vw - 280px),120px) minmax(0,1fr) auto;grid-template-areas:"logo social social" "identity identity identity" "legal legal staff";gap:4px}
+ .public-site .p-footer-logo{width:clamp(60px,calc(100vw - 280px),120px)}
+ .public-site .p-footer-social{gap:0;justify-self:end}
+ .public-site .p-footer-identity{justify-content:space-between;column-gap:8px;font-size:12px}
+ .public-site .p-footer-legal{justify-self:start;gap:0 12px;font-size:12px}
+ .public-site .p-footer-staff{font-size:12px;padding:6px 8px}
+}
+@media(max-width:360px){
+ .public-site .p-global-footer{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+}
+@media(max-width:900px){
+ .public-site .p-home-route-heading{align-items:flex-start;flex-direction:column;gap:24px}
+ .public-site .p-home-stops > ol{grid-template-columns:minmax(0,1fr);gap:0;margin-top:28px}
+ .public-site .p-home-stops > ol > li{flex-direction:row;align-items:flex-start;padding:0 0 20px;gap:16px}
+ .public-site .p-home-stops > ol > li:last-child{padding-bottom:0}
+ .public-site .p-home-stops > ol > li:not(:last-child)::before{top:44px;bottom:0;left:22px;right:auto;width:1px;height:auto}
+ .public-site .p-home-stops > ol > li a{align-items:center;padding-block:8px}
+}
+
+.p-analytics-consent { position: fixed; bottom: 12px; left: 12px; z-index: 110; max-width: min(480px, calc(100vw - 24px)); padding: 12px; background: #fff; color: #252525; border: 1px solid #ddd; border-radius: 12px; box-shadow: 0 4px 20px #0002; }
+.p-analytics-consent p { margin: 0 0 12px; font-size: 14px; }
+.p-analytics-consent button { margin: 4px; }
+
+/* A little more breathing room in the desktop footer. */
+@media(min-width:901px){
+ .public-site .p-global-footer{padding-block:28px max(24px,env(safe-area-inset-bottom));}
+ .public-site .p-footer-inner{row-gap:12px;}
+}
+
+/* One stable header layout for the homepage, sticky state and public pages. */
+.public-site .p-header{padding-inline:0;gap:0;--p-header-height:76px;}
+.public-site .p-header-inner{display:flex;align-items:center;gap:26px;width:100%;max-width:1400px;margin-inline:auto;padding-inline:max(24px,env(safe-area-inset-left)) max(24px,env(safe-area-inset-right));}
+.public-site .p-header .p-brand-logo{width:200px;}
+.public-site .p-header .p-navigation{margin-left:auto;gap:26px;flex:0 1 auto;justify-content:flex-end;font-size:14px;font-weight:600;}
+.public-site .p-header .p-language{display:flex;align-items:center;min-height:44px;font-size:12px;padding:0 0 0 18px;margin:0;white-space:nowrap;}
+.public-site .p-navigation a[aria-current] .p-nav-label::after{height:2px;}
+.public-site .p-header-home:not(.p-header-solid){background:linear-gradient(180deg,rgba(18,25,28,.42),transparent) no-repeat;}
+@media(min-width:1101px){.public-site .p-header .p-menu-toggle{display:none;}.public-site .p-header .p-navigation .p-menu-back{display:none;}}
+@media(max-width:1100px){
+ .public-site .p-header{--p-header-height:68px;height:calc(68px + env(safe-area-inset-top));}
+ .public-site .p-header-inner{gap:12px;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));}
+ .public-site .p-header .p-brand-logo{width:clamp(145px,24vw,190px);}
+ .public-site .p-header .p-header-back{display:none;}
+ .public-site .p-header .p-language{margin-left:auto;border:0;padding:0;order:1;}
+ .public-site .p-header .p-menu-toggle{display:flex;align-items:center;justify-content:center;order:2;margin:0;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;font-size:28px;background:transparent;color:inherit;border:0;}
+ .public-site .p-header .p-navigation{display:none;}
+ .public-site .p-header .p-navigation.is-open{display:flex;position:absolute;inset:100% 0 auto;max-height:calc(100dvh - 68px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;flex-direction:column;align-items:stretch;justify-content:flex-start;margin:0;gap:0;padding:12px max(16px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right));background:var(--ss-route-red);backdrop-filter:none;}
+ .public-site .p-header .p-navigation a{min-height:44px;padding-block:10px;}
+ .public-site .p-header .p-navigation .p-menu-back{display:block;}
+ .public-site .p-header.p-header-home:not(.p-header-solid){background:linear-gradient(180deg,rgba(18,25,28,.42),transparent) no-repeat;}
+ .public-site .p-menu-backdrop{display:block;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.12);border:0;}
+}
+
+/* Public primary booking actions share the header's brand yellow. */
+.public-site .p-button.p-button-booking{background:var(--color-booking-primary);color:var(--ss-charcoal);border:0;border-radius:var(--ss-radius-control);min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-weight:700;}
+.public-site .p-button.p-button-booking:hover:not(:disabled){background:var(--color-booking-hover);}
+.public-site .p-button.p-button-booking:active:not(:disabled){background:var(--color-booking-active);}
+.public-site .p-button.p-button-booking:focus-visible{outline:3px solid var(--ss-charcoal);outline-offset:3px;}
+.public-site .p-button.p-button-booking:disabled{opacity:.55;cursor:not-allowed;}
+
+/* A transparent border lets the padding-box gradient tile into a one-pixel seam. */
+.public-site .p-header.p-header-home{border-bottom:0;background-repeat:no-repeat;}
+/* Homepage mobile booking belongs to the navigation drawer, not a second banner action. */
+
