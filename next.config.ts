@@ -77,7 +77,11 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  images: { qualities: [75, 85], formats: ["image/avif", "image/webp"], remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/website-media/**", search: "" }] },
+  images: {
+    // Retain the default small widths and bridge the jump from 384 to 640
+    // for high-density stop portraits and tour cards.
+    imageSizes: [32, 48, 64, 96, 128, 256, 384, 480, 544],
+    qualities: [75, 85], formats: ["image/avif", "image/webp"], remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/website-media/**", search: "" }] },
   experimental: {
     // Separate map, booking and admin styles while keeping common rules shared.
     cssChunking: { type: 'graph', requestCost: 8000 },
