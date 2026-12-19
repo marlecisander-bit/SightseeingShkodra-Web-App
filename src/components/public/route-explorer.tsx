@@ -4,7 +4,7 @@ import { gpsStream, subscribeGps } from '@/modules/tracking/gps-stream';
 import { PublicAnchor, PublicText, usePublicCopy, usePublicLocale } from '@/components/public/public-locale';
 import { preconnect } from 'react-dom';
 import Image from 'next/image';
-import { Component, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { BookButton, useBooking } from './booking';
 import { RouteControlIcon } from './route-control-icon';
 import { ProductBookingLink } from './product-booking-link';
@@ -52,6 +52,7 @@ const paintMap = `(() => {
     for (let i=left; i<right; i++) for (let j=top; j<bottom; j++) {
       const tile = new Image(256,256);
       tile.alt = '';
+      tile.fetchPriority = Math.abs((i+.5)*256-cx)<256 && Math.abs((j+.5)*256-cy)<256 ? 'high' : 'auto';
       tile.referrerPolicy = 'strict-origin';
       tile.style.cssText = 'position:absolute;max-width:none;left:'+(i*256-cx+w/(2*scale))+'px;top:'+(j*256-cy+h/(2*scale))+'px';
       tile.src = 'https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png';
@@ -64,35 +65,6 @@ const paintMap = `(() => {
     root.append(credit);
 })();`;
 
-// Let the HTML preload scanner discover the central images before CSS finishes.
-// Only advertise the portrait width band where fitBounds selects this tile zoom.
-// Reserve space for both bars, the header and safe areas on short screens.
-function phoneTiles(south: number, west: number, north: number, east: number) {
-  const dx = (east - west) / 360;
-  if (!(dx > 0 && north > south)) return null;
-  const mercator = (lat: number) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
-  const z = Math.round(Math.log2((390 - 88) / (256 * dx)));
-  if (z < 3 || z > 15) return null;
-  const world = 256 * 2 ** z;
-  const minWidth = Math.max(320, Math.ceil(dx * world / Math.SQRT2 + 89));
-  const maxWidth = Math.min(520, Math.floor(dx * world * Math.SQRT2 + 86));
-  const minHeight = Math.max(680, Math.ceil((mercator(south) - mercator(north)) * world / Math.SQRT2 + 440));
-  const media = `(min-width: ${minWidth}px) and (max-width: ${maxWidth}px) and (min-height: ${minHeight}px)`;
-  const centerX = ((west + east) / 2 + 180) / 360 * world;
-  const centerY = (mercator(south) + mercator(north)) * world / 2;
-  const links = [];
-  // A tile at this zoom can be displayed at up to 2^0.25 times its pixel size.
-  const radius = Math.floor(Math.min(minWidth / 2, (minHeight - 360) / 2 - 9) / 2 ** 0.25) - 2;
-  for (let x = Math.floor((centerX-radius)/256); x <= Math.floor((centerX+radius)/256); x++) {
-    for (let y = Math.floor((centerY-radius)/256); y <= Math.floor((centerY+radius)/256); y++) {
-      const url = `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-      links.push(<link key={url} rel="preload" as="image" href={url} media={media}
-        referrerPolicy="strict-origin" fetchPriority="high" />);
-    }
-  }
-  return links;
-}
-
 function InitialMap({routes, stops, pois, boarding}: MapProps) {
   let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
   function include([lat, lng]: Coordinate) {
@@ -104,28 +76,26 @@ function InitialMap({routes, stops, pois, boarding}: MapProps) {
   for (const poi of pois) include(poi.coordinate);
   if (boarding?.coordinate) include(boarding.coordinate);
   const bounds = [south, west, north, east];
-  return <>{phoneTiles(south, west, north, east)}<div data-bounds={bounds.every(Number.isFinite) ? bounds.join(',') : undefined}
+  return <div data-bounds={bounds.every(Number.isFinite) ? bounds.join(',') : undefined}
     style={{position:'absolute', inset:0, overflow:'hidden', pointerEvents:'none'}}>
     <p className={styles.loading} role="status"><PublicText text={"Loading map…"}/></p>
-  </div></>;
+  </div>;
 }
+
+// The initial basemap stays visible while the browser fetches Leaflet.
+const InteractiveMap = lazy(() => import('./route-explorer-map'));
 
 function Map(props: MapProps) {
   const [ready, setReady] = useState(false);
+  const [started, setStarted] = useState(false);
   useEffect(() => {
-    // Allow the browser to paint the header and controls before initializing Leaflet.
     const task = setTimeout(() => setReady(true), 0);
     return () => clearTimeout(task);
   }, []);
-  const [started, setStarted] = useState(false);
-  return <>{!started && <InitialMap {...props} />}{ready && <InteractiveMap {...props} onMapStart={setStarted} />}</>;
-}
-
-function InteractiveMap(props: MapProps) {
-  // Bundle the map with this route, but only evaluate Leaflet in the browser.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const RouteMap: typeof import('./route-explorer-map').default = require('./route-explorer-map').default;
-  return <RouteMap {...props} />;
+  return <>
+    {!started && <InitialMap {...props} />}
+    {ready && <Suspense fallback={null}><InteractiveMap {...props} onMapStart={setStarted} /></Suspense>}
+  </>;
 }
 
 class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
