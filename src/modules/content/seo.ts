@@ -1,3 +1,5 @@
+import { localizedPath, type PublicLocale } from './public-locales/routing';
+import { publicCopy } from './public-locales/copy';
 import type { Metadata, MetadataRoute } from "next";
 export function seoConfig(env = process.env) {
   let origin: string | null = null;
@@ -62,8 +64,9 @@ export function guideStructuredData(
   slug: string,
   title: string,
   description: string,
+  locale: PublicLocale = "en",
 ) {
-  const url = `${origin}/explore/${slug}`;
+  const url = origin + localizedPath(`/explore/${slug}`, locale);
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -73,7 +76,7 @@ export function guideStructuredData(
         url,
         name: title,
         description,
-        inLanguage: "en",
+        inLanguage: locale,
         breadcrumb: { "@id": `${url}#breadcrumb` },
       },
       {
@@ -83,14 +86,14 @@ export function guideStructuredData(
           {
             "@type": "ListItem",
             position: 1,
-            name: "Home",
-            item: `${origin}/`,
+            name: publicCopy(locale, "Home"),
+            item: origin + localizedPath("/", locale),
           },
           {
             "@type": "ListItem",
             position: 2,
-            name: "Explore Shkodra",
-            item: `${origin}/explore`,
+            name: publicCopy(locale, "Explore Shkodra"),
+            item: origin + localizedPath("/explore", locale),
           },
           { "@type": "ListItem", position: 3, name: title, item: url },
         ],

@@ -114,7 +114,7 @@ export function Footer({ content = initialWebsiteContent, googleReviewsUrl = '' 
          {socials.length>0&&<div className="p-footer-social" aria-label="Social and review platforms">{socials.map(([id,label,url])=><a key={id} href={url} aria-label={label} title={label} target="_blank" rel="noopener noreferrer"><Image src={'/brand/social/'+id+'.svg'} alt="" width={32} height={32} unoptimized className={id==='getyourguide'?'p-social-wide':undefined}/></a>)}</div>}
          <Link className="ss-button p-footer-staff" href="/admin"><ButtonContent><PublicText text={"Staff Login"}/></ButtonContent></Link>
          <p className="p-footer-identity"><span>© <PublicText text={c['footer.year']}/> <PublicText text={c['footer.business']}/></span><span><PublicText text={"VAT: "}/><PublicText text={c['footer.vat']}/></span></p>
-         <nav className="p-footer-legal" aria-label="Legal"><Link href="/privacy-policy"><PublicText text={"Privacy Policy"}/></Link><Link href="/terms-and-conditions"><PublicText text={"Terms & Conditions"}/></Link></nav>
+         <nav className="p-footer-legal" aria-label="Legal"><Link href="/contact"><PublicText text="Contact us"/></Link><Link href="/privacy-policy"><PublicText text={"Privacy Policy"}/></Link><Link href="/terms-and-conditions"><PublicText text={"Terms & Conditions"}/></Link></nav>
        </div>
       </footer>
     </>

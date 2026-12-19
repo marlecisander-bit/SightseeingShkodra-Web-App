@@ -31,11 +31,28 @@ export function quoteAvailability(request: AvailabilityRequest, snapshot: Availa
     || price.version !== 1 || price.model !== 'per_guest' || price.currency !== 'EUR'
     || typeof price.unit_price !== 'number' || !Number.isSafeInteger(price.unit_price) || price.unit_price < 0
     || !Number.isSafeInteger(price.unit_price * request.guests)) throw new AvailabilityError('INVALID_CONFIGURATION');
+  const baseTotal = price.unit_price * request.guests;
+  // Checkout only uses the summary as a fallback for legacy responses.
+  // Mixing legacy rows and quoted rows could apply a different departure's fare.
+  const quoted = snapshot.departures.some(d => d.passenger_quote != null);
+  const departures = snapshot.departures.map((departure) => {
+    if (![departure.capacity, departure.committed, departure.held].every((n) => Number.isSafeInteger(n) && n >= 0)) throw new AvailabilityError('INVALID_CONFIGURATION');
+    const remaining = Math.max(0, departure.capacity - departure.committed - departure.held);
+    const passengerQuote = departure.passenger_quote;
+    if (quoted && (!passengerQuote || passengerQuote.currency !== 'EUR' ||
+        !Number.isSafeInteger(passengerQuote.total) || passengerQuote.total < 0)) {
+      throw new AvailabilityError('INVALID_CONFIGURATION');
+    }
+    const seats = request.passengers ? request.passengers.adult + request.passengers.child : request.guests;
+    return { passengerQuote, id: departure.id, startTime: departure.start_time, remaining, available: remaining >= seats };
+  });
+  // Before selection show the lowest bookable group fare. A selected departure
+  // retains its own quote. Legacy snapshots only have a per-guest price.
+  const available = departures.filter(d => d.available);
+  const candidates = available.length ? available : departures;
+  const total = candidates.reduce((lowest, d) =>
+    Math.min(lowest, d.passengerQuote?.total ?? baseTotal), Infinity);
   return { version: 1, productId: request.productId, date: request.date, guests: request.guests,
-    businessDate:snapshot.business_date,nextOperationalDate:snapshot.next_operational_date,categories:snapshot.categories, asOf: snapshot.as_of, currency: 'EUR', unitPrice: price.unit_price, total: price.unit_price * request.guests,
-    departures: snapshot.departures.map((departure) => {
-      if (![departure.capacity, departure.committed, departure.held].every((n) => Number.isSafeInteger(n) && n >= 0)) throw new AvailabilityError('INVALID_CONFIGURATION');
-      const remaining = Math.max(0, departure.capacity - departure.committed - departure.held);
-      return { passengerQuote:departure.passenger_quote, id: departure.id, startTime: departure.start_time, remaining, available: remaining >= (request.passengers ? request.passengers.adult + request.passengers.child : request.guests) };
-    }) };
+    businessDate:snapshot.business_date,nextOperationalDate:snapshot.next_operational_date,categories:snapshot.categories, asOf: snapshot.as_of, currency: 'EUR', unitPrice: price.unit_price, total: Number.isFinite(total) ? total : baseTotal,
+    departures };
 }

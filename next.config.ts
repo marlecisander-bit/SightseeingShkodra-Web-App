@@ -33,6 +33,17 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+      // Limit device policy to marketing documents. Staff QR and driver workflows
+      // have separate camera and location requirements.
+      ...['/', '/book', '/contact', '/explore', '/explore/:slug', '/faq', '/route'].flatMap(path =>
+        ['', '/it', '/de', '/es'].map(prefix => ({
+          source: prefix && path === '/' ? prefix : prefix + path,
+          has: [{ type: 'host' as const, value: '(?:(?:www\\.)?sightseeingshkodra\\.com|127\\.0\\.0\\.1|localhost)' }],
+          headers: [
+            { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
+            { key: 'Content-Security-Policy-Report-Only', value: "base-uri 'self'; object-src 'none'; form-action 'self'" },
+          ],
+        }))),
       ...['/admin/:path*', '/auth/:path*', '/api/:path*', '/booking/:path*', '/dev/:path*', '/your-day', '/credits']
         .map(source => ({ source, headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] })),
       {

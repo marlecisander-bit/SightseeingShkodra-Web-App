@@ -31,6 +31,8 @@ export type AvailabilityQuote = {
   asOf: string;
   currency: "EUR";
   unitPrice: number;
+  /** Lowest available party fare, or lowest sold-out fare. Legacy or empty
+   * snapshots use unitPrice × guests. Use passengerQuote for a selected trip. */
   total: number;
   departures: {
     id: string;

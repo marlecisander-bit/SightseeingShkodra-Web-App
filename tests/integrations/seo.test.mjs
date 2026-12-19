@@ -37,9 +37,9 @@ test("indexing requires explicit production gate and a public HTTPS origin", () 
 });
 test("sitemap publication is independent of operational availability and excludes unpublished pages", () => {
   const published = { published: true, content: {} };
-  assert.deepEqual(publishedSitemapPaths(published, true, []), ['/', '/route', '/explore', '/faq', '/book']);
+  assert.deepEqual(publishedSitemapPaths(published, true, []), ['/', '/route', '/explore', '/faq', '/contact', '/book']);
   assert.deepEqual(publishedSitemapPaths({published:false,content:{}}, false, []), []);
-  assert.deepEqual(publishedSitemapPaths(published, false, []), ['/', '/route', '/explore', '/faq']);
+  assert.deepEqual(publishedSitemapPaths(published, false, []), ['/', '/route', '/explore', '/faq', '/contact']);
   const c = {'legal.privacy.status':'published','legal.privacy.text':'Real policy','legal.terms.status':'draft','legal.terms.text':'Draft terms'};
   const paths = publishedSitemapPaths({published:true,content:c}, true, [{slug:'castle',guidePublished:true},{slug:'castle',guidePublished:true},{slug:'private',guidePublished:false}]);
   assert.ok(paths.includes('/privacy-policy'));assert.ok(!paths.includes('/terms-and-conditions'));
@@ -101,4 +101,30 @@ test("page canonical and private response headers agree with crawl policy", asyn
  assert.equal(globalHeaders['X-Content-Type-Options'],'nosniff');
  assert.equal(globalHeaders['Referrer-Policy'],'strict-origin-when-cross-origin');
  assert.equal(rules.find(rule=>rule.source==='/admin/:operatorId/live-map/workspace').headers.find(header=>header.key==='X-Frame-Options').value,'SAMEORIGIN');
+});
+
+test('guide language, identity and breadcrumb links stay on the same localized route', () => {
+  for (const locale of ['en','it','de','es']) {
+    const origin = 'https://example.com';
+    const base = origin + (locale === 'en' ? '' : '/' + locale);
+    const [page, crumbs] = guideStructuredData(origin,'lake','Lake','View',locale)['@graph'];
+    assert.equal(page.inLanguage,locale);
+    assert.equal(page['@id'],base+'/explore/lake');
+    assert.equal(page.breadcrumb['@id'],crumbs['@id']);
+    assert.deepEqual(crumbs.itemListElement.map(c => c.item),[locale==='en'?origin+'/':base,base+'/explore',page.url]);
+  }
+});
+
+test('device policy preserves Find Me and excludes staff and API routes', async()=>{
+  const {default:config}=await import('../../next.config.ts');
+  const rules=(await config.headers()).filter(rule=>rule.headers.some(h=>h.key==='Permissions-Policy'));
+  for(const path of ['/','/route','/it/book','/es/explore/:slug','/de/contact'])assert.ok(rules.some(r=>r.source===path));
+  for(const rule of rules){
+    assert.doesNotMatch(rule.source,/admin|auth|api|:path/);
+    const host=new RegExp('^'+rule.has[0].value+'$');
+    assert.match('www.sightseeingshkodra.com',host);
+    assert.doesNotMatch('example.com',host);
+    assert.ok(rule.headers.some(h=>h.key==='Permissions-Policy' && h.value==='camera=(), microphone=(), geolocation=(self)'));
+    assert.ok(rule.headers.some(h=>h.key==='Content-Security-Policy-Report-Only'));
+  }
 });

@@ -7,7 +7,7 @@ export function publicLocale(value: string | null | undefined): PublicLocale {
 }
 
 const publicPaths = new Set([
-  '/', '/book', '/booking/manage', '/credits', '/explore', '/faq', '/live',
+  '/', '/book', '/booking/manage', '/contact', '/credits', '/explore', '/faq', '/live',
   '/privacy-policy', '/route', '/terms-and-conditions', '/tour', '/your-day',
 ]);
 
@@ -21,6 +21,13 @@ export function splitPublicPath(pathname: string | null | undefined): { locale: 
   const locale = publicLocale(segment);
   const path = '/' + rest.join('/');
   return locale !== 'en' && publicPath(path) ? { locale, path } : { locale: 'en', path: pathnameValue };
+}
+
+// Missing pages have no registered route. Keep the server locale for their
+// header and footer without making the unknown path eligible for rewriting.
+export function publicViewLocale(pathname: string, initial: PublicLocale): PublicLocale {
+  const { locale, path } = splitPublicPath(pathname);
+  return publicPath(path) ? locale : initial;
 }
 
 export function localizedPath(href: string, locale: PublicLocale): string {

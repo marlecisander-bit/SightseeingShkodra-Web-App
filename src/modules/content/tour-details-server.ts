@@ -1,3 +1,4 @@
+import { publicInclusions } from "./public-inclusions";
 import 'server-only';
 import {cache} from 'react';
 import {createClient} from '@supabase/supabase-js';
@@ -9,6 +10,6 @@ export const getTourInclusions = cache(async ():Promise<Record<string,string>> =
   const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store',signal:AbortSignal.timeout(4000)})}});
   const {data,error}=await client.from('products').select('id,inclusions').eq('operator_id',operator).eq('status','published').eq('type','van_tour').limit(100);
   if(error)return {};
-  return Object.fromEntries((data??[]).filter(p=>typeof p.inclusions==='string'&&p.inclusions.trim()).map(p=>[p.id,p.inclusions]));
+  return Object.fromEntries((data??[]).filter(p=>typeof p.inclusions==='string'&&p.inclusions.trim()).map(p=>[p.id,publicInclusions(p.inclusions)]));
  }catch{return {};}
 });
