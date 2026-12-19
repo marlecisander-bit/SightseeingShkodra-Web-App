@@ -1994,6 +1994,19 @@ body:has(.p-checkout-overlay[open]) {overflow:hidden;}
  overflow:visible;
 }
 
-.public-site .p-language select { min-height: 44px; max-width: 112px; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+.public-site .p-language select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 112px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
 .public-site .p-language option { color: var(--ss-charcoal); background: white; }
 .public-site .p-ticket-language { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
