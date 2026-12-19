@@ -557,52 +557,37 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     const point: Coordinate = docked ?? [displayed.lat, displayed.lng];
     const label = publicCopy(locale,vehicle ? 'Live sightseeing van' : 'Sightseeing van, GPS updates unavailable');
     if (!van.current) {
-      const icon = numberedStops ? document.createElement('span') : document.createElement('img');
+      const icon = document.createElement('img');
       icon.dataset.vanIcon = '';
-      icon.className = numberedStops ? styles.vanBadge : styles.vanMarker;
-      if (icon instanceof HTMLImageElement) {
-        icon.src = '/live-map-workspace/assets/brand/sightseeing-van.svg';
-      } else {
-        icon.setAttribute('role', 'img');
-        const sticker = document.createElementNS('http://www.w3.org/2000/svg','svg');
-        sticker.setAttribute('viewBox','0 0 24 24');
-        sticker.setAttribute('width','22');
-        sticker.setAttribute('height','22');
-        const path = document.createElementNS(sticker.namespaceURI,'path');
-        path.setAttribute('fill','none');
-        path.setAttribute('stroke','white');
-        path.setAttribute('stroke-width','2');
-        path.setAttribute('d','M5 18V6Q5 3 8 3H16Q19 3 19 6V18Z M5 11H19 M8 15H10 M14 15H16 M7 18V21 M17 18V21');
-        sticker.append(path);
-        const heading = document.createElement('span');
-        heading.className = styles.vanHeading;
-        icon.append(sticker, heading);
-      }
+      icon.className = numberedStops ? styles.liveVan : styles.vanMarker;
+      icon.src = numberedStops ? '/brand/live-van.svg' : '/live-map-workspace/assets/brand/sightseeing-van.svg';
       van.current = L.marker(point, {
         icon: L.divIcon({
           html: icon, className: '',
-          iconSize: numberedStops ? [30, 30] : [58, 38],
+          iconSize: numberedStops ? [46, 26] : [58, 38],
         }),
         pane: 'tourVehicle', keyboard: false, interactive: false,
       }).addTo(map.current);
     } else van.current.setLatLng(point);
-    const icon = van.current.getElement()?.querySelector<HTMLElement>('[data-van-icon]');
+    const icon = van.current.getElement()?.querySelector<HTMLImageElement>('[data-van-icon]');
     if (vehicle && !docked) vanDirection.current = routeVehicleDirection(vanDirection.current, vehicle);
     if (icon) {
-      const bearing = vehicle && !docked && vanDirection.current?.fix.updatedAt === vehicle.updatedAt ? vanDirection.current?.bearing : null;
       icon.toggleAttribute('data-docked', Boolean(docked));
       icon.toggleAttribute('data-stale', !vehicle);
+      icon.alt = label;
       if (vehicle) icon.title = label;
       else icon.removeAttribute('title');
-      if (icon instanceof HTMLImageElement) {
-        icon.alt = label;
-        // The illustrated van faces west at zero rotation.
-        if (vehicle) icon.style.rotate = bearing == null ? '' : `${bearing - 270}deg`;
-      } else {
-        icon.setAttribute('aria-label', label);
-        if (bearing == null) icon.style.removeProperty('--van-bearing');
-        else icon.style.setProperty('--van-bearing', `${bearing}deg`);
-        icon.toggleAttribute('data-heading', bearing != null);
+      if (numberedStops) {
+        // Rotate inside Leaflet's positioning layer. Mirror westbound artwork to keep wheels down.
+        const bearing = vanDirection.current?.bearing;
+        if (bearing != null) {
+          icon.style.transform = bearing > 180
+            ? `rotate(${bearing - 270}deg) scaleX(-1)`
+            : `rotate(${bearing - 90}deg)`;
+        } else if (vehicle && !docked) icon.style.removeProperty('transform');
+      } else if (vehicle) {
+        const bearing = !docked && vanDirection.current?.fix.updatedAt === vehicle.updatedAt ? vanDirection.current?.bearing : null;
+        icon.style.rotate = bearing == null ? '' : `${bearing - 270}deg`;
       }
     }
     if (!vehicle || docked) vanDirection.current = null;

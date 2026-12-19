@@ -106,17 +106,8 @@
 }
 
 .numberedBoarding .pinNumber { background: var(--color-booking-primary, #f5c639); }
-.vanBadge {
-  --van-sticker-color: #a61621;
-  position: relative; display: grid; place-items: center;
-  width: 30px; height: 30px;
-}
-.vanHeading { position: absolute; inset: 0; rotate: var(--van-bearing, 0deg); }
-.vanBadge[data-heading] .vanHeading::before {
-  content: ''; position: absolute; top: -6px; left: 50%; translate: -50% 0;
-  border-inline: 4px solid transparent; border-bottom: 6px solid var(--van-sticker-color);
-  filter: drop-shadow(0 -1px white) drop-shadow(0 1px white);
-}
+.liveVan { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: center; }
+.liveVan[data-stale] { filter: grayscale(1); opacity: .75; }
 .stopInfoPhoto {
   float: right; width: min(26%, 80px); height: 68px;
   margin: 0 0 5px 10px; border-radius: 8px; object-fit: cover;
@@ -179,8 +170,6 @@
 .map .marker[data-selected=true] .pinCaption { display: block; }
 .canvas[data-tiles=unavailable] + .tileError { display: block; position: absolute; top: 6px; left: 65px; background:white; padding:5px 8px; font-size:12px; border-radius:8px; }
 .page .map .marker { display:grid; place-items:center; }
-.vanBadge { --van-sticker-color: #132b46; background: var(--van-sticker-color); border: 2px solid white; border-radius: 9px; box-shadow:0 1px 6px #0006; }
-.vanBadge[data-stale] { --van-sticker-color:#535863; border-style: dashed; }
 .marker[data-state]:not([data-state=""]) .pinNumber::after { position:absolute; top:-6px; right:-6px; font-size:11px; border-radius:50%; background:#172f45; color:white; padding:2px 4px; }
 .marker[data-state=departed] .pinNumber::after { content:'✓'; }
 .marker[data-state=next] .pinNumber::after { content:'→'; }
