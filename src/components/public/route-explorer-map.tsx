@@ -335,7 +335,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
         if (!bounds.isValid()) return;
         lastFit.current = reset;
         instance.fitBounds(bounds, {
-          paddingTopLeft: numberedStops ? [44, 30] : [37, top], paddingBottomRight: numberedStops ? [44, 96] : [37, bottom], maxZoom: 15, animate: false,
+          paddingTopLeft: numberedStops ? [44, 30] : [37, top], paddingBottomRight: numberedStops ? [44, 48] : [37, bottom], maxZoom: 15, animate: false,
         });
         placeLabels();
       });
@@ -371,7 +371,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     }
     const marker = selected ? pins.current.get(selected) : undefined;
     const frame = requestAnimationFrame(() => {
-      // Preserve the padded route overview while the sheet resizes. Only a
+      // Preserve the padded route overview while the map resizes. Only a
       // manually positioned map needs to pan back to the selected stop.
       if (marker && (!numberedStops || !overview.current)) {
         overview.current=false;
@@ -392,7 +392,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     const popup = L.popup({
       className: styles.stopPopup, closeOnClick: false, closeOnEscapeKey: false,
       closeButton: false, offset: [0, -22], minWidth: 0, maxWidth: 320,
-      autoPanPaddingTopLeft: [8, 8], autoPanPaddingBottomRight: [8, 74],
+      autoPanPaddingTopLeft: [8, 8], autoPanPaddingBottomRight: [8, 36],
     }).setLatLng(marker.getLatLng()).setContent(popupHost);
     function outside(event: MouseEvent) {
       if (event.target instanceof Node && !popup.getElement()?.contains(event.target)) dismissStop();
