@@ -51,11 +51,21 @@ const paintMap = `(() => {
     layer.style.cssText = 'position:absolute;inset:0;transform-origin:0 0;transform:scale('+scale+')';
     root.append(layer);
     for (let i=left; i<right; i++) for (let j=top; j<bottom; j++) {
+      const name = 'tile-'+z+'-'+i+'-'+j;
+      const source = host.querySelector('picture[slot="'+name+'"] source');
+      const position = 'position:absolute;max-width:none;left:'+(i*256-cx+w/(2*scale))+'px;top:'+(j*256-cy+h/(2*scale))+'px';
+      if (source && matchMedia(source.media).matches) {
+        const slot = document.createElement('slot');
+        slot.name = name;
+        slot.style.cssText = 'display:block;width:256px;height:256px;'+position;
+        layer.append(slot);
+        continue;
+      }
       const tile = new Image(256,256);
       tile.alt = '';
-      tile.fetchPriority = Math.abs((i+.5)*256-cx)<256 && Math.abs((j+.5)*256-cy)<256 ? 'high' : 'auto';
+      tile.fetchPriority = Math.abs((i+.5)*256-cx)<256 && Math.abs((j+.5)*256-cy)<256 ? 'high' : 'low';
       tile.referrerPolicy = 'strict-origin';
-      tile.style.cssText = 'position:absolute;max-width:none;left:'+(i*256-cx+w/(2*scale))+'px;top:'+(j*256-cy+h/(2*scale))+'px';
+      tile.style.cssText = position;
       tile.src = 'https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png';
       layer.append(tile);
     }
@@ -65,6 +75,38 @@ const paintMap = `(() => {
     credit.style.cssText = 'pointer-events:auto;position:absolute;bottom:5px;left:8px;background:white;font:12px sans-serif;padding:2px 7px;border-radius:10px';
     root.append(credit);
 })();`;
+
+// Expose only tiles guaranteed to be in the center of a portrait phone's
+// fitted map. The browser can discover these before CSS establishes the grid.
+function phoneCenter(south: number, west: number, north: number, east: number) {
+  const dx = (east - west) / 360;
+  if (!(dx > 0 && north > south)) return null;
+  const mercator = (lat: number) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
+  const z = Math.round(Math.log2((390 - 88) / (256 * dx)));
+  if (z < 3 || z > 15) return null;
+  const world = 256 * 2 ** z;
+  const minWidth = Math.max(320, Math.ceil(dx * world / Math.SQRT2 + 89));
+  const maxWidth = Math.min(520, Math.floor(dx * world * Math.SQRT2 + 86));
+  // Allow 360px for navigation, safe areas, service notices and the controls.
+  const minHeight = Math.max(680, Math.ceil((mercator(south) - mercator(north)) * world / Math.SQRT2 + 440));
+  const media = `(min-width: ${minWidth}px) and (max-width: ${maxWidth}px) and (min-height: ${minHeight}px)`;
+  const cx = ((west + east) / 2 + 180) / 360 * world;
+  const cy = (mercator(south) + mercator(north)) * world / 2;
+  const radius = Math.floor(Math.min(minWidth / 2, (minHeight - 360) / 2 - 9) / 2 ** 0.25) - 2;
+  const tiles = [];
+  for (let x = Math.floor((cx-radius)/256); x <= Math.floor((cx+radius)/256); x++) {
+    for (let y = Math.floor((cy-radius)/256); y <= Math.floor((cy+radius)/256); y++) {
+      const name = `tile-${z}-${x}-${y}`;
+      tiles.push(<picture key={name} slot={name}>
+        <source media={media} srcSet={`https://tile.openstreetmap.org/${z}/${x}/${y}.png`} />
+        {/* Leaflet reuses these exact image elements on pan and zoom. */}
+        <img width="256" height="256" alt="" fetchPriority="high" referrerPolicy="strict-origin"
+          style={{display:'block',maxWidth:'none'}} src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" />
+      </picture>);
+    }
+  }
+  return tiles;
+}
 
 function InitialMap({routes, stops, pois, boarding}: MapProps) {
   let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
@@ -79,7 +121,8 @@ function InitialMap({routes, stops, pois, boarding}: MapProps) {
   const bounds = [south, west, north, east];
   return <div data-bounds={bounds.every(Number.isFinite) ? bounds.join(',') : undefined}
     style={{position:'absolute', inset:0, overflow:'hidden', pointerEvents:'none'}}>
-    <p className={styles.loading} role="status"><PublicText text={"Loading map…"}/></p>
+    <p className={styles.loading} style={{height:"100%"}} role="status"><PublicText text={"Loading map…"}/></p>
+    {phoneCenter(south, west, north, east)}
   </div>;
 }
 
@@ -103,7 +146,7 @@ class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    return this.state.failed ? <p className={styles.loading} role="status"><PublicText text={"The map is temporarily unavailable. Stops and departures are still available below."}/></p> : this.props.children;
+    return this.state.failed ? <p className={styles.loading} style={{height:"100%"}} role="status"><PublicText text={"The map is temporarily unavailable. Stops and departures are still available below."}/></p> : this.props.children;
   }
 }
 

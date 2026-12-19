@@ -191,12 +191,20 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     // Keep the original image requests, even when the browser's HTTP cache is disabled.
     const early = canvas.previousElementSibling?.shadowRoot;
     const images = new Map(Array.from(early?.querySelectorAll('img') ?? [], img => [img.src, img] as const));
+    for (const slot of early?.querySelectorAll('slot') ?? []) {
+      const picture = slot.assignedElements()[0];
+      const img = picture?.querySelector('img');
+      const url = picture?.querySelector('source')?.srcset;
+      if (img && url) images.set(url, img);
+    }
     class RouteTiles extends L.TileLayer {
       createTile(coords: L.Coords, done: L.DoneCallback) {
         const url = this.getTileUrl(coords);
         const img = images.get(url);
         if (!img) return super.createTile(coords, done);
         images.delete(url);
+        // Moving an image out of a picture drops its source selection.
+        if (img.closest('picture')) img.src = url;
         img.removeAttribute('style');
         const finish = () => done(img.naturalWidth ? undefined : new Error('Tile unavailable'), img);
         if (img.complete) queueMicrotask(finish);
