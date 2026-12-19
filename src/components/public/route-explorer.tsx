@@ -22,12 +22,6 @@ import styles from './route-explorer.module.css';
 
 const emptyRoutes: PublishedMap['routes'] = [];
 
-// Start fetching Leaflet as soon as the public route bundle runs. The dynamic
-// component still owns loading, retry and error handling on client navigation.
-if (typeof document !== 'undefined' && document.querySelector('[data-route-explorer]')) {
-  void import('./route-explorer-map').catch(() => undefined);
-}
-
 const Map = dynamic(() => import('./route-explorer-map'), {
   ssr: false, loading: () => <p className={styles.loading} role="status"><PublicText text={"Loading map…"}/></p>,
 });
