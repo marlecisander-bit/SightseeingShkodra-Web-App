@@ -164,11 +164,12 @@
   background: white; border: 1px solid #283c4826; border-radius: 15px;
   box-shadow: 0 2px 9px #15232e30; overflow: hidden;
 }
-.controls { position: absolute; z-index: 2; bottom: 30px; right: max(10px,env(safe-area-inset-right)); display: grid; }
+.controls { position: absolute; z-index: 2; bottom: 26px; left: 50%; transform: translateX(-50%); display: flex; }
 .controls button,.page .workspace .map :global(.leaflet-control-zoom a) {
   display: grid; place-items: center; width: 44px; height: 44px; border: 0;
 }
-.controls button + button,.map :global(.leaflet-control-zoom a + a) { border-top: 1px solid var(--edge); }
+.workspace .controls button + button { border-left: 1px solid var(--edge); }
+.map :global(.leaflet-control-zoom a + a) { border-top: 1px solid var(--edge); }
 .controls button[aria-pressed=true] { background: var(--ink); color: white; }
 .map :global(.leaflet-control-zoom) { margin-left: max(10px,env(safe-area-inset-left)); }
 .map .pinCaption,.tileError { display: none; }
@@ -214,7 +215,7 @@
 .list button span:last-child { font-size:22px; color:var(--muted); }
 .detail { height:auto; max-height:min(22dvh, 174px); }
 .detail small,.detail strong { display:block; margin-top:3px; font-size:13px; }
-.page .sheet .detail h2 { display:flex; align-items:center; gap:7px; margin:0; font-size:17px; line-height:1.2; }
+.page .detail h2 { display:flex; align-items:center; gap:7px; margin:0; font-size:17px; line-height:1.2; }
 .detail h2 b { min-width:24px; height:24px; font-size:13px; }
 .detail p { margin:5px 0 0; font-size:13px; line-height:1.4; }
 .sheet .actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; padding-top:6px; }
@@ -262,9 +263,25 @@
 }
 @media (max-height:630px) and (orientation:portrait) {
   .workspace[data-expanded=true] .overview { max-height:26dvh; }
-  .workspace[data-expanded=true] .controls { bottom:clamp(4px, 50% - 67px, 18px); }
 }
 
 .overview .summary b small { font-size:11px; font-weight:600; color:var(--muted); }
 .overview .summary button:disabled { opacity:1; justify-content:center; }
 .sheet .estimate { font-size:13px; font-weight:650; text-align:center; padding:3px 0; }
+
+.canvas { container-type: size; }
+.canvas:has(.stopPopup) .marker[data-selected=true] .pinCaption { display: none; }
+.stopPopup :global(.leaflet-popup-content) { margin: 0; }
+.stopPopup :global(.leaflet-popup-content-wrapper) { padding: 0; overflow: hidden; }
+.stopPopup :global(.leaflet-popup-content) > div {
+  width: min(310px, 100cqw - 32px); max-height: max(70px, 100cqh - 148px);
+  overflow: auto; overscroll-behavior: contain; padding: 12px; box-sizing: border-box;
+  font: 14px/1.4 system-ui, sans-serif; color: var(--ink);
+}
+.stopPopup .detail { max-height: none; overflow: visible; display: flow-root; }
+.stopPopup .detail h2 b {
+  display: grid; place-items: center; border-radius: 50%; background: var(--red); color: white;
+}
+.stopPopup .detail p { margin: 5px 0 0; }
+.popupLinks:not(:empty) { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.popupLinks a { font-weight: 650; color: #a8141e; }

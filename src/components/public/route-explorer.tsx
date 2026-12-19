@@ -113,7 +113,6 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
     live, operation, departure ? null : schedule, boarding?.stopId),
     [stops,routes,live,operation,departure,schedule,boarding?.stopId]);
   const nextStop = stopProgress.find(stop => stop.state === 'next');
-  const showStopsCard = !preview && stopProgress.length > 0;
   const currentStop = vehicle ? stopProgress.find(stop => stop.state === 'current') : undefined;
   const featuredStop = vehicle ? currentStop ?? nextStop : undefined;
   const infoIndex = stops.findIndex(stop => stop.id === (inspectedStopId ?? featuredStop?.id));
@@ -283,8 +282,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
     const boardingId = id === 'boarding' || (boarding?.coordinate && id === boarding.stopId);
     const stopId = boardingId ? boarding?.stopId : id;
     if (stopId && stops.some(stop => stop.id === stopId)) {
-      if (showStopsCard) { inspectStop(stopId); return; }
-      setInspectedStopId(stopId);
+      if (!preview) { inspectStop(stopId); return; }
     }
     setFollowingVan(false);
     show(boardingId ? 'boarding' : 'stop', boardingId ? 'boarding' : id);
@@ -306,6 +304,16 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
     setStopsExpanded(open => !open);
   }
   function inspectStop(id: string) {
+    const located = stops.find(stop => stop.id === id)?.coordinate ||
+      (boarding?.stopId === id && boarding.coordinate);
+    if (located && !preview) {
+      close(false);
+      setFollowingVan(false);
+      setStopsExpanded(false);
+      setMobileStopDetails(false);
+      setInspectedStopId(id);
+      return;
+    }
     if (!mobileStopDetails) {
       mobileListOffset.current = mobileStopList.current?.scrollTop ?? 0;
       inspectedControl.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -374,6 +382,19 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
     if (panel) panelClose.current?.focus({ preventScroll: true });
   }, [panel]);
 
+  const stopDetail = infoStop && (mobileStopDetails || inspectedStopId) && (
+    <section ref={stopInfoSection} className={styles.detail} tabIndex={-1} aria-labelledby="stop-heading">
+      {infoPhoto && <Image className={styles.stopInfoPhoto} unoptimized={!safeWebsiteImage(infoPhoto)} src={infoPhoto}
+        alt={infoStop.photo?.alt ?? infoStop.place?.alt ?? ''} width={80} height={68}
+        sizes="80px" quality={85} />}
+      <h2 id="stop-heading"><b>{infoIndex + 1}</b>{infoName}</h2>
+      {showKind && <small>{infoKind}</small>}
+      {(infoEta || infoProgress?.state==='current') && <strong>{infoEta ? publicT('Estimated van arrival')+' · '+publicT(infoEta) : publicT('Van here')}</strong>}
+      {infoText && <p>{infoText}</p>}
+    </section>
+  );
+  const popupOpen = !panel && !mobileStopDetails && !!canvasSelection && !!stopDetail;
+
   return <main id="main-content" data-route-explorer={preview ? undefined : true} className={preview ? `${styles.page} ${styles.preview}` : styles.page}
     onKeyDown={event => {
     if (event.key !== 'Escape') return;
@@ -409,7 +430,15 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
       </header>}
       <div className={styles.map}>
         {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops progress={stopProgress} parkedAt={vehicle && (live.stopped || currentStop) ? [vehicle.lat, vehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
-          selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose} /></MapBoundary>}
+          selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose}
+          onDismissStop={() => setInspectedStopId(null)}
+          stopPopup={popupOpen && <>
+            {stopDetail}
+            <div className={styles.popupLinks}>
+              {infoDirections && <a href={infoDirections} target="_blank" rel="noopener noreferrer">{publicT('Get directions')}</a>}
+              {infoStop?.place?.link?.startsWith('/explore/') && <PublicAnchor className={styles.guideLink} href={infoStop.place.link}>{publicT('Visitor guide')}</PublicAnchor>}
+            </div>
+          </>} /></MapBoundary>}
         <nav className={styles.controls} aria-label={publicT('Map controls')} data-map-obstacle>
           <button type="button" disabled={preview} title={publicT('Find me')} aria-label={publicT('Find me')} onClick={findMe}><RouteControlIcon name="me"/></button>
           <button type="button" disabled={preview} title={publicT('Find van')} aria-label={publicT('Find van')} aria-pressed={followingVan} onClick={() => {
@@ -483,15 +512,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
               </li>;
             })}
           </ol>
-          {mobileStopDetails && infoStop && <section ref={stopInfoSection} className={styles.detail} tabIndex={-1} aria-labelledby="stop-heading">
-            {infoPhoto && <Image className={styles.stopInfoPhoto} unoptimized={!safeWebsiteImage(infoPhoto)} src={infoPhoto}
-              alt={infoStop.photo?.alt ?? infoStop.place?.alt ?? ''} width={80} height={68}
-              sizes="80px" quality={85} />}
-            <h2 id="stop-heading"><b>{infoIndex + 1}</b>{infoName}</h2>
-            {showKind && <small>{infoKind}</small>}
-            {(infoEta || infoProgress?.state==='current') && <strong>{infoEta ? publicT('Estimated van arrival')+' · '+publicT(infoEta) : publicT('Van here')}</strong>}
-            {infoText && <p>{infoText}</p>}
-          </section>}
+          {mobileStopDetails && stopDetail}
         </div>
         <div className={styles.actions}>
           {(mobileStopDetails ? infoDirections : boarding?.url) ?

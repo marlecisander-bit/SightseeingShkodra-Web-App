@@ -2,7 +2,8 @@
 
 import { usePublicCopy, usePublicLocale } from '@/components/public/public-locale';
 import { publicCopy, formatPublicCopy } from '@/modules/content/public-locales/copy';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import * as L from 'leaflet';
 import { getImageProps } from 'next/image';
 import { safeWebsiteImage } from '@/modules/content/website-schema';
@@ -19,6 +20,8 @@ type Props = {
   vehicle: Position | null; lastKnownVehicle: Position | null; findVehicle: number; followingVan: boolean; onManualView: () => void; selected: string | null; reset: number;
   visitor: { coordinate: Coordinate; accuracy: number } | null; centerVisitor: boolean; locationTarget?: Coordinate;
   onSelect: (id: string) => void;
+  stopPopup?: ReactNode;
+  onDismissStop?: () => void;
   attachStopNames?: boolean;
   showRouteDirection?: boolean;
   numberedStops?: boolean;
@@ -65,7 +68,10 @@ const stopPhotoSizes = '80px';
 const selectedStopPhotoSizes = '120px';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false, showRouteDirection = false, numberedStops = false, progress, parkedAt }: Props) {
+export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, stopPopup, onDismissStop, attachStopNames = false, showRouteDirection = false, numberedStops = false, progress, parkedAt }: Props) {
+  const [popupHost] = useState(() => document.createElement('div'));
+  const popupId = stopPopup ? selected : null;
+  const dismissStop = useEffectEvent(() => onDismissStop?.());
   const publicT = usePublicCopy();
   const locale = usePublicLocale();
   const surface = useRef<HTMLDivElement>(null);
@@ -329,7 +335,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
         if (!bounds.isValid()) return;
         lastFit.current = reset;
         instance.fitBounds(bounds, {
-          paddingTopLeft: numberedStops ? [84, 30] : [37, top], paddingBottomRight: numberedStops ? [84, 48] : [37, bottom], maxZoom: 15, animate: false,
+          paddingTopLeft: numberedStops ? [44, 30] : [37, top], paddingBottomRight: numberedStops ? [44, 96] : [37, bottom], maxZoom: 15, animate: false,
         });
         placeLabels();
       });
@@ -377,6 +383,50 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     });
     return () => cancelAnimationFrame(frame);
   }, [boarding, numberedStops, pois, routes, selected, stops]);
+
+  useEffect(() => {
+    const instance = map.current;
+    const marker = popupId ? pins.current.get(popupId) : null;
+    if (!instance || !marker) return;
+    overview.current = false;
+    const popup = L.popup({
+      className: styles.stopPopup, closeOnClick: false, closeOnEscapeKey: false,
+      closeButton: false, offset: [0, -22], minWidth: 0, maxWidth: 320,
+      autoPanPaddingTopLeft: [8, 8], autoPanPaddingBottomRight: [8, 74],
+    }).setLatLng(marker.getLatLng()).setContent(popupHost);
+    function outside(event: MouseEvent) {
+      if (event.target instanceof Node && !popup.getElement()?.contains(event.target)) dismissStop();
+    }
+    const frame = requestAnimationFrame(() => {
+      instance.invalidateSize({ animate: false });
+      popup.openOn(instance);
+      popupHost.querySelector('section')?.focus({ preventScroll: true });
+    });
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      dismissStop();
+      marker?.getElement()?.focus({ preventScroll: true });
+    }
+    // Leaflet reattaches the content node on update. Keep keyboard focus inside it.
+    const observer = new ResizeObserver(() => {
+      const active = document.activeElement;
+      const refocus = active instanceof HTMLElement && popupHost.contains(active);
+      popup.update();
+      if (refocus) active.focus({ preventScroll: true });
+    });
+    observer.observe(popupHost);
+    observer.observe(instance.getContainer());
+    document.addEventListener('click', outside, true);
+    document.addEventListener('keydown', escape, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      document.removeEventListener('click', outside, true);
+      document.removeEventListener('keydown', escape, true);
+      popup.remove();
+    };
+  }, [popupId, popupHost, boarding, stops, routes, pois]);
 
   useEffect(() => {
     const displayed = vehicle ?? lastKnownVehicle;
@@ -498,7 +548,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     return () => cancelAnimationFrame(frame);
   }, [centerVisitor, visitor, targetLat, targetLng]);
 
-  return <><div ref={surface} className={styles.canvas} role="region" aria-label={publicT("Interactive tour map")}
+  return <>{popupId && createPortal(stopPopup, popupHost)}<div ref={surface} className={styles.canvas} role="region" aria-label={publicT("Interactive tour map")}
     onWheelCapture={manual} onDoubleClickCapture={manual}
     onTouchStartCapture={event => { if (event.touches.length > 1) manual(); }}
     onKeyDownCapture={event => {
