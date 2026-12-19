@@ -1,5 +1,6 @@
 'use client';
 
+import { gpsStream, subscribeGps } from '@/modules/tracking/gps-stream';
 import { createContext, useCallback, useContext, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { LiveJourneyTracker } from './live-journey-tracker';
 import { expireRouteStatus, routeStatusDeadline, type RouteStatus } from '@/modules/tracking/route-status';
@@ -34,7 +35,12 @@ export function HomepageJourneyProvider({ children, enabled = true }: { children
       } finally { busy = false; }
     }
 
+    let stream: ReturnType<typeof subscribeGps> | undefined;
     function start() {
+      if (gpsStream) {
+        stream ??= subscribeGps(null, (next, failed) => { claim(next); setStale(failed); });
+        return;
+      }
       if (timer) return;
       void refresh();
       timer = setInterval(refresh, 10_000);
@@ -53,6 +59,7 @@ export function HomepageJourneyProvider({ children, enabled = true }: { children
     else start();
 
     return () => {
+      stream?.dispose();
       controller.abort();
       observer?.disconnect();
       clearInterval(timer);

@@ -1,3 +1,4 @@
+import { gpsStream } from '@/modules/tracking/gps-stream';
 import { readPublicMap } from '@/modules/tracking/public-map-server';
 import {readDepartureRoutePin} from '@/modules/tracking/departure-route-server';
 import {getBookableProducts} from '@/modules/booking/products-server';
@@ -5,6 +6,7 @@ import {activePublicOffer} from '@/modules/booking/products';
 import { routePublicStatus } from '@/modules/tracking/route-status';
 
 export async function GET(request: Request) {
+  if (gpsStream) return new Response(null, { status: 410, headers: { 'Cache-Control': 'no-store' } });
   const query = new URL(request.url).searchParams;
   const departure = query.get('departure');
   const requestedVersion = query.get('routeVersion');

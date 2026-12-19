@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import {gpsStream, subscribeGps} from '@/modules/tracking/gps-stream';
 import { SharedMap } from '@/modules/tracking/shared-map';
 import type { PublishedMap } from '@/modules/tracking/published-map';
 import type { Snapshot } from '@/modules/tracking/positions';
@@ -11,6 +12,14 @@ type LiveServiceData =
 
 export function LiveServiceMap({ operatorId }: { operatorId: string }) {
   const [data, setData] = useState<LiveServiceData>();
+  const [gps,setGps] = useState<Snapshot>({state:'empty',positions:[]});
+  const version = data?.state==='ready' && data.trackingVehicleConfigured ? data.mapVersion : null;
+  useEffect(()=>{
+    if(!gpsStream || version==null) return;
+    const stream=subscribeGps(Number(version), status=>setGps(status.position
+      ? {state:'ready',positions:[status.position]} : {state:'empty',positions:[]}));
+    return stream.dispose;
+  },[version]);
   const [failure, setFailure] = useState<'connection' | 'access'>();
   useEffect(() => {
     const controller = new AbortController();
@@ -42,7 +51,7 @@ export function LiveServiceMap({ operatorId }: { operatorId: string }) {
       }
     }
     void refresh();
-    const timer = setInterval(refresh, 5_000);
+    const timer = setInterval(refresh, gpsStream ? 60_000 : 5_000);
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('online', refresh);
     return () => {
@@ -62,9 +71,9 @@ export function LiveServiceMap({ operatorId }: { operatorId: string }) {
     {data?.state === 'ready' && <>
       <p>Published map {data.mapVersion ?? 'unavailable'} · Companion tracking feed</p>
       {!data.trackingVehicleConfigured && <p>No tracking vehicle is configured for the companion project.</p>}
-      {data.trackingVehicleConfigured && data.snapshot.state === 'empty' && !failure && <p>No accepted GPS update received.</p>}
+      {data.trackingVehicleConfigured && (gpsStream ? gps : data.snapshot).state === 'empty' && !failure && <p>No accepted GPS update received.</p>}
       <SharedMap mode="view" publishedMap={data.map}
-        snapshot={failure ? { state: 'unavailable', positions: [] } : data.snapshot} />
+        snapshot={failure ? { state: 'unavailable', positions: [] } : gpsStream ? gps : data.snapshot} />
     </>}
   </section>;
 }

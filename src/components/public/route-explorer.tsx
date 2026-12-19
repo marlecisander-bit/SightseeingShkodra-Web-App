@@ -1,5 +1,6 @@
 'use client';
 
+import { gpsStream, subscribeGps } from '@/modules/tracking/gps-stream';
 import { PublicAnchor, PublicText, usePublicCopy, usePublicLocale } from '@/components/public/public-locale';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
@@ -117,7 +118,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const vanStatus = live.closed ? 'Tracking is outside scheduled operating hours.' :
     vehicle ? live.stopped ? 'Van stopped' : movementLabel ?? 'Van location live' :
     lastKnownVehicle ? live.stopped ? 'Last known position · Van was stopped' : 'Last known position · GPS delayed' :
-    'Live location unavailable';
+    gpsStream && observedAt ? 'GPS update delayed' : 'Live location unavailable';
   const lastKnownTime = observedAt ? new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Tirane',
   }).format(new Date(observedAt)) : null;
@@ -125,6 +126,15 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
 
   useEffect(() => {
     if (preview || staticMap) return;
+    if (gpsStream) {
+      if (departure || initialStatus.mapVersion == null) return;
+      const stream = subscribeGps(initialStatus.mapVersion, (status, failed) => {
+        setData(current => ({ ...current, status }));
+        setTrackingError(failed);
+      });
+      refreshTracking.current = stream.refresh;
+      return () => { refreshTracking.current = null; stream.dispose(); };
+    }
     let version = initialStatus.mapVersion;
     const controller = new AbortController();
     let busy = false;
@@ -179,7 +189,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   }, [initialStatus.mapVersion, preview, staticMap, departure, routeVersion]);
 
   useEffect(() => {
-    if (staticMap) return;
+    if (staticMap || gpsStream) return;
     const deadline = routeStatusDeadline(live);
     if (deadline === null) return;
     const timer = setTimeout(() => setData(current => current.status === live
@@ -357,7 +367,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
           </button>
         </header>
         <p className={styles.vanStatus}><PublicText text={vanStatus} />
-          {!live.closed && (lastKnownVehicle || live.stopped) && lastKnownTime && <> · {lastKnownTime}</>}
+          {!live.closed && (lastKnownVehicle || live.stopped || (gpsStream && !vehicle)) && lastKnownTime && <> · {lastKnownTime}</>}
         </p>
         {featuredStop && <button type="button" className={styles.featuredStop} onClick={() => inspectStop(featuredStop.id)}>
           <span className={styles.timelineNumber}>{featuredStop.number}</span>

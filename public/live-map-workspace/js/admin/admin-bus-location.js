@@ -30,7 +30,7 @@
         else busMarker.setLatLng(busPosition);
         window.updateVehicleFacing(busMarker, busPosition, speed, sourceName);
 
-        document.getElementById('gps-speed').textContent = (Number(speed) || 0).toFixed(0) + ' km/h';
+        document.getElementById('gps-speed').textContent = speed == null ? '--' : (Number(speed) || 0).toFixed(0) + ' km/h';
         const timestamp = recordedAt ? new Date(recordedAt) : new Date();
         document.getElementById('gps-update').textContent = Number.isFinite(timestamp.getTime()) ? timestamp.toLocaleTimeString() : '--';
         document.getElementById('gps-source-active').textContent = sourceName;

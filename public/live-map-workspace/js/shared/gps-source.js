@@ -8,6 +8,53 @@
 
 // Server owns the selected feed. Realtime is optional; the database remains authoritative.
 window.selectedTracking = (function() {
+    if (window.liveMapWorkspace?.streamGps) {
+        let source, timer, position=null, vehicle;
+        function notify() {
+            document.dispatchEvent(new CustomEvent('selectedtrackingchange',{detail:{vehicleId:vehicle}}));
+        }
+        function reset() {
+            clearTimeout(timer);
+            position=null;
+        }
+        function clear() {
+            source?.close();
+            source=null;
+            reset();
+        }
+        for(const name of ['projectchange','adminsessionended','visibilitychange']) document.addEventListener(name,clear);
+        window.addEventListener('pagehide',clear);
+        window.addEventListener('offline',()=>{clear();notify();});
+        window.addEventListener('online',notify);
+        return {clear,health:()=>({failed:!position}),read:async function(client,id) {
+            if(vehicle!==id || document.hidden) clear();
+            vehicle=id;
+            if(!source && !document.hidden && navigator.onLine && id) {
+                const stream=source=new EventSource('/api/public/gps');
+                stream.onerror=()=>{
+                    if(source!==stream) return;
+                    if(stream.readyState===2) clear();
+                    reset();notify();
+                };
+                stream.onmessage=({data})=>{
+                    if(source!==stream) return;
+                    reset();
+                    try {
+                        const {state,lat,lng,recorded,until}=JSON.parse(data);
+                        const time=Date.now();
+                        if(state==='live' && Number.isFinite(lat) && Number.isFinite(lng) &&
+                           Math.abs(lat)<=90 && Math.abs(lng)<=180 && Number.isFinite(recorded) &&
+                           recorded<=time && time-recorded<90000 && until>time && until<=time+6000) {
+                            position={latitude:lat,longitude:lng,source_recorded_at:new Date(recorded).toISOString()};
+                            timer=setTimeout(()=>{reset();notify();},Math.min(until,recorded+90000)-time);
+                        }
+                    } catch { reset(); }
+                    notify();
+                };
+            }
+            return {position,stop:null,eta:null};
+        }};
+    }
     var clients = new WeakMap(), active = new Set();
     var metrics = { reads: 0, realtimeMessages: 0, cacheHits: 0, errors: 0, reconnects: 0, staleResponses: 0 };
     function clear() {

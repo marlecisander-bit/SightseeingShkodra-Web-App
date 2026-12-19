@@ -1,3 +1,4 @@
+import { gpsStream } from '@/modules/tracking/gps-stream';
 import { localizedMetadata } from '@/modules/content/public-locales/metadata';
 import { PublicText } from '@/components/public/public-locale';
 import type { Viewport } from 'next';
@@ -32,7 +33,7 @@ export default async function RoutePage({searchParams}: {searchParams:Promise<{d
   const product = pin ? products.find(offer=>offer.slug===pin.slug) : activePublicOffer(products);
   const version = pin?.version ?? product?.seasonRouteVersion ?? undefined;
   const requireAssignedRoute = !!departure || version !== undefined || usesFixedDepartureItinerary(products);
-  const tracking = departure && !pin ? null : await readPublicMap(undefined,true,version,!pin);
+  const tracking = departure && !pin ? null : await readPublicMap(undefined,true,version,!pin && !gpsStream);
   const planner: DayPlannerData = {
     date: plannerClock().date, title: product?.title ?? 'View tickets',
     product: product && { slug: product.slug, mode: product.mode, minutes: product.minutes },
