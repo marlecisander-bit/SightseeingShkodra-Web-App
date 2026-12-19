@@ -18,6 +18,15 @@ const nextConfig: NextConfig = {
       ]),
       { source: "/tickets", destination: "/book", permanent: true },
       { source: "/mes-bridge-shkodra", destination: "/explore/bridge", permanent: true },
+      // Retired travel guides with a current destination covering the same subject.
+      { source: "/travel-guide", destination: "/explore", permanent: true },
+      { source: "/shiroke-lake-shkodra", destination: "/explore/lake", permanent: true },
+      { source: "/rozafa-castle-shkodra", destination: "/explore/castle", permanent: true },
+      { source: "/the-stone-queen-rozafa-castle-and-the-legend-of-the-living-wall", destination: "/explore/castle", permanent: true },
+      { source: "/shkodra-historical-center", destination: "/explore/centre", permanent: true },
+      { source: "/shkodra-a-symphony-of-faith-and-harmony-discover-local-culture", destination: "/explore/centre", permanent: true },
+      { source: "/behind-the-gold-leaf-the-venetian-soul-of-shkodra", destination: "/explore/venetian-mask-factory", permanent: true },
+      { source: "/unlocking-the-past-shkodras-essential-museums", destination: "/explore/marubi-national-museum-of-photography", permanent: true },
       // Preserve the existing www.app alias contract for every nonmarketing path.
       { source: "/:path*", destination: "https://sightseeingshkodra.app/:path*", permanent: false, has: [{type: "host", value: "www\\.sightseeingshkodra\\.app"}] },
     ];
