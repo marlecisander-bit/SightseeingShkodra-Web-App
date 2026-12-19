@@ -15,6 +15,6 @@ export function homepageHeroImages(content: WebsiteContent) {
 export function preloadHomepageHero(content: WebsiteContent) {
   const {desktop,mobile} = homepageHeroImages(content);
   for (const [image,media] of [[mobile,'(max-width:599px)'],[desktop,'(min-width:600px)']] as const) {
-    preload(image.src,{as:'image',imageSrcSet:image.srcSet,imageSizes:image.sizes,media});
+    preload(image.src,{as:'image',imageSrcSet:image.srcSet,imageSizes:image.sizes,media,fetchPriority:image === mobile ? 'low' : 'high'});
   }
 }
