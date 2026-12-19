@@ -198,8 +198,8 @@ struct OperationsView: View {
                 DateBoard(model: model, date: serviceDate, revision: availabilityRevision,
                           manage: showAvailabilityFor) { todayHeader(for: selected) }
             } else {
-                BoardRows(board: model.board, busy: model.refreshingDepartures, unavailable: model.banner != nil || model.online == false,
-                          model: model, manage: showAvailabilityFor, retry: { await model.sync() }) {
+                BoardRows(board: model.board, busy: model.refreshingDepartures, unavailable: model.departuresError != nil || model.online == false,
+                          model: model, manage: showAvailabilityFor, retry: { await model.pullToRefreshToday() }) {
                     todayHeader(for: selected)
                 }
             }
@@ -207,7 +207,7 @@ struct OperationsView: View {
         .scrollContentBackground(.hidden)
         .background(OperationsPalette.canvas)
         .refreshable {
-            if serviceDate == nil { await model.sync() }
+            if serviceDate == nil { await model.pullToRefreshToday() }
             else { availabilityRevision += 1 }
         }
     }
@@ -282,7 +282,7 @@ struct OperationsView: View {
                     .listRowBackground(OperationsPalette.card)
             }
             if events.isEmpty {
-                if model.syncing && !model.activityLoaded { ProgressView("Loading activity…") }
+                if model.activityRefreshing && !model.activityLoaded { ProgressView("Loading activity…") }
                 else if !model.activityLoaded {
                     OperationsEmpty(symbol: "wifi.slash", title: "Activity unavailable", message: "Reconnect or pull to refresh.")
                 } else {
@@ -310,7 +310,7 @@ struct OperationsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(OperationsPalette.canvas)
-        .refreshable { await model.sync() }
+        .refreshable { await model.pullToRefreshActivity() }
     }
 
     private func eventDetail(_ event: BookingEvent) -> some View {
