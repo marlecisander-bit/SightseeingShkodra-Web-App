@@ -87,16 +87,16 @@ export function routeItinerary(publishedStops: DayPlannerData['stops'], map: Pub
   return { stops, pois: (map?.points ?? []).filter(point => point.kind === 'poi'), lines: routes.flatMap(route => route.lines) };
 }
 
-export function routeStopProgress(stops: RouteStop[], journey: JourneySnapshot | null) {
+export function routeStopProgress(stops: RouteStop[], journey: JourneySnapshot | null, loop = true) {
   if (!stops.length) return [];
   const liveStops = journey && !journey.unavailable ? journey.stops : [];
   const byId = new Map(liveStops.map(stop => [stop.id, stop]));
   const last = stops.at(-1);
   const route = stops.map((stop, index) => ({ id: stop.id, name: stop.place?.name ?? stop.name, number: index + 1, returning: false }));
-  if (stops.length > 1) route.push({ ...route[0], returning: true });
+  if (loop && stops.length > 1) route.push({ ...route[0], returning: true });
 
   const first = byId.get(stops[0].id)?.state;
-  const returning = stops.length > 1 && (first === 'next' ||
+  const returning = loop && stops.length > 1 && (first === 'next' ||
     (first === 'current' && last && byId.get(last.id)?.state === 'departed'));
 
   const progress = route.map(({ id, name, number, returning: endpoint }) => {

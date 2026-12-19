@@ -10,11 +10,13 @@ import { RouteControlIcon } from './route-control-icon';
 import { ProductBookingLink } from './product-booking-link';
 import { plannerClock, type DayPlannerData } from '@/modules/content/day-planner';
 import type { StopPhotos } from '@/modules/content/stop-photos';
-import { nearbyBoardingAccuracy, routeBoarding, routeEta, routeItinerary, routeStopProgress, walkingBoarding, walkingToNearestStop, type RoutePlace } from '@/modules/tracking/route-itinerary';
+import { nearbyBoardingAccuracy, routeBoarding, routeItinerary, walkingBoarding, walkingToNearestStop, type RoutePlace } from '@/modules/tracking/route-itinerary';
 import { expireRouteStatus, routeStatusDeadline, type RouteStatus } from '@/modules/tracking/route-status';
 import { bookYourDay, safeWebsiteImage, sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
 import type { MeetingPoint } from '@/modules/booking/meeting-point';
 import { mapForPublicOffer, type Coordinate, type PublishedMap } from '@/modules/tracking/published-map';
+import type { BookableProduct } from '@/modules/booking/products';
+import { currentService, departureSummary, routeProgress, type Schedule, type Operation } from '@/modules/tracking/route-service';
 import styles from './route-explorer.module.css';
 
 const emptyRoutes: PublishedMap['routes'] = [];
@@ -35,7 +37,8 @@ type VisitorLocation = { coordinate: Coordinate; accuracy: number };
 
 type Panel = 'stops' | 'departures' | 'stop' | 'boarding' | 'tracking' | 'location' | null;
 
-export function RouteExplorer({ planner, initialMap, initialStatus, places, stopPhotos, fallbackStops, meeting, content, preview = false, previewPanel = 'stops', staticMap = false, departure, routeVersion, routeProductSlug, requireAssignedRoute = false }: {
+export function RouteExplorer({ demo, planner, initialMap, initialStatus, places, stopPhotos, fallbackStops, meeting, content, preview = false, previewPanel = 'stops', staticMap = false, departure, routeVersion, routeProductSlug, requireAssignedRoute = false }: {
+  demo?: {product: BookableProduct; schedule: Schedule | null; operation: Operation};
   planner: DayPlannerData; initialMap?: PublishedMap; initialStatus: RouteStatus;
   places: RoutePlace[]; stopPhotos?: StopPhotos; fallbackStops: DayPlannerData['stops']; meeting: MeetingPoint | null;
   content: WebsiteContent; staticMap?: boolean; departure?: string; routeVersion?: number; routeProductSlug?: string; requireAssignedRoute?: boolean; preview?: boolean; previewPanel?: 'stops' | 'departures';
@@ -57,7 +60,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     : live.movement ? publicT(live.movement) : null;
   const showDepartures = sectionVisible(content, 'departures');
   const { products } = useBooking();
-  const activeProduct = products.find(product => product.active !== false && product.slug === planner.product?.slug);
+  const activeProduct = demo?.product ?? products.find(product => product.active !== false && product.slug === planner.product?.slug);
   const [requestedPanel, setPanel] = useState<Panel>(preview ? previewPanel : null);
   const [selection, select] = useState<string | null>(null);
   const [stopsExpanded, setStopsExpanded] = useState(false);
@@ -73,12 +76,21 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const panelClose = useRef<HTMLButtonElement>(null);
   const previousControl = useRef<HTMLElement | null>(null);
   const [findVehicle, setFindVehicle] = useState(0);
-  const [followingVan, setFollowingVan] = useState(true);
+  const [followingVan, setFollowingVan] = useState(false);
   const [visitor, setVisitor] = useState<VisitorLocation | null>(null);
   const [locationMessage, setLocationMessage] = useState('');
   const locationRequest = useRef(0);
-  const [times, setTimes] = useState(planner.times);
-  const [scheduleLoaded, setScheduleLoaded] = useState(planner.times !== null);
+  const drag = useRef<number | null>(null);
+  const swiped = useRef(false);
+  const [schedule, setSchedule] = useState<Schedule | null>(demo?.schedule ?? null);
+  const times = preview || staticMap ? planner.times : schedule?.slots.map(slot => slot.time);
+  const {next, message} = departureSummary(schedule);
+  const [checkedAt, setCheckedAt] = useState(0);
+  const service = useMemo(() => !departure && schedule?.slug === planner.product?.slug
+    ? currentService(schedule,live,checkedAt) : undefined, [departure, schedule, planner.product?.slug, live, checkedAt]);
+  const operation = demo?.operation ?? service?.operation ?? 'unknown';
+  const operationLabel = showDepartures && schedule?.slots.length===0 && operation==='unknown' ? 'No service today' : {active:'Tour in progress',inactive:'Off service',completed:'Tour completed',unknown:'Service unconfirmed'}[operation];
+  const [scheduleLoaded, setScheduleLoaded] = useState(!!demo || planner.times !== null);
   const observedAt = live.observedAt;
   const selectedIndex = stops.findIndex(stop => stop.id === selection);
   const selected = stops[selectedIndex];
@@ -96,9 +108,10 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const canTrack = routes.length > 0 && live.mapVersion !== null;
   const vehicle = canTrack ? live.position : null;
   const lastKnownVehicle = canTrack && !vehicle ? live.lastKnown : null;
-  const stopProgress = routeStopProgress(stops, live.journey ?? live.sharedProgress ?? null);
+  const {progress:stopProgress, eta} = useMemo(() => routeProgress(stops, routes.map(r=>r.stopSequence ?? []),
+    live, operation, departure ? null : schedule, boarding?.stopId),
+    [stops,routes,live,operation,departure,schedule,boarding?.stopId]);
   const nextStop = stopProgress.find(stop => stop.state === 'next');
-  const eta = vehicle && nextStop ? routeEta(live.journey, nextStop.id) : null;
   const showStopsCard = !preview && stopProgress.length > 0;
   const currentStop = vehicle ? stopProgress.find(stop => stop.state === 'current') : undefined;
   const featuredStop = vehicle ? currentStop ?? nextStop : undefined;
@@ -110,22 +123,23 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   const infoText = (infoIsBoarding ? boarding.directions : undefined) || infoStop?.place?.text || infoStop?.description;
   const infoDirections = infoIsBoarding ? boarding.url : infoStop?.coordinate ?
     `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(infoStop.coordinate.join(','))}` : null;
-  const infoProgress = stopProgress.find(stop => stop.id === infoStop?.id && stop.state);
+  const infoProgress = stopProgress.find(stop => stop.id === infoStop?.id && (stop.state==='current'||stop.state==='next'));
   const infoEta = infoProgress?.state === 'next' ? eta : null;
   const canvasSelection = panel === 'stop' || panel === 'boarding' ? selection :
-    !panel && infoStop?.id === inspectedStopId ? infoIsBoarding ? 'boarding' : inspectedStopId : null;
+    !panel && infoStop?.id === inspectedStopId ? infoIsBoarding && boarding.coordinate ? 'boarding' : inspectedStopId : null;
 
   const vanStatus = live.closed ? 'Tracking is outside scheduled operating hours.' :
-    vehicle ? live.stopped ? 'Van stopped' : movementLabel ?? 'Van location live' :
+    vehicle ? live.stopped ? 'Van stopped' : operation==='active' && movementLabel ? movementLabel : live.journey?.phase==='EN_ROUTE' ? 'Vehicle moving' : 'Van location live' :
     lastKnownVehicle ? live.stopped ? 'Last known position · Van was stopped' : 'Last known position · GPS delayed' :
-    gpsStream && observedAt ? 'GPS update delayed' : 'Live location unavailable';
-  const lastKnownTime = observedAt ? new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
-    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Tirane',
-  }).format(new Date(observedAt)) : null;
+    observedAt ? 'GPS update delayed' : 'Live location unavailable';
+  const gpsLabel = vehicle?'Live GPS':lastKnownVehicle?'Last known position':observedAt?'GPS update delayed':live.closed?'GPS off':'GPS unavailable';
+  const lastKnownTime = useMemo(() => observedAt ? new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second:'2-digit', hourCycle:'h23', timeZone: 'Europe/Tirane',
+  }).format(new Date(observedAt)) : null, [locale, observedAt]);
 
 
   useEffect(() => {
-    if (preview || staticMap) return;
+    if (preview || staticMap || demo) return;
     if (gpsStream) {
       if (departure || initialStatus.mapVersion == null) return;
       const stream = subscribeGps(initialStatus.mapVersion, (status, failed) => {
@@ -186,16 +200,16 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('online', refresh);
     };
-  }, [initialStatus.mapVersion, preview, staticMap, departure, routeVersion]);
+  }, [demo, initialStatus.mapVersion, preview, staticMap, departure, routeVersion]);
 
   useEffect(() => {
-    if (staticMap || gpsStream) return;
+    if (staticMap || (gpsStream && !demo)) return;
     const deadline = routeStatusDeadline(live);
     if (deadline === null) return;
     const timer = setTimeout(() => setData(current => current.status === live
       ? { ...current, status: expireRouteStatus(live) } : current), Math.max(0, deadline - Date.now()) + 1);
     return () => clearTimeout(timer);
-  }, [live, staticMap]);
+  }, [demo, live, staticMap]);
 
   useEffect(() => {
     function syncTimetable() {
@@ -207,31 +221,51 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   }, [showDepartures]);
 
   useEffect(() => {
-    if (preview || staticMap || !showDepartures || panel !== 'departures') return;
+    if (demo || preview || staticMap || !scheduleProduct || (!showDepartures && (!routeVersion || departure))) return;
     const controller = new AbortController();
     let busy = false;
+    let timer: ReturnType<typeof setTimeout>;
     async function refresh() {
       if (busy || document.hidden) return;
       busy = true;
+      let serviceEnded = false;
       try {
-        const response = await fetch('/api/public/day-planner', { signal: controller.signal, cache: 'no-store' });
-        if (!response.ok) throw Error('Schedule unavailable');
-        const next: DayPlannerData = await response.json();
-        if (!controller.signal.aborted) setTimes(next.date === plannerClock().date && next.product?.slug === scheduleProduct ? next.times : null);
-      } catch { if (!controller.signal.aborted) setTimes(null); }
+        const response = await fetch('/api/public/route-schedule', {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]), cache: 'no-store',
+        });
+        if (!response.ok) throw Error();
+        const result: Schedule | null = await response.json();
+        serviceEnded = !!result && !result.service && result.slots.every(slot => slot.state === 'Departed');
+        if (!controller.signal.aborted) {
+          setCheckedAt(Date.now());
+          setSchedule(result?.date === plannerClock().date && result.slug === scheduleProduct ? result : null);
+        }
+      } catch { if (!controller.signal.aborted) setSchedule(null); }
       finally {
         busy = false;
-        if (!controller.signal.aborted) setScheduleLoaded(true);
+        if (!controller.signal.aborted) {
+          setScheduleLoaded(true);
+          clearTimeout(timer);
+          // The final trip may still be on the road. Back off only without service evidence.
+          const interval = serviceEnded ? 900000 : 60000;
+          timer = setTimeout(refresh, interval + 50 - Date.now() % interval);
+        }
       }
     }
     void refresh();
-    const timer = setInterval(refresh, 60_000);
     document.addEventListener('visibilitychange', refresh);
-    return () => { controller.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
-  }, [panel, preview, scheduleProduct, showDepartures, staticMap]);
+    window.addEventListener('online',refresh);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online',refresh);
+    };
+  }, [demo, preview, scheduleProduct, staticMap, showDepartures, routeVersion, departure]);
 
   function show(next: Exclude<Panel, null>, id: string | null = null) {
     if (next !== 'location') locationRequest.current += 1;
+    if (next === 'boarding') setFollowingVan(false);
     const active = document.activeElement;
     if (active instanceof HTMLElement && !active.closest('#route-panel')) previousControl.current = active;
     select(id);
@@ -241,17 +275,15 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     const boardingId = id === 'boarding' || (boarding?.coordinate && id === boarding.stopId);
     const stopId = boardingId ? boarding?.stopId : id;
     if (stopId && stops.some(stop => stop.id === stopId)) {
-      if (showStopsCard && isMobileMap()) { inspectStop(stopId); return; }
+      if (showStopsCard) { inspectStop(stopId); return; }
       setInspectedStopId(stopId);
     }
     setFollowingVan(false);
     show(boardingId ? 'boarding' : 'stop', boardingId ? 'boarding' : id);
   }
-  function isMobileMap() {
-    return window.matchMedia('(max-width: 999px)').matches;
-  }
   function backToStops() {
     setMobileStopDetails(false);
+    setInspectedStopId(null);
     requestAnimationFrame(() => {
       const list = mobileStopList.current;
       if (list) list.scrollTop = mobileListOffset.current;
@@ -262,10 +294,11 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
   }
   function toggleStops() {
     setMobileStopDetails(false);
+    setInspectedStopId(null);
     setStopsExpanded(open => !open);
   }
   function inspectStop(id: string) {
-    if (isMobileMap() && !mobileStopDetails) {
+    if (!mobileStopDetails) {
       mobileListOffset.current = mobileStopList.current?.scrollTop ?? 0;
       inspectedControl.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setMobileStopDetails(true);
@@ -277,10 +310,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     requestAnimationFrame(() => {
       const section = stopInfoSection.current;
       section?.focus({ preventScroll: true });
-      if (isMobileMap()) {
-        const container = section?.parentElement;
-        if (container) container.scrollTop = 0;
-      } else section?.scrollIntoView({ block: 'nearest' });
+      if (section) section.scrollTop = 0;
     });
   }
   function close(restoreFocus = true) {
@@ -340,95 +370,132 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
     onKeyDown={event => {
     if (event.key !== 'Escape') return;
     if (panel) close();
-    else if (mobileStopDetails && isMobileMap()) backToStops();
+    else if (mobileStopDetails) backToStops();
     else if (stopsExpanded && stopsToggle.current?.getClientRects().length) {
-      setStopsExpanded(false);
+      toggleStops();
       stopsToggle.current.focus();
     }
   }}>
     <h1 className={preview ? undefined : styles.visuallyHidden}><PublicText text={(requireAssignedRoute && planner.title) || content['routePage.title'] || map?.routes[0]?.name || 'Tour route'}/></h1>
-    <div className={styles.workspace} data-stops-card={showStopsCard || undefined} data-open-panel={panel ?? undefined}>
+    <div className={styles.workspace} data-expanded={stopsExpanded} data-details={mobileStopDetails}>
+      {!preview && <header className={styles.overview}>
+        <div className={styles.title}>{demo && <small>{publicT('Demo')}</small>}
+          <strong>{publicT(planner.product ? planner.title : 'Tour route')}</strong>
+        </div>
+        <div className={styles.summary}>
+          <button type="button" disabled={!showDepartures} onClick={() => show('departures')}
+            title={publicT('Today, Shkodra time')} aria-expanded={panel==='departures'}>
+            <span>{publicT(!showDepartures ? 'Timetable unavailable' : scheduleLoaded ? message : 'Loading the timetable…')}</span>
+            {showDepartures && next && <b>{next.time} <small>Shkodra</small></b>}
+            {showDepartures && schedule?.nextDay && <b><time dateTime={schedule.nextDay.date}>{new Intl.DateTimeFormat(locale==='en'?'en-GB':locale,{day:'numeric',month:'short',timeZone:'Europe/Tirane'}).format(new Date(schedule.nextDay.date+'T12:00Z'))} · {schedule.nextDay.time}</time></b>}
+            {showDepartures && <span>{next ? publicT(next.state) : publicT('Departures')} ›</span>}
+          </button>
+          <button type="button" onClick={() => show('boarding','boarding')}>
+            <span><RouteControlIcon name="stops"/>{publicT('Boarding point')}</span>
+            <strong>{publicT(boarding?.name ?? 'Boarding details unavailable')}</strong>
+            <span>{planner.product?.mode==='whole_day' ? publicT('Full-day ticket') :
+              planner.product ? publicT('Seat reserved · {minutes} min',{minutes:new Intl.NumberFormat(locale).format(planner.product.minutes)}) : publicT('Duration unavailable')}</span>
+          </button>
+        </div>
+        <span className={styles.visuallyHidden} role="status">{publicT(gpsLabel)}</span>
+        <button className={styles.signal} type="button" onClick={() => show('tracking')} data-live={!!vehicle}>
+          <span>{publicT(gpsLabel)} {lastKnownTime && <time dateTime={observedAt ?? undefined}>{lastKnownTime}</time>}</span>
+          <span>{publicT(operationLabel)} ›</span>
+        </button>
+      </header>}
       <div className={styles.map}>
-        {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops parkedAt={vehicle && (live.stopped || currentStop) ? [vehicle.lat, vehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
+        {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops progress={stopProgress} parkedAt={vehicle && (live.stopped || currentStop) ? [vehicle.lat, vehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose} /></MapBoundary>}
-        {!preview && vehicle && <p className={styles.mapStatus}><PublicText text={"Live position"}/></p>}
-        {!preview && trackingError && !staticMap &&
-          <button className={styles.retryTracking} type="button" data-map-obstacle
-            onClick={() => refreshTracking.current?.()}><PublicText text={"Retry tracking"}/></button>}
+        <nav className={styles.controls} aria-label={publicT('Map controls')} data-map-obstacle>
+          <button type="button" disabled={preview} title={publicT('Find me')} aria-label={publicT('Find me')} onClick={findMe}><RouteControlIcon name="me"/></button>
+          <button type="button" disabled={preview} title={publicT('Find van')} aria-label={publicT('Find van')} aria-pressed={followingVan} onClick={() => {
+            if (!vehicle && !lastKnownVehicle) { show('tracking'); return; }
+            close(false);
+            setStopsExpanded(false);
+            setMobileStopDetails(false);
+            setInspectedStopId(null);
+            setFollowingVan(!followingVan);
+            setFindVehicle(value => value + 1);
+          }}><RouteControlIcon name="van"/></button>
+          <button type="button" disabled={preview} title={publicT('Fit full route')} aria-label={publicT('Fit full route')} onClick={() => {
+            close(false);
+            setVisitor(null);
+            setInspectedStopId(null);
+            setFollowingVan(false);
+            setMobileStopDetails(false);
+            setStopsExpanded(false);
+            setReset(value => value + 1);
+          }}><RouteControlIcon name="route"/></button>
+        </nav>
       </div>
-      {showStopsCard && <aside className={styles.stopsCard} data-expanded={stopsExpanded} data-stop-details={mobileStopDetails || undefined} aria-labelledby="live-map-stops-title">
-        <header className={styles.stopsHeader}>
-          <h2 id="live-map-stops-title"><PublicText text="Stops" /></h2>
-          <span className={styles.plate}>AB429XB</span>
-          <button ref={stopsToggle} className={styles.stopsToggle} type="button" aria-expanded={stopsExpanded}
-            aria-controls="live-map-stop-list" onClick={toggleStops}>
-            <PublicText text={stopsExpanded ? 'Hide stop list' : 'All stops'} />
-            <span aria-hidden="true">{stopsExpanded ? ' ▾' : ' ▴'}</span>
-          </button>
-        </header>
-        <p className={styles.vanStatus}><PublicText text={vanStatus} />
-          {!live.closed && (lastKnownVehicle || live.stopped || (gpsStream && !vehicle)) && lastKnownTime && <> · {lastKnownTime}</>}
-        </p>
-        {featuredStop && <button type="button" className={styles.featuredStop} onClick={() => inspectStop(featuredStop.id)}>
-          <span className={styles.timelineNumber}>{featuredStop.number}</span>
-          <span className={styles.timelineStop}>
-            <strong><PublicText text={featuredStop.name} /></strong>
-            <small><PublicText text={featuredStop.state === 'current' ? 'Van here' : 'Next stop'} /></small>
-          </span>
-          {featuredStop.state === 'next' && eta && <span className={styles.timelineStatus}><PublicText text={eta} /></span>}
-        </button>}
-        <div id="live-map-stop-list" className={styles.stopListBody}>
-        <ol ref={mobileStopList} className={styles.stopTimeline} tabIndex={-1}>
-          {stopProgress.map(({ id, name, number, state, returning, segmentPassed }) => {
-            const type = stops[number - 1]?.stopType;
-            const description = returning ? 'Return to stop' : type ? stopLabels[type] : undefined;
-            const status = state === 'current' ? 'Van here' : state === 'departed' ? 'Passed' :
-              state === 'next' ? eta ?? 'Next stop' : '';
-            const inspected = id === infoStop?.id && returning === (infoProgress?.returning ?? false);
-            return <li key={returning ? 'return' : id} data-state={state} data-inspected={inspected || undefined} data-segment-passed={segmentPassed || undefined}>
-              <button type="button" onClick={() => inspectStop(id)} aria-controls="live-map-stop-info" aria-current={state === 'current' ? 'step' : undefined}>
-                <span className={styles.timelineNumber}>{number}</span>
-                <span className={styles.timelineStop}>
-                  <strong><PublicText text={name} /></strong>
-                  {description && <small><PublicText text={description} /></small>}
-                </span>
-                {status && <span className={styles.timelineStatus}><PublicText text={status} />
-                  {vehicle && state === 'current' && <small className={styles.timelinePlate}>AB429XB</small>}
-                </span>}
-              </button>
-            </li>;
-          })}
-        </ol>
-        {infoStop && <section ref={stopInfoSection} className={styles.stopInfo} id="live-map-stop-info"
-          aria-labelledby="live-map-stop-info-title" tabIndex={-1}>
-          <button className={styles.backToStops} type="button" onClick={backToStops}>
-            <span aria-hidden="true">‹</span> <PublicText text="Back to stops" />
-          </button>
-          <p className={styles.stopInfoKicker}>
-            <PublicText text="Stop " />{infoIndex < 0 ? 1 : infoIndex + 1}
-            {infoStop.stopType && <> · <PublicText text={stopLabels[infoStop.stopType]} /></>}
-          </p>
-          <h3 id="live-map-stop-info-title"><PublicText text={infoTitle} /></h3>
-          {infoPhoto && <Image className={styles.stopInfoPhoto} unoptimized={!safeWebsiteImage(infoPhoto)} src={infoPhoto}
-            alt={infoStop.photo?.alt ?? infoStop.place?.alt ?? ''} width={480} height={200}
-            sizes="(max-width: 999px) 92vw, 400px" quality={85} />}
-          {infoText && <p className={styles.stopInfoDescription}><PublicText text={infoText} /></p>}
-          {vehicle && (infoEta || infoProgress?.state === 'current') && <p className={styles.stopInfoLive}>
-            <strong><PublicText text={infoEta ?? 'Van here'} /></strong>
-            <span className={styles.plate}>AB429XB</span>
-          </p>}
-          {(infoDirections || infoStop.place?.link?.startsWith('/explore/')) && <div className={styles.stopInfoActions}>
-            {infoDirections && <a className={styles.directions} href={infoDirections} target="_blank" rel="noopener noreferrer">
-              <PublicText text="Get directions" />
-            </a>}
-            {infoStop.place?.link?.startsWith('/explore/') && <PublicAnchor className={styles.guideLink} href={infoStop.place.link}>
-              <PublicText text="Visitor guide" />
-            </PublicAnchor>}
-          </div>}
-        </section>}
+      {!preview && <aside className={styles.sheet} aria-label={publicT('Stops')}>
+        <button type="button" ref={stopsToggle} className={styles.handle} aria-expanded={stopsExpanded}
+          aria-controls="route-list" onPointerDown={e=>{
+            swiped.current=false;
+            drag.current=e.clientY;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }} onPointerCancel={()=>{drag.current=null;}} onPointerUp={e=>{
+            if (drag.current===null) return;
+            const delta=drag.current-e.clientY;
+            drag.current=null;
+            if (Math.abs(delta)<24) return;
+            swiped.current=true;
+            if (delta<0 && mobileStopDetails) backToStops();
+            else if (delta>0 && stopsExpanded && !mobileStopDetails && infoStop) inspectStop(infoStop.id);
+            else if ((delta>0)!==stopsExpanded) toggleStops();
+          }} onClick={e=>{if (!e.detail || !swiped.current) toggleStops();}}>
+          <strong>{publicT('Stops')} · {new Intl.NumberFormat(locale).format(stops.length)}</strong>
+          <span>{publicT(stopsExpanded?'Collapse':'All stops')} {stopsExpanded?'⌄':'⌃'}</span>
+        </button>
+        {eta && nextStop && <div className={styles.estimate}>{publicT('Estimated van arrival')} · {publicT(nextStop.name)} · {publicT(eta)}</div>}
+        <div className={styles.timeline} aria-label={publicT('Stops')} role="group">
+          {stopProgress.map(stop => <button type="button" key={stop.id+stop.returning}
+            data-start={stop.id===boarding?.stopId} data-state={stop.state}
+            aria-pressed={inspectedStopId===stop.id} onClick={()=>inspectStop(stop.id)}
+            title={publicT(stop.name)} aria-label={[publicT(stop.returning?'Return to starting point':'Stop {number}: {name}',{number:stop.number,name:publicT(stop.name)}),
+              stop.id===boarding?.stopId && publicT('Boarding point'),stop.state && publicT(stop.state==='next'?'Next stop':stop.state==='current'?'Van here':'Departed')].filter(Boolean).join(', ')}>
+            <b>{stop.returning?'↩ ':''}{stop.number}</b>
+          </button>)}
+          {!stops.length && <span>{publicT('The itinerary is currently unavailable.')}</span>}
+        </div>
+        <div className={styles.body} id="route-list">
+          <ol className={styles.list} ref={mobileStopList} tabIndex={-1} hidden={mobileStopDetails}>
+            {stopProgress.map(stop=>{
+              const source=stops[stop.number-1];
+              const kind=stop.returning?'Return to starting point':boarding?.stopId===stop.id?'Boarding point':source.stopType?stopLabels[source.stopType]:planner.product?.mode==='whole_day'?'Hop on hop off':'Stop';
+              return <li key={stop.id+stop.returning}>
+                <button type="button" onClick={()=>inspectStop(stop.id)} data-state={stop.state} data-start={stop.id===boarding?.stopId}>
+                  <b>{stop.returning?'↩':stop.number}</b>
+                  <span>{publicT(stop.name)}<small>{publicT(kind)}
+                    {stop.state && <> · {publicT(stop.state==='next'?'Next stop':stop.state==='current'?'Van here':'Departed')}</>}
+                    {stop.state==='next' && eta && <> · {publicT('Estimated van arrival')} · {publicT(eta)}</>}</small></span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </li>;
+            })}
+          </ol>
+          {mobileStopDetails && infoStop && <section ref={stopInfoSection} className={styles.detail} tabIndex={-1} aria-labelledby="stop-heading">
+            <button type="button" onClick={backToStops}>‹ {publicT('Back to stops')}</button>
+            <small>{publicT('Stop {number} of {total}',{number:infoIndex+1,total:stops.length})}
+              {infoStop.stopType && ' · '+publicT(stopLabels[infoStop.stopType])}</small>
+            <h2 id="stop-heading">{publicT(infoTitle ?? infoStop.name)}</h2>
+            {infoPhoto && <Image className={styles.stopInfoPhoto} unoptimized={!safeWebsiteImage(infoPhoto)} src={infoPhoto}
+              alt={infoStop.photo?.alt ?? infoStop.place?.alt ?? ''} width={480} height={200}
+              sizes="(max-width: 759px) 92vw, 400px" quality={85} />}
+            {infoText && <p>{publicT(infoText)}</p>}
+            {infoStop.stopType==='photo_stop' && <p>{publicT('Visit duration unavailable')}</p>}
+            {(infoEta || infoProgress?.state==='current') && <strong>{infoEta ? publicT('Estimated van arrival')+' · '+publicT(infoEta) : publicT('Van here')}</strong>}
+            {infoStop.place?.link?.startsWith('/explore/') && <PublicAnchor className={styles.guideLink} href={infoStop.place.link}>{publicT('Visitor guide')}</PublicAnchor>}
+          </section>}
+        </div>
+        <div className={styles.actions}>
+          {(mobileStopDetails ? infoDirections : boarding?.url) ?
+            <a href={(mobileStopDetails ? infoDirections : boarding?.url) ?? undefined} target="_blank" rel="noopener noreferrer"><RouteControlIcon name="me"/>{publicT('Get directions')}</a> :
+            <button type="button" onClick={findMe}>{publicT('Find me')}</button>}
+          {activeProduct ? <ProductBookingLink prefetch={false} product={activeProduct}>{publicT('Book tour')}</ProductBookingLink> : <BookButton>{publicT('Book tour')}</BookButton>}
         </div>
       </aside>}
-      {panel && <section ref={panelElement} className={styles.panel} id="route-panel" aria-label={panel === 'stop' ? selected?.name ?? selectedPoi?.name : panel === 'location' ? 'Boarding directions' : panel === 'tracking' ? 'Tracking details' : panel} data-map-obstacle>
+      {panel && <section ref={panelElement} className={styles.panel} id="route-panel" aria-label={publicT(panel==='stop'?selected?.name ?? selectedPoi?.name ?? 'Stop':{location:'Boarding point',tracking:'Tracking details',departures:'Departures',boarding:'Boarding point',stops:'Stops'}[panel])} data-map-obstacle>
         <button ref={panelClose} className={styles.close} type="button" aria-label={publicT("Close panel")} onClick={() => close()}>×</button>
         <div className={styles.panelBody} data-panel-scroll>
           {panel === 'stop' && selected && <>
@@ -443,6 +510,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
             </div>}
           </>}
           {panel === 'boarding' && <><p className={styles.kicker}><PublicText text={"Start here"}/></p><h2><PublicText text={boarding?.name ?? 'Boarding point'}/></h2>
+            <p>{publicT('Duration unavailable')}</p>
             {boarding?.directions && <p><PublicText text={boarding.directions}/></p>}
             {boarding ? <div className={styles.panelActions}>
               <a className={styles.directions} href={boarding.url} target="_blank" rel="noopener noreferrer"><PublicText text={"Get directions"}/></a>
@@ -457,7 +525,7 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
               <button type="button" onClick={() => choose(stop.id)}><b>{index + 1}</b> <PublicText text={boarding?.stopId === stop.id ? 'Start here' : stop.place?.name ?? stop.name}/>{stop.stopType && ` · ${stopLabels[stop.stopType]}`}</button>
             </li>)}</ol> : <p><PublicText text={"The itinerary is currently unavailable."}/></p>}
             {boarding && !stops.some(stop => stop.id === boarding.stopId) &&
-              <button type="button" onClick={() => choose('boarding')}><PublicText text={"Boarding point"}/></button>}
+              <button type="button" onClick={() => show('boarding','boarding')}><PublicText text={"Boarding point"}/></button>}
             {pois.length > 0 && <><h3><PublicText text={"Places of interest"}/></h3><ul className={styles.stops}>{pois.map(poi => <li key={poi.id}>
               <button type="button" onClick={() => choose(poi.id)}>{poi.name}</button>
             </li>)}</ul></>}
@@ -481,48 +549,27 @@ export function RouteExplorer({ planner, initialMap, initialStatus, places, stop
           </>}
           {panel === 'tracking' && <><h2><PublicText text={"Tracking details"}/></h2>
             <p role="status"><PublicText text={vanStatus}/></p>
+            <p>{publicT(operationLabel)}{!demo && ' · AB429XB'}</p>
+
+            {trackingError && !staticMap && !demo && <button type="button" onClick={()=>refreshTracking.current?.()}>{publicT('Retry tracking')}</button>}
             {lastKnownTime && <p className={styles.trackingTime}><PublicText text={"Last GPS update at "}/>{lastKnownTime}<PublicText text={", Shkodra time."}/></p>}
-            {vehicle && eta && <p><PublicText text={"Next stop in "}/><PublicText text={eta}/>.</p>}
+            {vehicle && eta && <p>{publicT('Estimated van arrival')} · {publicT(nextStop?.name ?? 'Next stop')} · {publicT(eta)}</p>}
           </>}
           {panel === 'departures' && showDepartures && <>
             <h2 id="journey-departures"><PublicText text={content['routePage.departures'] || 'Departures'}/></h2>
             <p className={styles.departuresMeta}>
               {planner.product && <><strong><PublicText text={planner.title}/></strong><span aria-hidden="true"> · </span></>}<PublicText text={"Today, Shkodra time"}/></p>
+            {schedule && !next && schedule.slots.length>0 && <p>{publicT(message)}</p>}
             <div className={styles.departuresRow}>
               {times?.length ? <ul className={styles.times} aria-label={publicT("Departure times")}>
-                {times.map(time => <li key={time}><time dateTime={time}>{time}</time></li>)}
+                {times.map((time,i) => <li key={time}><time dateTime={time}>{time}</time>{schedule && ' · '+publicT(schedule.slots[i].state)}</li>)}
               </ul> : <p><PublicText text={times ? 'No service scheduled today.' : scheduleLoaded ? 'The timetable is currently unavailable.' : 'Loading the timetable…'}/></p>}
-              {activeProduct ? <ProductBookingLink className="p-button p-button-booking" product={activeProduct}><PublicText text={bookYourDay}/></ProductBookingLink>
+              {activeProduct ? <ProductBookingLink prefetch={false} className="p-button p-button-booking" product={activeProduct}><PublicText text={bookYourDay}/></ProductBookingLink>
                 : <BookButton />}
             </div>
           </>}
         </div>
       </section>}
-      <nav className={styles.bar} aria-label={publicT("Map controls")} data-map-obstacle data-departures={showDepartures}>
-        {showDepartures && <button type="button" aria-expanded={panel === 'departures'}
-          aria-controls={panel === 'departures' ? 'route-panel' : undefined}
-          onClick={() => panel === 'departures' ? close() : show('departures')}><RouteControlIcon name="departures" /><PublicText text={"Departures"}/></button>}
-        <button type="button" disabled={preview} aria-expanded={panel === 'location'} aria-controls={panel === 'location' ? 'route-panel' : undefined} onClick={() => panel === 'location' ? close() : findMe()}><RouteControlIcon name="me" /><PublicText text={"Find me"}/></button>
-        <button type="button" disabled={preview} aria-expanded={panel === 'tracking'} aria-controls={panel === 'tracking' ? 'route-panel' : undefined} onClick={() => {
-          if (showStopsCard && isMobileMap()) {
-            close(false);
-            setStopsExpanded(false);
-            setMobileStopDetails(false);
-          } else {
-            if (panel === 'tracking' && followingVan) { close(); return; }
-            show('tracking');
-          }
-          setFollowingVan(true);
-          setFindVehicle(value => value + 1);
-        }}><RouteControlIcon name="van" /><PublicText text={"Find van"}/></button>
-        <button type="button" onClick={() => {
-          close(false);
-          setVisitor(null);
-          setInspectedStopId(null);
-          setFollowingVan(false);
-          setReset(value => value + 1);
-        }}><RouteControlIcon name="route" /><PublicText text={"Route"}/></button>
-      </nav>
     </div>
   </main>;
 }

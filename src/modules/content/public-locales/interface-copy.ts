@@ -461,4 +461,38 @@ This experience is currently unavailable for booking.¦Questa esperienza non è 
 Currently unavailable¦Al momento non disponibile¦Derzeit nicht verfügbar¦No disponible en este momento
 Reload this page to retrieve your QR pass.¦Ricarica la pagina per visualizzare il biglietto QR.¦Lade diese Seite neu, um dein QR-Ticket abzurufen.¦Recarga la página para recuperar tu billete con código QR.
 Reopens April 2027¦Riprende ad aprile 2027¦Wieder ab April 2027¦Vuelve en abril de 2027
+Tour in progress¦Tour in corso¦Tour läuft¦Tour en curso
+Off service¦Fuori servizio¦Außer Betrieb¦Fuera de servicio
+Tour completed¦Tour terminato¦Tour beendet¦Tour finalizado
+Service unconfirmed¦Servizio non confermato¦Betrieb unbestätigt¦Servicio sin confirmar
+Demo¦Demo¦Demo¦Demo
+Timetable unavailable¦Orari non disponibili¦Fahrplan nicht verfügbar¦Horario no disponible
+Next departure¦Prossima partenza¦Nächste Abfahrt¦Próxima salida
+No more departures today¦Nessun’altra partenza oggi¦Heute keine weiteren Abfahrten¦No hay más salidas hoy
+Seat reserved · {minutes} min¦Posto riservato · {minutes} min¦Sitzplatz · {minutes} Min.¦Reserva · {minutes} min
+Duration unavailable¦Durata non disponibile¦Dauer unbekannt¦Duración no disponible
+Live GPS¦GPS in diretta¦GPS live¦GPS en directo
+Last known position¦Ultima posizione nota¦Letzte Position¦Última posición
+GPS off¦GPS disattivato¦GPS aus¦GPS apagado
+GPS unavailable¦GPS non disponibile¦Kein GPS¦GPS no disponible
+Fit full route¦Mostra intero percorso¦Gesamte Route anzeigen¦Ver ruta completa
+Collapse¦Riduci¦Einklappen¦Contraer
+Return to starting point¦Ritorno al punto di partenza¦Zurück zum Startpunkt¦Regreso al punto de partida
+Departed¦Partito¦Abgefahren¦Ya salió
+Visit duration unavailable¦Durata della visita non disponibile¦Aufenthaltsdauer unbekannt¦Duración de la visita no disponible
+Book tour¦Prenota il tour¦Tour buchen¦Reservar tour
+Fully booked¦Al completo¦Ausgebucht¦Completo
+Booking closed¦Prenotazioni chiuse¦Buchung geschlossen¦Reservas cerradas
+Map tiles unavailable¦Sfondo mappa non disponibile¦Kartenhintergrund nicht verfügbar¦Mapa base no disponible
+Zoom in¦Ingrandisci¦Vergrößern¦Acercar
+Zoom out¦Riduci¦Verkleinern¦Alejar
+Live sightseeing van¦Minibus in diretta¦Live-Position des Busses¦Minibús en directo
+Sightseeing van, GPS updates unavailable¦Minibus, GPS non disponibile¦Bus ohne GPS-Aktualisierung¦Minibús sin datos GPS actuales
+Full-day ticket¦Biglietto giornaliero¦Tagesticket¦Billete de día completo
+Hop on hop off¦Sali e scendi¦Ein- und aussteigen¦Sube y baja
+Vehicle moving¦Veicolo in movimento¦Fahrzeug fährt¦Vehículo en movimiento
+No service today¦Nessun servizio oggi¦Heute kein Betrieb¦Sin servicio hoy
+GPS update delayed¦Aggiornamento GPS in ritardo¦GPS verzögert¦GPS con retraso
+Estimated¦Stima¦Geschätzt¦Estimación
+Estimated van arrival¦Arrivo previsto del minibus¦Geschätzte Ankunft des Busses¦Llegada estimada del minibús
 `);

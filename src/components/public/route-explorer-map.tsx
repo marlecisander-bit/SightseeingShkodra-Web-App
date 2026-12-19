@@ -22,6 +22,7 @@ type Props = {
   attachStopNames?: boolean;
   showRouteDirection?: boolean;
   numberedStops?: boolean;
+  progress?: {id:string;state?:string;returning:boolean}[];
   parkedAt?: Coordinate;
 };
 
@@ -64,7 +65,7 @@ const stopPhotoSizes = '80px';
 const selectedStopPhotoSizes = '120px';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false, showRouteDirection = false, numberedStops = false, parkedAt }: Props) {
+export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, attachStopNames = false, showRouteDirection = false, numberedStops = false, progress, parkedAt }: Props) {
   const publicT = usePublicCopy();
   const locale = usePublicLocale();
   const surface = useRef<HTMLDivElement>(null);
@@ -79,7 +80,9 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
   const vehicleLng = parkedAt?.[1] ?? (vehicle ?? lastKnownVehicle)?.lng;
   const targetLat = locationTarget?.[0];
   const targetLng = locationTarget?.[1];
-  const manualView = useEffectEvent(() => onManualView());
+  const overview = useRef(true);
+  function manual() { overview.current=false; onManualView(); }
+  const manualView = useEffectEvent(manual);
   const choose = useEffectEvent((id: string) => onSelect(id));
 
   const placeLabels = useEffectEvent(() => {
@@ -139,6 +142,14 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
 
   useEffect(() => {
     const instance = map.current;
+    if (!numberedStops || !instance) return;
+    const control = L.control.zoom({zoomInTitle:publicCopy(locale,'Zoom in'),zoomOutTitle:publicCopy(locale,'Zoom out')}).addTo(instance);
+    control.getContainer()?.addEventListener('click',manualView);
+    return () => { control.remove(); };
+  },[numberedStops,locale]);
+
+  useEffect(() => {
+    const instance = map.current;
     if (!instance || !showRouteDirection) return;
     const layer = L.layerGroup().addTo(instance);
     const directed = routes.map(route => ({ route, lines: directedRouteLines(route, stops) }));
@@ -147,7 +158,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       if (!instance) return;
       layer.clearLayers();
       const viewport = instance.getBounds().pad(0.1);
-      const spacing = instance.getZoom() < 14 ? 130 : 105;
+      const spacing = numberedStops ? 220 : instance.getZoom() < 14 ? 130 : 105;
       for (const { route, lines } of directed) for (const line of lines) {
         let remaining = spacing / 2;
         let start = instance.project(line[0]);
@@ -162,7 +173,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
               if (!viewport.contains(position)) continue;
               const badge = document.createElement('span');
               badge.className = styles.routeArrow;
-              badge.style.background = route.color === 'var(--ss-route)' ? 'var(--ss-route-red, #d90000)' : route.color;
+              badge.style.background = numberedStops ? "var(--ss-route-red)" : route.color === 'var(--ss-route)' ? 'var(--ss-route-red, #d90000)' : route.color;
               badge.style.rotate = `${rotation}rad`;
               badge.setAttribute('aria-hidden', 'true');
               L.marker(position, {
@@ -180,7 +191,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     draw();
     instance.on('moveend resize', draw);
     return () => { instance.off('moveend resize', draw); layer.remove(); };
-  }, [routes, stops, showRouteDirection]);
+  }, [routes, stops, showRouteDirection, numberedStops]);
 
   useEffect(() => {
     const instance = map.current;
@@ -189,9 +200,10 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     const markers = pins.current;
     const markerLabels = labels.current;
     for (const route of routes) for (const line of route.lines) {
+      if (numberedStops) L.polyline(line,{color:'#fff',weight:8,opacity:.85,interactive:false}).addTo(group);
       L.polyline(line, {
-        color: route.color === 'var(--ss-route)' ? 'var(--ss-route-red, #d90000)' : route.color,
-        weight: route.weight ?? 6, opacity: .92,
+        color: numberedStops ? 'var(--ss-route-red)' : route.color === 'var(--ss-route)' ? 'var(--ss-route-red, #d90000)' : route.color,
+        weight: numberedStops ? 5 : route.weight ?? 6, opacity: .92,
         dashArray: route.lineStyle === 'dashed' ? '12 8' : route.lineStyle === 'dotted' ? '2 8' : undefined,
         interactive: false,
       }).addTo(group);
@@ -253,7 +265,8 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       const title = poi ? name : start ? `Start here: ${name}` : `Stop ${number}: ${name}`;
       const marker = L.marker(location, {
         icon: L.divIcon({ className: design ? `stop-photo-marker ${styles.photoMarker} ${start ? styles.boardingPhoto : ''}` : start ? numberedStops ? `${styles.marker} ${styles.numberedBoarding}` : styles.startMarker : styles.marker,
-          html: content, iconSize: design ? [44, 44] : [34, 34], iconAnchor: design ? [22, 22] : [17, start && !numberedStops ? 30 : 17] }),
+          html: content, iconSize: design || numberedStops ? [44, 44] : [34, 34],
+          iconAnchor: design || numberedStops ? [22, 22] : [17, start ? 30 : 17] }),
         keyboard: true, autoPanOnFocus: false, title, zIndexOffset: start ? 250 : 0,
       }).addTo(group);
       const button = marker.getElement();
@@ -301,23 +314,43 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
-    if (lastFit.current === reset) return;
-    const frame = requestAnimationFrame(() => {
-      instance.invalidateSize({ animate: false });
-      const bounds = L.latLngBounds([...routes.flatMap(route => route.lines.flat()), ...stops.flatMap(stop => stop.coordinate ? [stop.coordinate] : []),
-        ...pois.map(poi => poi.coordinate), ...(boarding?.coordinate ? [boarding.coordinate] : [])]);
-      const size = instance.getSize();
-      const top = Math.min(66, size.y * .18);
-      const bottom = Math.min(size.x > 760 ? 140 : 94, size.y * .26);
-      if (!bounds.isValid()) return;
-      lastFit.current = reset;
-      instance.fitBounds(bounds, {
-        paddingTopLeft: [37, top], paddingBottomRight: [37, bottom], maxZoom: 15, animate: false,
+    if (lastFit.current !== reset) overview.current = true;
+    let frame = 0;
+    function fit() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!instance || !overview.current) return;
+        instance.invalidateSize({ animate: false });
+        const bounds = L.latLngBounds([...routes.flatMap(route => route.lines.flat()), ...stops.flatMap(stop => stop.coordinate ? [stop.coordinate] : []),
+          ...pois.map(poi => poi.coordinate), ...(boarding?.coordinate ? [boarding.coordinate] : [])]);
+        const size = instance.getSize();
+        const top = Math.min(66, size.y * .18);
+        const bottom = Math.min(size.x > 760 ? 140 : 94, size.y * .26);
+        if (!bounds.isValid()) return;
+        lastFit.current = reset;
+        instance.fitBounds(bounds, {
+          paddingTopLeft: numberedStops ? [84, 30] : [37, top], paddingBottomRight: numberedStops ? [84, 48] : [37, bottom], maxZoom: 15, animate: false,
+        });
+        placeLabels();
       });
-      placeLabels();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [boarding, pois, routes, reset, stops]);
+    }
+    fit();
+    if (numberedStops) instance.on('resize',fit);
+    return () => { instance.off('resize',fit); cancelAnimationFrame(frame); };
+  }, [boarding, pois, routes, reset, stops, numberedStops]);
+
+  useEffect(() => {
+    if (!progress) return;
+    for (const [id, marker] of pins.current) {
+      const key = id === 'boarding' ? boarding?.stopId : id;
+      const state = progress.find(stop => stop.id===key && stop.state);
+      const element = marker.getElement();
+      if (element) {
+        element.dataset.state = state?.state ?? '';
+        element.toggleAttribute('data-return',!!state?.returning);
+      }
+    }
+  }, [progress,boarding,stops,pois,routes]);
 
   useEffect(() => {
     const instance = map.current;
@@ -332,7 +365,10 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     }
     const marker = selected ? pins.current.get(selected) : undefined;
     const frame = requestAnimationFrame(() => {
-      if (marker) {
+      // Preserve the padded route overview while the sheet resizes. Only a
+      // manually positioned map needs to pan back to the selected stop.
+      if (marker && (!numberedStops || !overview.current)) {
+        overview.current=false;
         instance.invalidateSize({ animate: false });
         instance.panTo(marker.getLatLng(), { animate: false });
         keepVisible(instance, marker.getLatLng(), 38);
@@ -340,7 +376,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       placeLabels();
     });
     return () => cancelAnimationFrame(frame);
-  }, [boarding, pois, routes, selected, stops]);
+  }, [boarding, numberedStops, pois, routes, selected, stops]);
 
   useEffect(() => {
     const displayed = vehicle ?? lastKnownVehicle;
@@ -354,7 +390,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     if (!map.current) return;
     const docked = vehicle ? parkedAt : undefined;
     const point: Coordinate = docked ?? [displayed.lat, displayed.lng];
-    const label = vehicle ? 'Live sightseeing van' : 'Sightseeing van, GPS updates unavailable';
+    const label = publicCopy(locale,vehicle ? 'Live sightseeing van' : 'Sightseeing van, GPS updates unavailable');
     if (!van.current) {
       const icon = numberedStops ? document.createElement('span') : document.createElement('img');
       icon.dataset.vanIcon = '';
@@ -363,10 +399,16 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
         icon.src = '/live-map-workspace/assets/brand/sightseeing-van.svg';
       } else {
         icon.setAttribute('role', 'img');
-        const sticker = document.createElement('img');
-        sticker.src = '/images/live-map-van-sticker.webp';
-        sticker.className = styles.vanSticker;
-        sticker.alt = '';
+        const sticker = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        sticker.setAttribute('viewBox','0 0 24 24');
+        sticker.setAttribute('width','22');
+        sticker.setAttribute('height','22');
+        const path = document.createElementNS(sticker.namespaceURI,'path');
+        path.setAttribute('fill','none');
+        path.setAttribute('stroke','white');
+        path.setAttribute('stroke-width','2');
+        path.setAttribute('d','M5 18V6Q5 3 8 3H16Q19 3 19 6V18Z M5 11H19 M8 15H10 M14 15H16 M7 18V21 M17 18V21');
+        sticker.append(path);
         const heading = document.createElement('span');
         heading.className = styles.vanHeading;
         icon.append(sticker, heading);
@@ -382,7 +424,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     const icon = van.current.getElement()?.querySelector<HTMLElement>('[data-van-icon]');
     if (vehicle && !docked) vanDirection.current = routeVehicleDirection(vanDirection.current, vehicle);
     if (icon) {
-      const bearing = vehicle && !docked ? vanDirection.current?.bearing : null;
+      const bearing = vehicle && !docked && vanDirection.current?.fix.updatedAt === vehicle.updatedAt ? vanDirection.current?.bearing : null;
       icon.toggleAttribute('data-docked', Boolean(docked));
       icon.toggleAttribute('data-stale', !vehicle);
       if (vehicle) icon.title = label;
@@ -400,13 +442,14 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     }
     if (!vehicle || docked) vanDirection.current = null;
     placeLabels();
-  }, [vehicle, lastKnownVehicle, numberedStops, parkedAt]);
+  }, [vehicle, lastKnownVehicle, numberedStops, parkedAt, locale]);
 
   useEffect(() => {
     if (!followingVan || vehicleLat === undefined || vehicleLng === undefined) return;
     const frame = requestAnimationFrame(() => {
       const instance = map.current;
       if (!instance) return;
+      overview.current=false;
       const requested = lastFind.current !== findVehicle;
       lastFind.current = findVehicle;
       instance.invalidateSize({ animate: false });
@@ -426,12 +469,13 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     }).addTo(group);
     L.circleMarker(visitor.coordinate, {
       pane: 'tourVisitor', radius: 8, color: '#fff', weight: 3, fillColor: '#245bc0', fillOpacity: 1,
-    }).bindTooltip('Your location').addTo(group);
+    }).bindTooltip(publicCopy(locale,'Your location')).addTo(group);
     return () => { group.remove(); };
-  }, [visitor]);
+  }, [visitor, locale]);
 
   useEffect(() => {
     if (!centerVisitor || !visitor || !map.current) return;
+    overview.current=false;
     const frame = requestAnimationFrame(() => {
       const instance = map.current;
       if (!instance) return;
@@ -454,10 +498,10 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     return () => cancelAnimationFrame(frame);
   }, [centerVisitor, visitor, targetLat, targetLng]);
 
-  return <div ref={surface} className={styles.canvas} role="region" aria-label={publicT("Interactive tour map")}
-    onWheelCapture={onManualView} onDoubleClickCapture={onManualView}
-    onTouchStartCapture={event => { if (event.touches.length > 1) onManualView(); }}
+  return <><div ref={surface} className={styles.canvas} role="region" aria-label={publicT("Interactive tour map")}
+    onWheelCapture={manual} onDoubleClickCapture={manual}
+    onTouchStartCapture={event => { if (event.touches.length > 1) manual(); }}
     onKeyDownCapture={event => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '='].includes(event.key)) onManualView();
-    }} />;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '-', '='].includes(event.key)) manual();
+    }} />{numberedStops && <span className={styles.tileError} role="status">{publicT("Map tiles unavailable")}</span>}</>;
 }

@@ -503,7 +503,7 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
         }}
       >
         <div className="p-header-inner">
-        <Link className="p-wordmark" href="/" scroll aria-label={publicT("Go to Sightseeing Shkodra homepage")} onClick={(event) => {
+        <Link prefetch={pathname === "/route" ? false : undefined} className="p-wordmark" href="/" scroll aria-label={publicT("Go to Sightseeing Shkodra homepage")} onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           setMenu(false);
           if (pathname === "/") {
@@ -522,7 +522,7 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
           className={menu ? "p-navigation is-open" : "p-navigation"}
           aria-label={publicT("Main navigation")}
         >
-          {links.map((href,i)=>visibleWebsiteLink(href,c) ? <PublicBookingLink key={i} href={href} aria-current={active===i ? (href.includes("#") ? "location" : "page") : undefined} onClick={()=>{if(menu)menuToggle.current?.focus();setMenu(false);setHash(href.includes("#")?"#"+href.split("#")[1]:"");}}><span className="p-nav-label"><PublicText text={items[i].label}/></span></PublicBookingLink> : null)}
+          {links.map((href,i)=>visibleWebsiteLink(href,c) ? <PublicBookingLink prefetch={pathname === "/route" ? false : undefined} key={i} href={href} aria-current={active===i ? (href.includes("#") ? "location" : "page") : undefined} onClick={()=>{if(menu)menuToggle.current?.focus();setMenu(false);setHash(href.includes("#")?"#"+href.split("#")[1]:"");}}><span className="p-nav-label"><PublicText text={items[i].label}/></span></PublicBookingLink> : null)}
           {inBooking && <Link className="p-menu-back" href="/" onClick={() => setMenu(false)}><PublicText text={"Back to website"}/></Link>}
         </nav>
         <PublicLanguageSelector fallback={<span className="p-language" title="More languages coming soon">EN</span>} />
