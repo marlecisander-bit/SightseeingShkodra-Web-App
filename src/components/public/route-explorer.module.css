@@ -188,7 +188,6 @@
 .map .marker[data-selected=true] .pinCaption { display: block; }
 .canvas[data-tiles=unavailable] + .tileError { display: block; position: absolute; top: 6px; left: 65px; background:white; padding:5px 8px; font-size:12px; border-radius:8px; }
 .page .map .marker { display:grid; place-items:center; }
-.map .marker[data-selected=true] .pinNumber { outline: 3px solid #1d344c; outline-offset: 2px; }
 .vanBadge { --van-sticker-color: #132b46; background: var(--van-sticker-color); border: 2px solid white; border-radius: 9px; box-shadow:0 1px 6px #0006; }
 .vanBadge[data-stale] { --van-sticker-color:#535863; border-style: dashed; }
 .marker[data-state]:not([data-state=""]) .pinNumber::after { position:absolute; top:-6px; right:-6px; font-size:11px; border-radius:50%; background:#172f45; color:white; padding:2px 4px; }
