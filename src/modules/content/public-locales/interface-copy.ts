@@ -494,4 +494,5 @@ Vehicle moving¦Veicolo in movimento¦Fahrzeug fährt¦Vehículo en movimiento
 No service today¦Nessun servizio oggi¦Heute kein Betrieb¦Sin servicio hoy
 GPS update delayed¦Aggiornamento GPS in ritardo¦GPS verzögert¦GPS con retraso
 Estimated¦Stima¦Geschätzt¦Estimación
+Estimated van arrival¦Arrivo previsto del minibus¦Geschätzte Ankunft des Busses¦Llegada estimada del minibús
 `);

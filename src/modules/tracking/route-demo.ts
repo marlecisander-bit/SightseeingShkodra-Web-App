@@ -35,8 +35,15 @@ export function routeDemo(scenario = '') {
     initialStatus.observedAt=updatedAt;
     initialStatus.stopped=scenario==='inactive';
     initialStatus[stale?'lastKnown':'position']={vehicleId:'demo',lat:42.07,lng:19.52,updatedAt};
-    if (operation==='active') initialStatus.journey={type:'shkodra:journey',version:1,unavailable:false,phase:'EN_ROUTE',
-      confidence:{position:'live',eta:'valid'},stops:[{id:'s0',label:names[0],state:'departed',eta:''},{id:'s1',label:names[1],state:'next',eta:'5 min'}]};
+    if (schedule && (scenario==='auto' || scenario==='unverified')) {
+      const slot = plannerClock(new Date(updatedAt)).time;
+      schedule.slots = [{time:slot,state:'Departed'}];
+      schedule.service = {version:135,slot,operation:'unknown',checkedAt:Date.now()};
+    }
+    if (operation==='active' || scenario==='auto' || scenario==='unverified') initialStatus.journey={type:'shkodra:journey',version:1,unavailable:false,phase:'EN_ROUTE',
+      lastObservationAt:updatedAt,statusValidUntil:new Date(Date.parse(updatedAt)+90000).toISOString(),
+      confidence:{position:'live',eta:'valid'},stops:points.map((point,i)=>({id:point.id,label:point.name,
+        passed:i===0 && scenario!=='unverified',state:i===0?'departed':i===1?'next':'upcoming',eta:i===1?'5 min':''}))};
   }
   return {demo:{product,schedule,operation},planner:{date,title:product.title,product,times:null,fares:[],stops:null},
     initialMap:map,initialStatus,places:[{id:'demo',stopId:'s1',name:names[1],text:'Photo stop beside the river.',image:'/images/bridge-view.webp',link:'/explore/bridge'}],

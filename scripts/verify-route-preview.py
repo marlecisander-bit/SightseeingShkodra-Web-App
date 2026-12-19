@@ -82,14 +82,16 @@ def verify(page, origin, folder):
         page.set_viewport_size({"width":width,"height":height})
         capture(str(width))
     page.set_viewport_size({"width":390,"height":844})
-    for scenario, label in {"active":"Estimated 5 min","stale":"Last known position",
+    for scenario, label in {"active":"Estimated van arrival", "auto":"Estimated van arrival", "unverified":"Service unconfirmed","stale":"Last known position",
                             "none":"No service scheduled today.","summer":"Hop on hop off",
                             "full":"Fully booked","completed":"No more departures today",
                             "error":"Timetable unavailable","inactive":"Off service"}.items():
         load(scenario)
         body = page.locator("main").inner_text()
         assert label in body, (scenario,body)
-        assert ("Estimated" in body) == (scenario == "active")
+        assert ("Estimated" in body) == (scenario in ("active","auto"))
+        if scenario=="auto":
+            assert "Service unconfirmed" in body and "Tour in progress" not in body
         assert page.locator("[data-van-icon][data-stale]").count() == int(scenario == "stale")
         assert page.locator("aside [role=group] button").count() == (6 if scenario=="summer" else 4)
         capture(scenario)

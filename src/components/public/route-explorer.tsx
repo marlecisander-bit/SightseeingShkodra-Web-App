@@ -16,7 +16,7 @@ import { bookYourDay, safeWebsiteImage, sectionVisible, type WebsiteContent } fr
 import type { MeetingPoint } from '@/modules/booking/meeting-point';
 import { mapForPublicOffer, type Coordinate, type PublishedMap } from '@/modules/tracking/published-map';
 import type { BookableProduct } from '@/modules/booking/products';
-import { departureSummary, routeProgress, type Schedule, type Operation } from '@/modules/tracking/route-service';
+import { currentService, departureSummary, routeProgress, type Schedule, type Operation } from '@/modules/tracking/route-service';
 import styles from './route-explorer.module.css';
 
 const emptyRoutes: PublishedMap['routes'] = [];
@@ -85,8 +85,11 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   const [schedule, setSchedule] = useState<Schedule | null>(demo?.schedule ?? null);
   const times = preview || staticMap ? planner.times : schedule?.slots.map(slot => slot.time);
   const {next, message} = departureSummary(schedule);
-  const operation = demo?.operation ?? 'unknown';
-  const operationLabel = schedule?.slots.length===0 && operation==='unknown' ? 'No service today' : {active:'Tour in progress',inactive:'Off service',completed:'Tour completed',unknown:'Service unconfirmed'}[operation];
+  const [checkedAt, setCheckedAt] = useState(0);
+  const service = useMemo(() => !departure && schedule?.slug === planner.product?.slug
+    ? currentService(schedule,live,checkedAt) : undefined, [departure, schedule, planner.product?.slug, live, checkedAt]);
+  const operation = demo?.operation ?? service?.operation ?? 'unknown';
+  const operationLabel = showDepartures && schedule?.slots.length===0 && operation==='unknown' ? 'No service today' : {active:'Tour in progress',inactive:'Off service',completed:'Tour completed',unknown:'Service unconfirmed'}[operation];
   const [scheduleLoaded, setScheduleLoaded] = useState(!!demo || planner.times !== null);
   const observedAt = live.observedAt;
   const selectedIndex = stops.findIndex(stop => stop.id === selection);
@@ -105,7 +108,9 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   const canTrack = routes.length > 0 && live.mapVersion !== null;
   const vehicle = canTrack ? live.position : null;
   const lastKnownVehicle = canTrack && !vehicle ? live.lastKnown : null;
-  const {progress:stopProgress, eta} = useMemo(() => routeProgress(stops, routes.map(r=>r.stopSequence ?? []), live, operation), [stops,routes,live,operation]);
+  const {progress:stopProgress, eta} = useMemo(() => routeProgress(stops, routes.map(r=>r.stopSequence ?? []),
+    live, operation, departure ? null : schedule, boarding?.stopId),
+    [stops,routes,live,operation,departure,schedule,boarding?.stopId]);
   const nextStop = stopProgress.find(stop => stop.state === 'next');
   const showStopsCard = !preview && stopProgress.length > 0;
   const currentStop = vehicle ? stopProgress.find(stop => stop.state === 'current') : undefined;
@@ -216,7 +221,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   }, [showDepartures]);
 
   useEffect(() => {
-    if (demo || preview || staticMap || !showDepartures || !scheduleProduct) return;
+    if (demo || preview || staticMap || !scheduleProduct || (!showDepartures && (!routeVersion || departure))) return;
     const controller = new AbortController();
     let busy = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -230,15 +235,18 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
         });
         if (!response.ok) throw Error();
         const result: Schedule | null = await response.json();
-        serviceEnded = !!result && result.slots.every(slot => slot.state === 'Departed');
-        if (!controller.signal.aborted) setSchedule(result?.date === plannerClock().date && result.slug === scheduleProduct ? result : null);
+        serviceEnded = !!result && !result.service && result.slots.every(slot => slot.state === 'Departed');
+        if (!controller.signal.aborted) {
+          setCheckedAt(Date.now());
+          setSchedule(result?.date === plannerClock().date && result.slug === scheduleProduct ? result : null);
+        }
       } catch { if (!controller.signal.aborted) setSchedule(null); }
       finally {
         busy = false;
         if (!controller.signal.aborted) {
           setScheduleLoaded(true);
           clearTimeout(timer);
-          // No near-term seats or cutoffs to update after the final slot.
+          // The final trip may still be on the road. Back off only without service evidence.
           const interval = serviceEnded ? 900000 : 60000;
           timer = setTimeout(refresh, interval + 50 - Date.now() % interval);
         }
@@ -253,7 +261,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('online',refresh);
     };
-  }, [demo, preview, scheduleProduct, showDepartures, staticMap]);
+  }, [demo, preview, scheduleProduct, staticMap, showDepartures, routeVersion, departure]);
 
   function show(next: Exclude<Panel, null>, id: string | null = null) {
     if (next !== 'location') locationRequest.current += 1;
@@ -378,8 +386,8 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
           <button type="button" disabled={!showDepartures} onClick={() => show('departures')}
             title={publicT('Today, Shkodra time')} aria-expanded={panel==='departures'}>
             <span>{publicT(!showDepartures ? 'Timetable unavailable' : scheduleLoaded ? message : 'Loading the timetable…')}</span>
-            {next && <b>{next.time} <small>Shkodra</small></b>}
-            {schedule?.nextDay && <b><time dateTime={schedule.nextDay.date}>{new Intl.DateTimeFormat(locale==='en'?'en-GB':locale,{day:'numeric',month:'short',timeZone:'Europe/Tirane'}).format(new Date(schedule.nextDay.date+'T12:00Z'))} · {schedule.nextDay.time}</time></b>}
+            {showDepartures && next && <b>{next.time} <small>Shkodra</small></b>}
+            {showDepartures && schedule?.nextDay && <b><time dateTime={schedule.nextDay.date}>{new Intl.DateTimeFormat(locale==='en'?'en-GB':locale,{day:'numeric',month:'short',timeZone:'Europe/Tirane'}).format(new Date(schedule.nextDay.date+'T12:00Z'))} · {schedule.nextDay.time}</time></b>}
             {showDepartures && <span>{next ? publicT(next.state) : publicT('Departures')} ›</span>}
           </button>
           <button type="button" onClick={() => show('boarding','boarding')}>
@@ -439,7 +447,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
           <strong>{publicT('Stops')} · {new Intl.NumberFormat(locale).format(stops.length)}</strong>
           <span>{publicT(stopsExpanded?'Collapse':'All stops')} {stopsExpanded?'⌄':'⌃'}</span>
         </button>
-        {eta && nextStop && <div className={styles.estimate}>{publicT('Next stop')} · {publicT(nextStop.name)} · {publicT('Estimated')} {publicT(eta)}</div>}
+        {eta && nextStop && <div className={styles.estimate}>{publicT('Estimated van arrival')} · {publicT(nextStop.name)} · {publicT(eta)}</div>}
         <div className={styles.timeline} aria-label={publicT('Stops')} role="group">
           {stopProgress.map(stop => <button type="button" key={stop.id+stop.returning}
             data-start={stop.id===boarding?.stopId} data-state={stop.state}
@@ -460,7 +468,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
                   <b>{stop.returning?'↩':stop.number}</b>
                   <span>{publicT(stop.name)}<small>{publicT(kind)}
                     {stop.state && <> · {publicT(stop.state==='next'?'Next stop':stop.state==='current'?'Van here':'Departed')}</>}
-                    {stop.state==='next' && eta && <> · {publicT(eta)}</>}</small></span>
+                    {stop.state==='next' && eta && <> · {publicT('Estimated van arrival')} · {publicT(eta)}</>}</small></span>
                   <span aria-hidden="true">›</span>
                 </button>
               </li>;
@@ -476,7 +484,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
               sizes="(max-width: 759px) 92vw, 400px" quality={85} />}
             {infoText && <p>{publicT(infoText)}</p>}
             {infoStop.stopType==='photo_stop' && <p>{publicT('Visit duration unavailable')}</p>}
-            {(infoEta || infoProgress?.state==='current') && <strong>{publicT(infoEta ?? 'Van here')}</strong>}
+            {(infoEta || infoProgress?.state==='current') && <strong>{infoEta ? publicT('Estimated van arrival')+' · '+publicT(infoEta) : publicT('Van here')}</strong>}
             {infoStop.place?.link?.startsWith('/explore/') && <PublicAnchor className={styles.guideLink} href={infoStop.place.link}>{publicT('Visitor guide')}</PublicAnchor>}
           </section>}
         </div>
@@ -545,7 +553,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
 
             {trackingError && !staticMap && !demo && <button type="button" onClick={()=>refreshTracking.current?.()}>{publicT('Retry tracking')}</button>}
             {lastKnownTime && <p className={styles.trackingTime}><PublicText text={"Last GPS update at "}/>{lastKnownTime}<PublicText text={", Shkodra time."}/></p>}
-            {vehicle && eta && <p><PublicText text={"Next stop in "}/><PublicText text={eta}/>.</p>}
+            {vehicle && eta && <p>{publicT('Estimated van arrival')} · {publicT(nextStop?.name ?? 'Next stop')} · {publicT(eta)}</p>}
           </>}
           {panel === 'departures' && showDepartures && <>
             <h2 id="journey-departures"><PublicText text={content['routePage.departures'] || 'Departures'}/></h2>

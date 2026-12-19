@@ -91,3 +91,68 @@ test('calendar projects cutoff, seats and later service without materializing in
   assert.deepEqual((await (await GET()).json()).nextDay,{date:'2026-02-12',time:'09:00'});
   assert.ok(reads.every(name=>['read_public_products_v1','inventory_product_v1','service_schedules','departures','effective_schedule_times_v1','booking_cutoff_v1','read_dated_availability_v1','next_operational_date_v1'].includes(name)));
 });
+
+test('automatic arrival requires matching schedule, boarding history, exact ordered leg and a current GPS estimate',()=>{
+  const now=Date.parse('2026-02-10T10:10:00Z');
+  const fixture=routeDemo('auto');
+  const live=fixture.initialStatus;
+  const observed=new Date(now-2000).toISOString();
+  live.position.updatedAt=observed;
+  live.journey.lastObservationAt=observed;
+  live.journey.statusValidUntil=new Date(now+88000).toISOString();
+  const schedule={slug:'winter',date:'2026-02-10',slots:[{time:'11:00',state:'Departed'}],
+    service:{operation:'unknown',version:135,slot:'11:00',checkedAt:now-30000}};
+  const stops=fixture.initialMap.points;
+  const sequence=fixture.initialMap.routes[0].stopSequence;
+  const read=(status,day=schedule,boarding='s0')=>routeProgress(stops,[sequence],status,'unknown',day,boarding,now);
+  assert.equal(read(live).eta,'5 min');
+  assert.equal(read(live).progress[1].state,'next');
+  assert.equal(read(live,null).eta,null);
+  assert.equal(read(live,schedule,'s2').eta,null);
+  for (const change of [
+    s=>{s.journey.stops[0].passed=false;},s=>{s.journey.stops[0].state='upcoming';},
+    s=>{s.journey.stops.reverse();},s=>{s.journey.stops[1].id='other';},
+    s=>{s.journey.stops[2].state='next';},s=>{s.journey.stops[1].eta='tomorrow';},
+    s=>{s.stopped=true;},s=>{s.closed=true;},s=>{s.journey.phase='UNKNOWN';},
+    s=>{s.mapVersion=121;},s=>{s.journey.confidence.eta='unavailable';},
+    s=>{s.journey.lastObservationAt=new Date(now-3000).toISOString();},
+    s=>{s.journey.statusValidUntil=new Date(now).toISOString();},
+    s=>{s.journey.lastObservationAt=s.position.updatedAt=new Date(now-90000).toISOString();},
+  ]){
+    const copy=structuredClone(live);
+    change(copy);
+    assert.equal(read(copy).eta,null,String(change));
+  }
+  for(const change of [
+    d=>{d.date='2026-02-09';},d=>{d.service.checkedAt=now-90000;},
+    d=>{d.slots=[];},d=>{d.service.operation='completed';},
+    d=>{d.slots.push({time:'11:05'});},d=>{d.service.slot=d.slots[0].time='11:30';},
+  ]){
+    const day=structuredClone(schedule);
+    change(day);
+    assert.equal(read(live,day).eta,null,String(change));
+  }
+});
+
+test('operational state is tenant-calendar evidence, never an inference from GPS',async()=>{
+  const {serviceForSchedule}=await import('../../src/modules/tracking/route-service.ts');
+  const now=Date.parse('2026-02-10T10:10Z');
+  const day={date:'2026-02-10',slug:'winter',slots:[{time:'11:00',state:'Departed'}]};
+  const row={start_time:'11:00:00',status:'scheduled',vehicle_id:'internal',schedule_id:'season',
+    departure_operations:{state:'underway',pinned_route_version:135,pinned_route_product:'winter'}};
+  const read=rows=>serviceForSchedule(day,135,rows,now,'season');
+  assert.equal(read([]).operation,'unknown');
+  assert.equal(read([{...row,departure_operations:null}]).operation,'unknown');
+  assert.deepEqual(read([row]),{slot:'11:00',operation:'active',version:135,checkedAt:now});
+  assert.equal(read([row,row]),undefined);
+  assert.equal(read([{...row,status:'cancelled'}]),undefined);
+  assert.equal(read([{...row,schedule_id:'old'}]),undefined);
+  assert.equal(read([{...row,vehicle_id:null}]),undefined);
+  assert.equal(read([{...row,start_time:'09:00:00'}]),undefined);
+  for(const patch of [{state:'boarding'},{pinned_route_version:121},{pinned_route_product:'other'}]){
+    assert.equal(read([{...row,departure_operations:{...row.departure_operations,...patch}}]),undefined);
+  }
+  row.departure_operations.state='completed';
+  assert.equal(read([row]).operation,'completed');
+  assert.equal(serviceForSchedule(day,135,[],now-3600000),undefined);
+});

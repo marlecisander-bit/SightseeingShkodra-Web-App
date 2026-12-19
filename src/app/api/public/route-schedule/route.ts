@@ -3,7 +3,7 @@ import { getBookableProducts } from '@/modules/booking/products-server';
 import { activePublicOffer } from '@/modules/booking/products';
 import { quoteAvailability } from '@/modules/booking/availability';
 import { plannerClock } from '@/modules/content/day-planner';
-import type { Schedule, Slot } from '@/modules/tracking/route-service';
+import { serviceForSchedule, type Schedule, type Slot, type ServiceRow } from '@/modules/tracking/route-service';
 
 // Fixed tenant and offer. Never ensure a date, create a departure or take a hold.
 async function readSchedule(): Promise<Schedule | null> {
@@ -22,18 +22,23 @@ async function readSchedule(): Promise<Schedule | null> {
     .eq('operator_id',operator).eq('product_id',inventory.data).throwOnError();
   const ids = schedules.data.filter(s => !product.seasonScheduleId || product.seasonScheduleId === s.id);
   if (product.seasonScheduleId && !ids.length) return null;
+  let todayRows: ServiceRow[] = [];
   async function times(day: string) {
-    const [manual, ...calendar] = await Promise.all([
-      client.from('departures').select('start_time').eq('operator_id',operator).eq('product_id',inventory.data)
-        .eq('service_date',day).eq('status','scheduled').is('schedule_id',null).throwOnError(),
+    const [departures, ...calendar] = await Promise.all([
+      client.from('departures').select('start_time,status,schedule_id,vehicle_id,departure_operations(state,pinned_route_product,pinned_route_version)').eq('operator_id',operator).eq('product_id',inventory.data)
+        .eq('service_date',day).throwOnError(),
       ...ids.map(s => client.rpc('effective_schedule_times_v1',{p_schedule_id:s.id,p_date:day}).throwOnError()),
     ]);
-    const rows: {start_time:string}[] = (product?.seasonScheduleId ? [] : manual.data).concat(...calendar.map(r => r.data));
+    const dated: ServiceRow[] = departures.data;
+    if (day === date) todayRows = dated;
+    const standalone = dated.filter(row => !row.schedule_id && row.status === 'scheduled');
+    const rows: {start_time:string}[] = [...(product?.seasonScheduleId ? [] : standalone), ...calendar.flatMap(r => r.data)];
     return [...new Set(rows.map(row => row.start_time.slice(0,5)))].sort();
   }
   const today = await times(date);
   const slots: Slot[] = today.map(t => ({time:t,state:t <= time ? 'Departed' : 'Check availability'}));
   const result: Schedule = {slug:product.slug,date,slots};
+  result.service = serviceForSchedule(result, product.seasonRouteVersion, todayRows, Date.now(), product.seasonScheduleId);
   const next = slots.find(slot => slot.time > time);
   if (!next) {
     const day = await client.rpc('next_operational_date_v1',{p_operator:operator,p_product:inventory.data,p_after:date});
