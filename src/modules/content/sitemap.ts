@@ -5,7 +5,7 @@ export function publishedSitemapPaths(
   productPublished: boolean,
   destinations: Pick<Destination, 'slug' | 'guidePublished'>[],
 ) {
-  const paths = website.published ? ['/', '/route', '/explore', '/faq'] : [];
+  const paths = website.published ? ['/', '/route', '/explore', '/faq', '/contact'] : [];
   if (website.published && productPublished) paths.push('/book');
   for (const [kind, path] of [['privacy', '/privacy-policy'], ['terms', '/terms-and-conditions']]) {
     if (website.published && website.content[`legal.${kind}.status`] === 'published' && website.content[`legal.${kind}.text`]?.trim()) paths.push(path);

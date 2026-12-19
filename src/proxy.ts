@@ -18,7 +18,12 @@ export async function proxy(request: NextRequest) {
     headers.set(publicLocaleHeader, localized.locale);
     return NextResponse.rewrite(target, { request: { headers } });
   }
-  if (/^\/(it|de|es)(?:\/|$)/.test(request.nextUrl.pathname)) return NextResponse.next();
+  const missingLocale = /^\/(it|de|es)(?:\/|$)/.exec(request.nextUrl.pathname);
+  if (missingLocale) {
+    const headers = new Headers(request.headers);
+    headers.set(publicLocaleHeader, missingLocale[1]);
+    return NextResponse.next({ request: { headers } });
+  }
   const destination=canonicalAdminRedirect(request.url,request.method);
   if(destination){const redirected=NextResponse.redirect(destination,307);redirected.headers.set("Cache-Control","private, no-store");return redirected;}
   // Public PWA bootstrap must not depend on an authenticated refresh or auth availability.

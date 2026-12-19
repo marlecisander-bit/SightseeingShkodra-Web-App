@@ -1,6 +1,10 @@
 import { copyRows } from './rows';
 
 export const interfaceCopy = copyRows(`
+Contact us¦Contattaci¦Kontakt¦Contacto
+Contact Sightseeing Shkodra¦Contatta Sightseeing Shkodra¦Kontakt zu Sightseeing Shkodra¦Contacta con Sightseeing Shkodra
+Page not found¦Pagina non trovata¦Seite nicht gefunden¦Página no encontrada
+Email us about a tour or an existing booking. Please leave payment details out of your message.¦Scrivici per informazioni su un tour o una prenotazione. Non includere dati di pagamento.¦Schreib uns bei Fragen zu einer Tour oder Buchung. Bitte sende keine Zahlungsdaten.¦Escríbenos si tienes preguntas sobre una visita o una reserva. No incluyas datos de pago.
 Website language¦Lingua del sito¦Sprache der Website¦Idioma del sitio web
 Skip to content¦Vai al contenuto¦Zum Inhalt springen¦Ir al contenido
 Home¦Home¦Startseite¦Inicio

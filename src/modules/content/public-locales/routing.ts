@@ -7,7 +7,7 @@ export function publicLocale(value: string | null | undefined): PublicLocale {
 }
 
 const publicPaths = new Set([
-  '/', '/book', '/booking/manage', '/credits', '/explore', '/faq', '/live',
+  '/', '/book', '/booking/manage', '/contact', '/credits', '/explore', '/faq', '/live',
   '/privacy-policy', '/route', '/terms-and-conditions', '/tour', '/your-day',
 ]);
 

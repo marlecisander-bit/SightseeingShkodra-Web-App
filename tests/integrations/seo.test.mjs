@@ -37,9 +37,9 @@ test("indexing requires explicit production gate and a public HTTPS origin", () 
 });
 test("sitemap publication is independent of operational availability and excludes unpublished pages", () => {
   const published = { published: true, content: {} };
-  assert.deepEqual(publishedSitemapPaths(published, true, []), ['/', '/route', '/explore', '/faq', '/book']);
+  assert.deepEqual(publishedSitemapPaths(published, true, []), ['/', '/route', '/explore', '/faq', '/contact', '/book']);
   assert.deepEqual(publishedSitemapPaths({published:false,content:{}}, false, []), []);
-  assert.deepEqual(publishedSitemapPaths(published, false, []), ['/', '/route', '/explore', '/faq']);
+  assert.deepEqual(publishedSitemapPaths(published, false, []), ['/', '/route', '/explore', '/faq', '/contact']);
   const c = {'legal.privacy.status':'published','legal.privacy.text':'Real policy','legal.terms.status':'draft','legal.terms.text':'Draft terms'};
   const paths = publishedSitemapPaths({published:true,content:c}, true, [{slug:'castle',guidePublished:true},{slug:'castle',guidePublished:true},{slug:'private',guidePublished:false}]);
   assert.ok(paths.includes('/privacy-policy'));assert.ok(!paths.includes('/terms-and-conditions'));

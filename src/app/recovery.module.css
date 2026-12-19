@@ -1,0 +1,7 @@
+.recovery { padding: 12vh var(--ss-gutter); text-align:center; background:var(--ss-cream); color:var(--ss-charcoal); min-height:100svh; font-family:var(--ss-font); }
+.recovery img { width:min(225px, 100%); height:auto; margin:auto; }
+.recovery p { color:var(--ss-primary); font-weight:bold; margin-top:3rem; }
+.recovery h1 { font-size:var(--ss-h2); margin:1rem 0 2rem; overflow-wrap:anywhere; }
+.recovery nav { display:flex; flex-wrap:wrap; justify-content:center; gap:1rem; }
+.recovery a { padding:1rem; text-decoration:underline; }
+.recovery a:last-child { background:var(--ss-yellow); border-radius:var(--ss-radius-control); font-weight:bold; }
