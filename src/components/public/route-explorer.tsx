@@ -387,9 +387,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
     <h1 className={preview ? undefined : styles.visuallyHidden}><PublicText text={(requireAssignedRoute && planner.title) || content['routePage.title'] || map?.routes[0]?.name || 'Tour route'}/></h1>
     <div className={styles.workspace} data-expanded={stopsExpanded} data-details={mobileStopDetails}>
       {!preview && <header className={styles.overview}>
-        <div className={styles.title}>{demo && <small>{publicT('Demo')}</small>}
-          <strong>{publicT(planner.product ? planner.title : 'Tour route')}</strong>
-        </div>
+        {demo && <div className={styles.title}><small>{publicT('Demo')}</small></div>}
         <div className={styles.summary}>
           <button type="button" disabled={!showDepartures} onClick={() => show('departures')}
             title={publicT('Today, Shkodra time')} aria-expanded={panel==='departures'}>
