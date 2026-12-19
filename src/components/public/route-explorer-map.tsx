@@ -138,11 +138,6 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     instance.on('dragstart', manualView);
     instance.createPane('tourVehicle').style.zIndex = '625';
     instance.createPane('tourVisitor').style.zIndex = '624';
-    const canvas = surface.current;
-    const tiles = L.tileLayer(tileUrl, { maxZoom: 19, attribution, referrerPolicy: 'strict-origin' });
-    tiles.on('tileerror', () => canvas.setAttribute('data-tiles', 'unavailable'));
-    tiles.on('tileload', () => canvas.removeAttribute('data-tiles'));
-    tiles.addTo(instance);
     instance.on('moveend resize', placeLabels);
     const observer = new ResizeObserver(() => { instance.invalidateSize({ animate: false }); placeLabels(); });
     observer.observe(surface.current);
@@ -383,6 +378,18 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     if (numberedStops) instance.on('resize',fit);
     return () => { instance.off('resize',fit); cancelAnimationFrame(frame); };
   }, [boarding, pois, routes, reset, stops, numberedStops]);
+
+  // Register after fit() so the first tile requests use the actual route zoom.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !surface.current) return;
+    const canvas = surface.current;
+    const tiles = L.tileLayer(tileUrl, { maxZoom: 19, attribution, referrerPolicy: 'strict-origin' });
+    tiles.on('tileerror', () => canvas.setAttribute('data-tiles', 'unavailable'));
+    tiles.on('tileload', () => canvas.removeAttribute('data-tiles'));
+    const frame = requestAnimationFrame(() => tiles.addTo(instance));
+    return () => { cancelAnimationFrame(frame); tiles.remove(); };
+  }, []);
 
   useEffect(() => {
     if (!progress) return;
