@@ -4,7 +4,7 @@ import { gpsStream, subscribeGps } from '@/modules/tracking/gps-stream';
 import { PublicAnchor, PublicText, usePublicCopy, usePublicLocale } from '@/components/public/public-locale';
 import { preconnect } from 'react-dom';
 import Image from 'next/image';
-import { Component, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
+import { Component, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { BookButton, useBooking } from './booking';
 import { RouteControlIcon } from './route-control-icon';
 import { ProductBookingLink } from './product-booking-link';
@@ -21,12 +21,81 @@ import styles from './route-explorer.module.css';
 
 const emptyRoutes: PublishedMap['routes'] = [];
 
-const subscribeToClient = () => () => {};
 type MapProps = ComponentProps<typeof import('./route-explorer-map').default>;
 
+// A static script can paint the visible basemap while the React bundle loads.
+// Route values are numeric data attributes only. Shadow DOM keeps the temporary
+// images separate from React's hydration tree. Client navigation skips this step.
+const paintMap = `(() => {
+  const host = document.currentScript.parentElement;
+  requestAnimationFrame(() => {
+    if (!host.isConnected || host.nextElementSibling || !host.dataset.bounds) return;
+    const w = host.clientWidth, h = host.clientHeight;
+    if (w <= 88 || h <= 78) return;
+    const [south, west, north, east] = host.dataset.bounds.split(',').map(Number);
+    const x = lng => (lng + 180) / 360;
+    const y = lat => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
+    const dx = x(east) - x(west), dy = y(south) - y(north);
+    // Match fitBounds padding [44,30], [44,48], zoomSnap .25 and maxZoom 15.
+    const fit = Math.log2(Math.min((w-88)/dx, (h-78)/dy) / 256);
+    const zoom = Math.max(3, Math.min(15, Math.floor(Math.round(fit*400)/100)/4));
+    const z = Math.round(zoom), scale = 2 ** (zoom-z), world = 256 * 2 ** z;
+    const cx = (x(west)+x(east))*world/2, cy = (y(south)+y(north))*world/2 + 9/scale;
+    const left = Math.floor((Math.floor(cx)-w/(2*scale))/256);
+    const top = Math.floor((Math.floor(cy)-h/(2*scale))/256);
+    const right = Math.ceil((Math.floor(cx)+w/(2*scale))/256);
+    const bottom = Math.ceil((Math.floor(cy)+h/(2*scale))/256);
+    if (!(left >= 0 && top >= 0 && right <= 2**z && bottom <= 2**z)) return;
+    const root = host.attachShadow({mode:'open'});
+    const layer = document.createElement('div');
+    layer.style.cssText = 'position:absolute;inset:0;transform-origin:0 0;transform:scale('+scale+')';
+    root.append(layer);
+    for (let i=left; i<right; i++) for (let j=top; j<bottom; j++) {
+      const tile = new Image(256,256);
+      tile.alt = '';
+      tile.referrerPolicy = 'strict-origin';
+      tile.style.cssText = 'position:absolute;max-width:none;left:'+(i*256-cx+w/(2*scale))+'px;top:'+(j*256-cy+h/(2*scale))+'px';
+      tile.src = 'https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png';
+      layer.append(tile);
+    }
+    const credit = document.createElement('a');
+    credit.href = 'https://www.openstreetmap.org/copyright';
+    credit.textContent = '© OpenStreetMap contributors';
+    credit.style.cssText = 'position:absolute;bottom:5px;left:8px;background:white;font:12px sans-serif;padding:2px 7px;border-radius:10px';
+    root.append(credit);
+  });
+})();`;
+
+function InitialMap({routes, stops, pois, boarding}: MapProps) {
+  let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
+  function include([lat, lng]: Coordinate) {
+    south = Math.min(south, lat); north = Math.max(north, lat);
+    west = Math.min(west, lng); east = Math.max(east, lng);
+  }
+  for (const route of routes) for (const line of route.lines) line.forEach(include);
+  for (const stop of stops) if (stop.coordinate) include(stop.coordinate);
+  for (const poi of pois) include(poi.coordinate);
+  if (boarding?.coordinate) include(boarding.coordinate);
+  const bounds = [south, west, north, east];
+  return <div data-bounds={bounds.every(Number.isFinite) ? bounds.join(',') : undefined}
+    style={{position:'absolute', inset:0, overflow:'hidden', pointerEvents:'none'}}>
+    <p className={styles.loading} role="status"><PublicText text={"Loading map…"}/></p>
+    <script dangerouslySetInnerHTML={{__html: paintMap}} />
+  </div>;
+}
+
 function Map(props: MapProps) {
-  const hydrated = useSyncExternalStore(subscribeToClient, () => true, () => false);
-  if (!hydrated) return <p className={styles.loading} role="status"><PublicText text={"Loading map…"}/></p>;
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    // Allow the browser to paint the header and controls before initializing Leaflet.
+    const task = setTimeout(() => setReady(true), 0);
+    return () => clearTimeout(task);
+  }, []);
+  const [started, setStarted] = useState(false);
+  return <>{!started && <InitialMap {...props} />}{ready && <InteractiveMap {...props} onMapStart={setStarted} />}</>;
+}
+
+function InteractiveMap(props: MapProps) {
   // Bundle the map with this route, but only evaluate Leaflet in the browser.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const RouteMap: typeof import('./route-explorer-map').default = require('./route-explorer-map').default;

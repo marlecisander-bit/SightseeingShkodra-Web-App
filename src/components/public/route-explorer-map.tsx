@@ -21,6 +21,7 @@ type Props = {
   visitor: { coordinate: Coordinate; accuracy: number } | null; centerVisitor: boolean; locationTarget?: Coordinate;
   onSelect: (id: string) => void;
   stopPopup?: ReactNode;
+  onMapStart?: (started: boolean) => void;
   onDismissStop?: () => void;
   attachStopNames?: boolean;
   showRouteDirection?: boolean;
@@ -68,7 +69,7 @@ const stopPhotoSizes = '80px';
 const selectedStopPhotoSizes = '120px';
 const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, stopPopup, onDismissStop, attachStopNames = false, showRouteDirection = false, numberedStops = false, progress, parkedAt }: Props) {
+export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicle, lastKnownVehicle, findVehicle, followingVan, onManualView, selected, reset, visitor, centerVisitor, locationTarget, onSelect, stopPopup, onMapStart, onDismissStop, attachStopNames = false, showRouteDirection = false, numberedStops = false, progress, parkedAt }: Props) {
   const [popupHost] = useState(() => document.createElement('div'));
   const popupId = stopPopup ? selected : null;
   const dismissStop = useEffectEvent(() => onDismissStop?.());
@@ -191,8 +192,10 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     tiles.on('tileerror', () => canvas.setAttribute('data-tiles', 'unavailable'));
     tiles.on('tileload', () => canvas.removeAttribute('data-tiles'));
     tiles.addTo(instance);
-    return () => { tiles.remove(); };
-  }, []);
+    // Release the temporary layer after Leaflet has adopted the cached images.
+    const frame = requestAnimationFrame(() => onMapStart?.(true));
+    return () => { cancelAnimationFrame(frame); tiles.remove(); };
+  }, [onMapStart]);
 
   useEffect(() => {
     const instance = map.current;
