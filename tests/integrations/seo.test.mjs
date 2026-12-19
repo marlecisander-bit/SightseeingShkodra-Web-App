@@ -114,3 +114,17 @@ test('guide language, identity and breadcrumb links stay on the same localized r
     assert.deepEqual(crumbs.itemListElement.map(c => c.item),[locale==='en'?origin+'/':base,base+'/explore',page.url]);
   }
 });
+
+test('device policy preserves Find Me and excludes staff and API routes', async()=>{
+  const {default:config}=await import('../../next.config.ts');
+  const rules=(await config.headers()).filter(rule=>rule.headers.some(h=>h.key==='Permissions-Policy'));
+  for(const path of ['/','/route','/it/book','/es/explore/:slug','/de/contact'])assert.ok(rules.some(r=>r.source===path));
+  for(const rule of rules){
+    assert.doesNotMatch(rule.source,/admin|auth|api|:path/);
+    const host=new RegExp('^'+rule.has[0].value+'$');
+    assert.match('www.sightseeingshkodra.com',host);
+    assert.doesNotMatch('example.com',host);
+    assert.ok(rule.headers.some(h=>h.key==='Permissions-Policy' && h.value==='camera=(), microphone=(), geolocation=(self)'));
+    assert.ok(rule.headers.some(h=>h.key==='Content-Security-Policy-Report-Only'));
+  }
+});
