@@ -393,9 +393,9 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
       <div className={styles.map}>
         {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops progress={stopProgress} parkedAt={vehicle && (live.stopped || currentStop) ? [vehicle.lat, vehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose} /></MapBoundary>}
-        {!preview && <nav className={styles.controls} aria-label={publicT('Map controls')} data-map-obstacle>
-          <button type="button" title={publicT('Find me')} aria-label={publicT('Find me')} onClick={findMe}><RouteControlIcon name="me"/></button>
-          <button type="button" title={publicT('Find van')} aria-label={publicT('Find van')} aria-pressed={followingVan} onClick={() => {
+        <nav className={styles.controls} aria-label={publicT('Map controls')} data-map-obstacle>
+          <button type="button" disabled={preview} title={publicT('Find me')} aria-label={publicT('Find me')} onClick={findMe}><RouteControlIcon name="me"/></button>
+          <button type="button" disabled={preview} title={publicT('Find van')} aria-label={publicT('Find van')} aria-pressed={followingVan} onClick={() => {
             if (!vehicle && !lastKnownVehicle) { show('tracking'); return; }
             close(false);
             setStopsExpanded(false);
@@ -404,7 +404,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
             setFollowingVan(!followingVan);
             setFindVehicle(value => value + 1);
           }}><RouteControlIcon name="van"/></button>
-          <button type="button" title={publicT('Fit full route')} aria-label={publicT('Fit full route')} onClick={() => {
+          <button type="button" disabled={preview} title={publicT('Fit full route')} aria-label={publicT('Fit full route')} onClick={() => {
             close(false);
             setVisitor(null);
             setInspectedStopId(null);
@@ -413,7 +413,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
             setStopsExpanded(false);
             setReset(value => value + 1);
           }}><RouteControlIcon name="route"/></button>
-        </nav>}
+        </nav>
       </div>
       {!preview && <aside className={styles.sheet} aria-label={publicT('Stops')}>
         <button type="button" ref={stopsToggle} className={styles.handle} aria-expanded={stopsExpanded}
