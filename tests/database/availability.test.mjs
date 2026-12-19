@@ -71,3 +71,32 @@ test('closed and past departures excluded; authenticated callers cannot execute 
     await assert.rejects(snapshot(), (error) => error.code === '42501');
   } finally { await db.exec('rollback'); }
 });
+
+test('mixed party total uses server fares and does not charge an infant for a seat', async () => {
+  await db.exec('begin');
+  try {
+    const passengers = { adult: 1, child: 1, infant: 1 };
+    await db.exec(`update products set passenger_pricing='{"adult":{"min":13,"max":null,"price":1000},"child":{"min":3,"max":12,"price":500},"infant":{"min":0,"max":2,"price":0}}', pricing_rules='{"version":1,"model":"per_guest","currency":"EUR","unit_price":1000}' where id='${id(20)}'`);
+    await db.query('update departures set capacity=2 where id=$1', [id(51)]);
+    const {rows} = await db.query('select read_passenger_availability_v1($1,$2,$3,$4) data',
+      [request.operatorId, request.productId, request.date, JSON.stringify(passengers)]);
+    const quote = quoteAvailability({...request, passengers, guests:3}, rows[0].data);
+    assert.equal(quote.departures[1].available, true);
+    assert.equal(quote.departures[1].passengerQuote.total, 1500);
+    assert.equal(quote.total, 1500);
+  } finally { await db.exec('rollback'); }
+});
+
+test('summary ignores sold-out discounts, accepts zero and rejects unsafe group fares', async () => {
+  const data = await snapshot();
+  const [full, available] = data.departures;
+  full.passenger_quote = {currency:'EUR',total:0};
+  available.passenger_quote = {currency:'EUR',total:800};
+  assert.equal(quoteAvailability(request,data).total,800);
+  full.capacity = 1;
+  assert.equal(quoteAvailability(request,data).total,0);
+  for (const total of [-1,0.5,Number.MAX_SAFE_INTEGER+1]) {
+    available.passenger_quote.total = total;
+    assert.throws(() => quoteAvailability(request,data), {code:'INVALID_CONFIGURATION'});
+  }
+});
