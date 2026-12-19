@@ -54,6 +54,16 @@ export const getWebsitePublication = cache(async () => {
 });
 export async function getPublishedWebsite() { return (await getWebsitePublication()).content; }
 
+// Share one request-local object across the layout and nested booking/map
+// providers. Only the FAQ and legal pages need their long-form CMS fields.
+export const getPublicShellContent = cache(async (): Promise<WebsiteContent> => {
+  const shell = { ...await getPublishedWebsite() };
+  delete shell['faq.items'];
+  delete shell['legal.privacy.text'];
+  delete shell['legal.terms.text'];
+  return shell;
+});
+
 export async function getWebsiteEditor(operatorId: string): Promise<WebsiteRecord> {
   return withOperatorService(operatorId, "content.manage", async (client) => {
     const { data, error } = await client.from("content_pages").select("id,updated_at,published_at,body,published_body").eq("operator_id", operatorId).eq("slug", "website-homepage").maybeSingle();

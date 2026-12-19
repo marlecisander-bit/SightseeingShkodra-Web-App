@@ -12,8 +12,10 @@ export async function generateMetadata() {
 }
 
 export default async function Faq() {
-  const [{ content }, products] = await Promise.all([getWebsitePublication(), getBookableProducts().catch(() => [])]);
-  const active = activePublicOffer(products);
-  const inclusions = await getFaqInclusions(active?.slug);
+  const directory = getBookableProducts().catch(() => []);
+  const [{ content }, products, inclusions] = await Promise.all([
+    getWebsitePublication(), directory,
+    directory.then(offers => getFaqInclusions(activePublicOffer(offers)?.slug)),
+  ]);
   return <FaqPage content={content} inclusions={inclusions} products={products} />;
 }

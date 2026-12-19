@@ -3,7 +3,7 @@ import { gpsStream } from '@/modules/tracking/gps-stream';
 import { localizedMetadata } from '@/modules/content/public-locales/metadata';
 import { PublicText } from '@/components/public/public-locale';
 import type { Viewport } from 'next';
-import { getWebsitePublication } from '@/modules/content/website-server';
+import { getPublicShellContent, getWebsitePublication } from '@/modules/content/website-server';
 import { publishedStopPhotos } from '@/modules/content/stop-photos';
 import { getPublicDestinations } from '@/modules/content/destinations-server';
 import { activePublicOffer, usesFixedDepartureItinerary } from '@/modules/booking/products';
@@ -43,7 +43,7 @@ export default async function RoutePage({searchParams}: {searchParams:Promise<{d
     return { pin, product, version, requireAssignedRoute, tracking };
   });
   const [{pin, product, version, requireAssignedRoute, tracking}, places, meeting, content] = await Promise.all([
-    routeData, getPublicDestinations().catch(() => []), getCurrentMeetingPoint(), getWebsitePublication().then(result => result.content),
+    routeData, getPublicDestinations().catch(() => []), getCurrentMeetingPoint(), getPublicShellContent(),
   ]);
   const planner: DayPlannerData = {
     date: plannerClock().date, title: product?.title ?? 'View tickets',

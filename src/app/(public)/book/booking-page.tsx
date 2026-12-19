@@ -8,7 +8,7 @@ import {activePublicOffer,reservationLabel} from '@/modules/booking/products';
 import {getCurrentMeetingPoint} from '@/modules/booking/meeting-point-server';
 import {getTourInclusions} from '@/modules/content/tour-details-server';
 import {isPublicTourPublished} from '@/modules/content/sitemap-server';
-import {getWebsitePublication,getPublishedWebsite} from '@/modules/content/website-server';
+import {getWebsitePublication,getPublicShellContent} from '@/modules/content/website-server';
 import {editorialMetadata, safeJsonLd, seoConfig} from '@/modules/content/seo';
 import {BookingFlow,BookingProvider} from '@/components/public/booking';
 import {pausedDailyTicket} from '@/components/public/seasonal-booking-copy';
@@ -22,7 +22,7 @@ export async function generateMetadata(){
 }
 export default async function Book({searchParams,overlay=false}:{searchParams:Promise<Query>;overlay?:boolean}){
  const [{productId,date,adult,child,infant},content,products,meeting,inclusions,locale]=await Promise.all([
-  searchParams,getPublishedWebsite(),getBookableProducts().catch(()=>[]),getCurrentMeetingPoint(),getTourInclusions(),requestPublicLocale(),
+  searchParams,getPublicShellContent(),getBookableProducts().catch(()=>[]),getCurrentMeetingPoint(),getTourInclusions(),requestPublicLocale(),
  ]);
  if(productId!==undefined&&(typeof productId!=='string'||!productId))notFound();
  const product=productId?await resolveBookableProduct(productId,true):activePublicOffer(products);

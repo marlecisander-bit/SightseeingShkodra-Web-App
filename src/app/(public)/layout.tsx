@@ -10,7 +10,7 @@ import {getCurrentMeetingPoint} from "@/modules/booking/meeting-point-server";
 import { BookingProvider, Header } from "@/components/public/booking";
 import { Footer } from "@/components/public/ui";
 import "./public.css";
-import { getPublishedWebsite } from "@/modules/content/website-server";
+import { getPublicShellContent } from "@/modules/content/website-server";
 import {whatsappLink} from '@/modules/content/whatsapp';
 import {CheckoutChrome} from "@/components/public/checkout-chrome";
 import {WhatsAppContact} from '@/components/public/whatsapp-contact';
@@ -25,7 +25,7 @@ export default async function PublicLayout({
   booking: React.ReactNode;
 }) {
   const locale = publicLocale((await headers()).get(publicLocaleHeader));
-  const [content,reviews,currentMeetingPoint,products] = await Promise.all([getPublishedWebsite(),getPublicReviewSettings(),getCurrentMeetingPoint(),getBookableProducts().catch(()=>[])]);
+  const [content,reviews,currentMeetingPoint,products] = await Promise.all([getPublicShellContent(),getPublicReviewSettings(),getCurrentMeetingPoint(),getBookableProducts().catch(()=>[])]);
   const season = products.some(product=>product.seasonRouteVersion);
   const primary = season ? activePublicOffer(products) : products.find(p=>p.slug===process.env.PUBLIC_HOMEPAGE_PRODUCT_SLUG);
   return (
