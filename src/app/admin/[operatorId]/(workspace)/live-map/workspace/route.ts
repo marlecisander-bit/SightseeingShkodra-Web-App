@@ -1,3 +1,4 @@
+import {gpsStream} from '@/modules/tracking/gps-stream';
 import { randomBytes } from 'node:crypto';
 import { requirePermission } from '@/modules/identity/require-permission';
 import { listSeasonRoutes } from '@/modules/tracking/public-map-server';
@@ -38,6 +39,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ oper
 
   const nonce = randomBytes(24).toString('base64');
   const configuration = {
+    streamGps: gpsStream === '/api/public/gps',
     initialPage: selected || query.get('view') === 'routes' ? 'routes' : 'map',
     routeVersion: selected?.id,
     editorUserId: selected ? userId : undefined,

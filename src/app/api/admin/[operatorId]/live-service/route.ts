@@ -1,3 +1,4 @@
+import {gpsStream} from '@/modules/tracking/gps-stream';
 import { requirePermission } from '@/modules/identity/require-permission';
 import { matchesPublicMapProject } from '@/modules/tracking/public-map-binding';
 import { readPublicMap } from '@/modules/tracking/public-map-server';
@@ -17,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ oper
       !matchesPublicMapProject(process.env.LIVE_MAP_PROJECT_SLUG)) {
     return Response.json({ state: 'unconfigured' }, { headers });
   }
-  const data = await readPublicMap(request.signal, false, undefined, true, false, true);
+  const data = await readPublicMap(request.signal, false, undefined, !gpsStream, false, true);
   return data
     ? Response.json({ state: 'ready', map: data.map, mapVersion: data.mapVersion, snapshot: data.snapshot, trackingVehicleConfigured: data.trackingVehicleConfigured }, { headers })
     : new Response(null, { status: 503, headers });
