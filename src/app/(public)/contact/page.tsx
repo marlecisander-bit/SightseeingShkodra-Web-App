@@ -15,9 +15,9 @@ export default function Contact() {
     <p className="p-eyebrow">Sightseeing Shkodra</p>
     <h1><PublicText text="Contact us" /></h1>
     <p className="p-lead"><PublicText text={description} /></p>
-    <p><a style={{overflowWrap:'anywhere',textDecoration:'underline'}} href={`mailto:${email}`}>{email}</a></p>
+    <p className="p-section-nav"><a style={{overflowWrap:'anywhere',minWidth:0}} href={`mailto:${email}`}>{email}</a></p>
     <h2><PublicText text="Booking help" /></h2>
-    <p><PublicLink href="/faq"><PublicText text="Frequently asked questions" /></PublicLink></p>
+    <p className="p-section-nav"><PublicLink href="/faq"><PublicText text="Frequently asked questions" /></PublicLink></p>
     <PublicLink className="p-button" href="/booking/manage"><PublicText text="Manage your booking" /></PublicLink>
   </main>;
 }

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { BrandLogo } from '@/components/public/brand-logo';
 import { requestPublicLocale } from '@/modules/content/public-locales/metadata';
 import { localizedPath } from '@/modules/content/public-locales/routing';
@@ -13,7 +12,7 @@ export default async function NotFound() {
     <h1>{publicCopy(locale, 'Page not found')}</h1>
     <nav>
       {[['/', 'Home'], ['/explore', 'Explore Shkodra'], ['/book', 'Book your experience']].map(([path, label]) =>
-        <Link key={path} href={localizedPath(path, locale)}>{publicCopy(locale, label)}</Link>)}
+        <a key={path} href={localizedPath(path, locale)}>{publicCopy(locale, label)}</a>)}
     </nav>
   </main>;
 }
