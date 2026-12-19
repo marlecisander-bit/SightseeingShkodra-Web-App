@@ -1,8 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 454" fill="#ed1c24" fill-rule="evenodd">
-  <path d="M44 0H707Q750 0 764 46L789 141Q800 184 800 231V334A44 44 0 0 1 756 378H710A88 88 0 0 0 534 378H274A88 88 0 0 0 98 378H44A44 44 0 0 1 0 334V44A44 44 0 0 1 44 0Z
-    M60 27H193V189H60A33 33 0 0 1 27 156V60A33 33 0 0 1 60 27Z
-    M220 27H391V189H220Z M418 27H589V189H418Z
-    M615 27H704Q733 27 741 57L766 150Q772 179 747 188L726 139A13.5 13.5 0 0 0 701 150L718 189H615Z"/>
-  <path d="M111.5 378a74.5 74.5 0 1 0 149 0a74.5 74.5 0 1 0-149 0M154 378a32 32 0 1 0 64 0a32 32 0 1 0-64 0
-    M547.5 378a74.5 74.5 0 1 0 149 0a74.5 74.5 0 1 0-149 0M590 378a32 32 0 1 0 64 0a32 32 0 1 0-64 0"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="59 156 514 256">
+  <title>Red sightseeing van</title>
+  <defs>
+    <linearGradient id="paint" x2="0" y2="1">
+      <stop stop-color="#fa392f"/><stop offset=".13" stop-color="#dd190f"/>
+      <stop offset=".63" stop-color="#d7241b"/><stop offset=".64" stop-color="#ae0704"/>
+      <stop offset=".78" stop-color="#aa0705"/><stop offset=".79" stop-color="#800101"/><stop offset="1" stop-color="#660300"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".15" y2="1">
+      <stop stop-color="#00526a"/><stop offset="1" stop-color="#003247"/>
+    </linearGradient>
+    <path id="spoke" d="M-2-20H2L1 0H-1Z" fill="#c9c7bf"/>
+    <g id="wheel">
+      <circle r="37.5" fill="#191919" stroke="#101011"/>
+      <circle r="25" fill="#474747" stroke="#101011" stroke-width="3"/>
+      <circle r="21.5" fill="none" stroke="#d1cfc6" stroke-width="5"/>
+      <use xlink:href="#spoke"/><use xlink:href="#spoke" transform="rotate(45)"/>
+      <use xlink:href="#spoke" transform="rotate(90)"/><use xlink:href="#spoke" transform="rotate(135)"/>
+      <use xlink:href="#spoke" transform="rotate(180)"/><use xlink:href="#spoke" transform="rotate(225)"/>
+      <use xlink:href="#spoke" transform="rotate(270)"/><use xlink:href="#spoke" transform="rotate(315)"/>
+      <circle r="7" fill="#bfbdb5"/><circle r="4.5" fill="none" stroke="#424244" stroke-width="2" stroke-dasharray="2 3.65"/>
+    </g>
+    <path id="side" d="M234 196Q234 182 249 182H535Q548 182 550 196L556 274Q556 287 535 287H256Q228 287 230 276Z"/>
+  </defs>
+  <!-- The tracker measures rotation from east. -->
+  <g transform="translate(632 0) scale(-1 1)">
+    <path fill="url(#paint)" stroke="#9f1411" d="M65 358Q69 298 109 235Q134 195 172 167Q177 163 185 163Q340 151 530 162Q559 163 562 190Q569 265 571 354L565 372L524 385H78Z"/>
+    <path fill="#fc4937" d="M168 171Q177 162 186 163Q355 151 526 162Q544 163 550 171Z"/>
+    <path fill="#f13928" d="M215 292H557Q400 310 215 292Z"/>
+    <path fill="#00394c" stroke="#10141c" stroke-width="2.7" d="M106 288Q128 235 165 198Q179 182 213 183Q225 183 222 196L206 269Q203 287 176 288Z"/>
+    <path fill="url(#glass)" d="M127 249Q151 207 174 193Q188 184 212 184Q223 184 221 195L215 223Q172 233 127 249Z"/>
+    <path fill="url(#glass)" stroke="#003047" d="M81 290Q100 228 150 185Q156 191 144 201Q117 229 93 277Q87 288 81 290Z"/>
+    <use xlink:href="#side" fill="#00384b"/>
+    <path fill="#004e64" d="M235 219L236 195Q237 183 249 183H534Q548 183 548 197Q353 198 235 219Z"/>
+    <use xlink:href="#side" fill="none" stroke="#0a0e14" stroke-width="3.5"/>
+    <path stroke="#080d14" stroke-width="5" d="M352 182L351 287M458 182L463 287"/>
+    <path fill="#141417" d="M102 284L108 282Q117 255 132 262Q144 269 133 287L107 291Q96 291 102 284Z"/>
+    <path fill="#232326" d="M110 281Q122 254 135 264Q138 280 110 281Z"/>
+    <path fill="none" stroke="#a70c08" stroke-width="2" d="M182 296Q181 301 188 301H198Q203 301 203 296M233 297Q239 298 236 315H232"/>
+    <path fill="#fff1d9" d="M67 343Q68 322 95 315Q106 313 102 323Q98 343 70 345Z"/>
+    <path fill="#d7dfdf" d="M72 342Q77 328 88 322Q85 334 97 333Q89 342 72 342Z"/>
+    <path fill="#ff8b28" d="M106 316H123L118 320H107ZM561 308L561 296L568 285V307Z"/>
+    <path fill="none" stroke="#ffddd1" stroke-width="2" d="M568 285Q557 291 563 326"/>
+    <path fill="#222124" stroke="#48242a" stroke-width="3" d="M104 383V359A53 53 0 0 1 209 384ZM425 384A53 53 0 1 1 523 384Z"/>
+    <path fill="#09090a" d="M113 384A45 45 0 1 1 201 384ZM432 384A45 45 0 1 1 519 384Z"/>
+    <path fill="#211f20" stroke="#0c0c0e" d="M60 359H104L108 389H87Q72 389 60 371Z"/>
+    <ellipse cx="87" cy="378" rx="13" ry="7" transform="rotate(-18 87 378)" fill="#070708"/>
+    <rect x="201" y="388" width="228" height="7" rx="4" fill="#575559" stroke="#282326"/>
+    <use xlink:href="#wheel" x="157" y="373"/><use xlink:href="#wheel" x="475" y="373"/>
+  </g>
 </svg>
