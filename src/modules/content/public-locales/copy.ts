@@ -1,9 +1,22 @@
 import type { PublicLocale } from './routing';
-import { interfaceCopy } from './interface-copy';
-import { editorialCopy } from './editorial-copy';
-
 export type CopyRow = readonly [italian: string, german: string, spanish: string];
-const dictionaries = [editorialCopy, interfaceCopy];
+type Dictionary = Readonly<Record<string, CopyRow>>;
+// Server rendering and metadata need synchronous lookups. English clients
+// already have the source strings, so leave both dictionaries out of their bundle.
+let dictionaries: Dictionary[] = [];
+if (typeof window === 'undefined') {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  dictionaries = [require('./editorial-copy').editorialCopy, require('./interface-copy').interfaceCopy];
+}
+
+let pending: Promise<void> | undefined;
+export function loadPublicCopy() {
+  if (dictionaries.length) return;
+  return pending ??= Promise.all([import('./editorial-copy'), import('./interface-copy')])
+    .then(([editorial, ui]) => { dictionaries = [editorial.editorialCopy, ui.interfaceCopy]; })
+    .catch(error => { pending = undefined; throw error; });
+}
+
 const column = { it: 0, de: 1, es: 2 } as const;
 
 export function publicCopy(locale: PublicLocale, source: string): string {

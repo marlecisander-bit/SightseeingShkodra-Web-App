@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
-import { publicCopy, formatPublicCopy, relocalizePublicCopy } from '@/modules/content/public-locales/copy';
+import { createContext, use, useContext, useEffect, useRef, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
+import { loadPublicCopy, publicCopy, formatPublicCopy, relocalizePublicCopy } from '@/modules/content/public-locales/copy';
 import { bookingMoney, passengerCaption } from './booking-presentation';
 import type { PassengerKey } from '@/modules/booking/passengers';
 import { localizedPath, publicLocales, publicViewLocale, splitPublicPath, type PublicLocale } from '@/modules/content/public-locales/routing';
@@ -29,6 +29,8 @@ export function PublicLocaleProvider({ initial, children }: { initial: PublicLoc
     document.documentElement.lang = locale;
     return () => { document.documentElement.lang = 'en'; };
   }, [locale]);
+  const pending = locale !== 'en' && loadPublicCopy();
+  if (pending) use(pending);
   return <Locale.Provider value={locale}>{children}</Locale.Provider>;
 }
 
@@ -75,17 +77,31 @@ export function PublicAnchor({ href, ...props }: ComponentProps<'a'>) {
 export function PublicLanguageSelector({ fallback }: { fallback?: ReactNode } = {}) {
   const locale = useContext(Locale);
   const pointerSelection = useRef(false);
+  const generation = useRef(0);
+  const warm = () => { void loadPublicCopy()?.catch(() => {}); };
   const t = usePublicCopy();
   if (!locale) return fallback ?? null;
   return <label className="p-language">
     <select aria-label={t('Website language')} value={locale}
-      onPointerDown={() => { pointerSelection.current = true; }}
+      onFocus={warm}
+      onPointerDown={() => { pointerSelection.current = true; warm(); }}
       onKeyDown={() => { pointerSelection.current = false; }}
       onBlur={() => { pointerSelection.current = false; }}
-      onChange={event => {
+      onChange={async event => {
         const selector = event.currentTarget;
         const next = selector.value as PublicLocale;
         if (pointerSelection.current) selector.blur();
+        const request = ++generation.current;
+        if (next !== 'en') {
+          try { await loadPublicCopy(); }
+          catch {
+            // Retry through server rendering if this browser lost the chunk during a release.
+            if (selector.isConnected && request === generation.current)
+              window.location.assign(localizedPath(location.pathname + location.search + location.hash, next));
+            return;
+          }
+        }
+        if (!selector.isConnected || request !== generation.current) return;
         const { pathname, search, hash } = window.location;
         // Retain the current history entry, checkout dialog state and live map instance.
         replacePublicLanguage(pathname + search + hash, next);

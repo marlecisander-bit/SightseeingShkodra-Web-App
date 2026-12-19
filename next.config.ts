@@ -78,7 +78,10 @@ const nextConfig: NextConfig = {
     ];
   },
   images: { qualities: [75, 85], formats: ["image/avif", "image/webp"], remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/website-media/**", search: "" }] },
-  experimental: { serverActions: { bodySizeLimit: "9mb" } },
+  experimental: {
+    // Separate map, booking and admin styles while keeping common rules shared.
+    cssChunking: { type: 'graph', requestCost: 8000 },
+    serverActions: { bodySizeLimit: "9mb" } },
 };
 
 export default nextConfig;
