@@ -493,4 +493,5 @@ Hop on hop off¦Sali e scendi¦Ein- und aussteigen¦Sube y baja
 Vehicle moving¦Veicolo in movimento¦Fahrzeug fährt¦Vehículo en movimiento
 No service today¦Nessun servizio oggi¦Heute kein Betrieb¦Sin servicio hoy
 GPS update delayed¦Aggiornamento GPS in ritardo¦GPS verzögert¦GPS con retraso
+Estimated¦Stima¦Geschätzt¦Estimación
 `);

@@ -28,11 +28,12 @@ export function routeDemo(scenario = '') {
     {time:'09:00',state:'Departed'},{time:'11:30',state:scenario==='full'?'Fully booked':scenario==='completed'?'Departed':'Available'}]};
   const operation:Operation = scenario==='active'?'active':scenario==='completed'?'completed':scenario==='inactive'?'inactive':'unknown';
   const initialStatus = routePublicStatus(null);
-  initialStatus.mapVersion=135;
+  initialStatus.mapVersion=summer?121:135;
   if (!['none','error'].includes(scenario)) {
     const stale = scenario==='stale';
     const updatedAt=new Date(Date.now()-(stale?180000:2000)).toISOString();
     initialStatus.observedAt=updatedAt;
+    initialStatus.stopped=scenario==='inactive';
     initialStatus[stale?'lastKnown':'position']={vehicleId:'demo',lat:42.07,lng:19.52,updatedAt};
     if (operation==='active') initialStatus.journey={type:'shkodra:journey',version:1,unavailable:false,phase:'EN_ROUTE',
       confidence:{position:'live',eta:'valid'},stops:[{id:'s0',label:names[0],state:'departed',eta:''},{id:'s1',label:names[1],state:'next',eta:'5 min'}]};
