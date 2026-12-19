@@ -160,10 +160,6 @@
 .signal[data-live=true] span:first-child { color:#006048; }
 .signal span:first-child::before { content:''; display:inline-block; width:8px; height:8px; border-radius:100%; background:currentColor; margin-right:5px; }
 .signal time { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.map :global(.leaflet-control-zoom) {
-  background: white; border: 1px solid #283c4826; border-radius: 15px;
-  box-shadow: 0 2px 9px #15232e30; overflow: hidden;
-}
 .controls {
   grid-column: 1 / -1; grid-row: 4; z-index: 2;
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: stretch;
@@ -178,12 +174,7 @@
 .controls svg { width: 23px; height: 23px; flex: none; }
 .workspace .controls button:hover { background: #f4f6f8; }
 .workspace .controls button[aria-pressed=true] { background: var(--ink); color: white; }
-.page .workspace .map :global(.leaflet-control-zoom a) {
-  display: grid; place-items: center; width: 44px; height: 44px; border: 0;
-}
 .workspace .controls button + button { border-left: 1px solid var(--edge); }
-.map :global(.leaflet-control-zoom a + a) { border-top: 1px solid var(--edge); }
-.map :global(.leaflet-control-zoom) { margin-left: max(10px,env(safe-area-inset-left)); }
 .map .pinCaption,.tileError { display: none; }
 .map .marker[data-selected=true] .pinCaption { display: block; }
 .canvas[data-tiles=unavailable] + .tileError { display: block; position: absolute; top: 6px; left: 65px; background:white; padding:5px 8px; font-size:12px; border-radius:8px; }

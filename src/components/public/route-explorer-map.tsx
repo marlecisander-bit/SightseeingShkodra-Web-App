@@ -146,14 +146,6 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     return () => { observer.disconnect(); instance.remove(); map.current = null; van.current = null; lastFit.current = null; };
   }, []);
 
-  useEffect(() => {
-    const instance = map.current;
-    if (!numberedStops || !instance) return;
-    const control = L.control.zoom({zoomInTitle:publicCopy(locale,'Zoom in'),zoomOutTitle:publicCopy(locale,'Zoom out')}).addTo(instance);
-    control.getContainer()?.addEventListener('click',manualView);
-    return () => { control.remove(); };
-  },[numberedStops,locale]);
-
   // Set the final zoom and request visible tiles before drawing arrows and pins.
   useEffect(() => {
     const instance = map.current;

@@ -35,6 +35,7 @@ for (const mobile of [false,true]) {
           const marker = page.locator('.leaflet-marker-icon').filter({hasText:/^3/}).first();
           if (path==='/route') {
             await activate(marker);
+            assert.equal(await page.locator(".leaflet-control-zoom").count(),0);
             await page.locator('#stop-heading').waitFor();
           }
           const tomorrow = path==='/book' ? await page.getByText('Tomorrow',{exact:true}).first().elementHandle() : null;
