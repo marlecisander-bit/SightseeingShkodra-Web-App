@@ -64,6 +64,35 @@ const paintMap = `(() => {
     root.append(credit);
 })();`;
 
+// Let the HTML preload scanner discover the central images before CSS finishes.
+// Only advertise the portrait width band where fitBounds selects this tile zoom.
+// Reserve space for both bars, the header and safe areas on short screens.
+function phoneTiles(south: number, west: number, north: number, east: number) {
+  const dx = (east - west) / 360;
+  if (!(dx > 0 && north > south)) return null;
+  const mercator = (lat: number) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
+  const z = Math.round(Math.log2((390 - 88) / (256 * dx)));
+  if (z < 3 || z > 15) return null;
+  const world = 256 * 2 ** z;
+  const minWidth = Math.max(320, Math.ceil(dx * world / Math.SQRT2 + 89));
+  const maxWidth = Math.min(520, Math.floor(dx * world * Math.SQRT2 + 86));
+  const minHeight = Math.max(680, Math.ceil((mercator(south) - mercator(north)) * world / Math.SQRT2 + 440));
+  const media = `(min-width: ${minWidth}px) and (max-width: ${maxWidth}px) and (min-height: ${minHeight}px)`;
+  const centerX = ((west + east) / 2 + 180) / 360 * world;
+  const centerY = (mercator(south) + mercator(north)) * world / 2;
+  const links = [];
+  // A tile at this zoom can be displayed at up to 2^0.25 times its pixel size.
+  const radius = Math.floor(Math.min(minWidth / 2, (minHeight - 360) / 2 - 9) / 2 ** 0.25) - 2;
+  for (let x = Math.floor((centerX-radius)/256); x <= Math.floor((centerX+radius)/256); x++) {
+    for (let y = Math.floor((centerY-radius)/256); y <= Math.floor((centerY+radius)/256); y++) {
+      const url = `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+      links.push(<link key={url} rel="preload" as="image" href={url} media={media}
+        referrerPolicy="strict-origin" fetchPriority="high" />);
+    }
+  }
+  return links;
+}
+
 function InitialMap({routes, stops, pois, boarding}: MapProps) {
   let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
   function include([lat, lng]: Coordinate) {
@@ -75,10 +104,10 @@ function InitialMap({routes, stops, pois, boarding}: MapProps) {
   for (const poi of pois) include(poi.coordinate);
   if (boarding?.coordinate) include(boarding.coordinate);
   const bounds = [south, west, north, east];
-  return <div data-bounds={bounds.every(Number.isFinite) ? bounds.join(',') : undefined}
+  return <>{phoneTiles(south, west, north, east)}<div data-bounds={bounds.every(Number.isFinite) ? bounds.join(',') : undefined}
     style={{position:'absolute', inset:0, overflow:'hidden', pointerEvents:'none'}}>
     <p className={styles.loading} role="status"><PublicText text={"Loading map…"}/></p>
-  </div>;
+  </div></>;
 }
 
 function Map(props: MapProps) {
