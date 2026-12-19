@@ -3,6 +3,7 @@
 import { gpsStream, subscribeGps } from '@/modules/tracking/gps-stream';
 import { PublicAnchor, PublicText, usePublicCopy, usePublicLocale } from '@/components/public/public-locale';
 import dynamic from 'next/dynamic';
+import { preconnect } from 'react-dom';
 import Image from 'next/image';
 import { Component, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BookButton, useBooking } from './booking';
@@ -20,6 +21,12 @@ import { currentService, departureSummary, routeProgress, type Schedule, type Op
 import styles from './route-explorer.module.css';
 
 const emptyRoutes: PublishedMap['routes'] = [];
+
+// Start fetching Leaflet as soon as the public route bundle runs. The dynamic
+// component still owns loading, retry and error handling on client navigation.
+if (typeof document !== 'undefined' && document.querySelector('[data-route-explorer]')) {
+  void import('./route-explorer-map').catch(() => undefined);
+}
 
 const Map = dynamic(() => import('./route-explorer-map'), {
   ssr: false, loading: () => <p className={styles.loading} role="status"><PublicText text={"Loading map…"}/></p>,
@@ -43,6 +50,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   places: RoutePlace[]; stopPhotos?: StopPhotos; fallbackStops: DayPlannerData['stops']; meeting: MeetingPoint | null;
   content: WebsiteContent; staticMap?: boolean; departure?: string; routeVersion?: number; routeProductSlug?: string; requireAssignedRoute?: boolean; preview?: boolean; previewPanel?: 'stops' | 'departures';
 }) {
+  if (!preview) preconnect('https://tile.openstreetmap.org');
   const publicT = usePublicCopy();
   const locale = usePublicLocale();
   const [data, setData] = useState({ map: initialMap, status: initialStatus });
