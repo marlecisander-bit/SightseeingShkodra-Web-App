@@ -89,7 +89,8 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   const service = useMemo(() => !departure && schedule?.slug === planner.product?.slug
     ? currentService(schedule,live,checkedAt) : undefined, [departure, schedule, planner.product?.slug, live, checkedAt]);
   const operation = demo?.operation ?? service?.operation ?? 'unknown';
-  const operationLabel = showDepartures && schedule?.slots.length===0 && operation==='unknown' ? 'No service today' : {active:'Tour in progress',inactive:'Off service',completed:'Tour completed',unknown:'Service unconfirmed'}[operation];
+  const noServiceToday = showDepartures && schedule?.slots.length===0 && operation==='unknown';
+  const operationLabel = noServiceToday ? 'No service today' : {active:'Tour in progress',inactive:'Off service',completed:'Tour completed',unknown:'Service unconfirmed'}[operation];
   const [scheduleLoaded, setScheduleLoaded] = useState(!!demo || planner.times !== null);
   const observedAt = live.observedAt;
   const selectedIndex = stops.findIndex(stop => stop.id === selection);
@@ -385,21 +386,19 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
         <div className={styles.summary}>
           <button type="button" disabled={!showDepartures} onClick={() => show('departures')}
             title={publicT('Today, Shkodra time')} aria-expanded={panel==='departures'}>
-            <span>{publicT(!showDepartures ? 'Timetable unavailable' : scheduleLoaded ? message : 'Loading the timetable…')}</span>
-            {showDepartures && next && <b>{next.time} <small>Shkodra</small></b>}
-            {showDepartures && schedule?.nextDay && <b><time dateTime={schedule.nextDay.date}>{new Intl.DateTimeFormat(locale==='en'?'en-GB':locale,{day:'numeric',month:'short',timeZone:'Europe/Tirane'}).format(new Date(schedule.nextDay.date+'T12:00Z'))} · {schedule.nextDay.time}</time></b>}
-            {showDepartures && <span>{next ? publicT(next.state) : publicT('Departures')} ›</span>}
+            <span>{publicT(!showDepartures ? 'Timetable unavailable' : !scheduleLoaded ? 'Loading the timetable…' :
+              next || schedule?.nextDay ? 'Next departure' : noServiceToday ? 'Departures' : message)} {showDepartures && '›'}</span>
+            {showDepartures && next && <b>{next.time} <small>{publicT(next.state)}</small></b>}
+            {showDepartures && !next && schedule?.nextDay && <b><time dateTime={schedule.nextDay.date}>{new Intl.DateTimeFormat(locale==='en'?'en-GB':locale,{day:'numeric',month:'short',timeZone:'Europe/Tirane'}).format(new Date(schedule.nextDay.date+'T12:00Z'))} · {schedule.nextDay.time}</time></b>}
           </button>
-          <button type="button" onClick={() => show('boarding','boarding')}>
-            <span><RouteControlIcon name="stops"/>{publicT('Boarding point')}</span>
+          <button type="button" onClick={() => show('boarding','boarding')} aria-expanded={panel==='boarding'}>
+            <span><RouteControlIcon name="stops"/>{publicT('Boarding point')} ›</span>
             <strong>{publicT(boarding?.name ?? 'Boarding details unavailable')}</strong>
-            <span>{planner.product?.mode==='whole_day' ? publicT('Full-day ticket') :
-              planner.product ? publicT('Seat reserved · {minutes} min',{minutes:new Intl.NumberFormat(locale).format(planner.product.minutes)}) : publicT('Duration unavailable')}</span>
           </button>
         </div>
         <span className={styles.visuallyHidden} role="status">{publicT(gpsLabel)}</span>
-        <button className={styles.signal} type="button" onClick={() => show('tracking')} data-live={!!vehicle}>
-          <span>{publicT(gpsLabel)} {lastKnownTime && <time dateTime={observedAt ?? undefined}>{lastKnownTime}</time>}</span>
+        <button className={styles.signal} aria-expanded={panel==='tracking'} type="button" onClick={() => show('tracking')} data-live={!!vehicle}>
+          <span>{publicT(gpsLabel)} {!vehicle && lastKnownTime && <time dateTime={observedAt ?? undefined}>{lastKnownTime}</time>}</span>
           <span>{publicT(operationLabel)} ›</span>
         </button>
       </header>}
@@ -428,7 +427,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
           }}><RouteControlIcon name="route"/></button>
         </nav>
       </div>
-      {!preview && <aside className={styles.sheet} aria-label={publicT('Stops')}>
+      {!preview && <aside hidden={!!panel} className={styles.sheet} aria-label={publicT('Stops')}>
         <button type="button" ref={stopsToggle} className={styles.handle} aria-expanded={stopsExpanded}
           aria-controls="route-list" onPointerDown={e=>{
             swiped.current=false;
@@ -444,10 +443,10 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
             else if (delta>0 && stopsExpanded && !mobileStopDetails && infoStop) inspectStop(infoStop.id);
             else if ((delta>0)!==stopsExpanded) toggleStops();
           }} onClick={e=>{if (!e.detail || !swiped.current) toggleStops();}}>
-          <strong>{publicT('Stops')} · {new Intl.NumberFormat(locale).format(stops.length)}</strong>
-          <span>{publicT(stopsExpanded?'Collapse':'All stops')} {stopsExpanded?'⌄':'⌃'}</span>
+          <strong>{publicT(stopsExpanded?'Stops':'All stops')} · {new Intl.NumberFormat(locale).format(stops.length)}</strong>
+          <span aria-hidden="true">{stopsExpanded?'⌄':'⌃'}</span>
         </button>
-        {eta && nextStop && <div className={styles.estimate}>{publicT('Estimated van arrival')} · {publicT(nextStop.name)} · {publicT(eta)}</div>}
+        {eta && nextStop && !mobileStopDetails && <div className={styles.estimate}>{publicT('Estimated van arrival')} · {publicT(nextStop.name)} · {publicT(eta)}</div>}
         <div className={styles.timeline} aria-label={publicT('Stops')} role="group">
           {stopProgress.map(stop => <button type="button" key={stop.id+stop.returning}
             data-start={stop.id===boarding?.stopId} data-state={stop.state}
@@ -467,8 +466,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
                 <button type="button" onClick={()=>inspectStop(stop.id)} data-state={stop.state} data-start={stop.id===boarding?.stopId}>
                   <b>{stop.returning?'↩':stop.number}</b>
                   <span>{publicT(stop.name)}<small>{publicT(kind)}
-                    {stop.state && <> · {publicT(stop.state==='next'?'Next stop':stop.state==='current'?'Van here':'Departed')}</>}
-                    {stop.state==='next' && eta && <> · {publicT('Estimated van arrival')} · {publicT(eta)}</>}</small></span>
+                    {stop.state && <> · {publicT(stop.state==='next'?'Next stop':stop.state==='current'?'Van here':'Departed')}</>}</small></span>
                   <span aria-hidden="true">›</span>
                 </button>
               </li>;
@@ -483,7 +481,6 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
               alt={infoStop.photo?.alt ?? infoStop.place?.alt ?? ''} width={480} height={200}
               sizes="(max-width: 759px) 92vw, 400px" quality={85} />}
             {infoText && <p>{publicT(infoText)}</p>}
-            {infoStop.stopType==='photo_stop' && <p>{publicT('Visit duration unavailable')}</p>}
             {(infoEta || infoProgress?.state==='current') && <strong>{infoEta ? publicT('Estimated van arrival')+' · '+publicT(infoEta) : publicT('Van here')}</strong>}
             {infoStop.place?.link?.startsWith('/explore/') && <PublicAnchor className={styles.guideLink} href={infoStop.place.link}>{publicT('Visitor guide')}</PublicAnchor>}
           </section>}
@@ -510,7 +507,8 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
             </div>}
           </>}
           {panel === 'boarding' && <><p className={styles.kicker}><PublicText text={"Start here"}/></p><h2><PublicText text={boarding?.name ?? 'Boarding point'}/></h2>
-            <p>{publicT('Duration unavailable')}</p>
+            <p>{planner.product?.mode==='whole_day' ? publicT('Full-day ticket') :
+              planner.product ? publicT('Seat reserved · {minutes} min',{minutes:new Intl.NumberFormat(locale).format(planner.product.minutes)}) : publicT('Duration unavailable')}</p>
             {boarding?.directions && <p><PublicText text={boarding.directions}/></p>}
             {boarding ? <div className={styles.panelActions}>
               <a className={styles.directions} href={boarding.url} target="_blank" rel="noopener noreferrer"><PublicText text={"Get directions"}/></a>
