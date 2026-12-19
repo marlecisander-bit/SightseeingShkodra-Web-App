@@ -2,10 +2,9 @@
 
 import { gpsStream, subscribeGps } from '@/modules/tracking/gps-stream';
 import { PublicAnchor, PublicText, usePublicCopy, usePublicLocale } from '@/components/public/public-locale';
-import dynamic from 'next/dynamic';
 import { preconnect } from 'react-dom';
 import Image from 'next/image';
-import { Component, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 import { BookButton, useBooking } from './booking';
 import { RouteControlIcon } from './route-control-icon';
 import { ProductBookingLink } from './product-booking-link';
@@ -22,9 +21,17 @@ import styles from './route-explorer.module.css';
 
 const emptyRoutes: PublishedMap['routes'] = [];
 
-const Map = dynamic(() => import('./route-explorer-map'), {
-  ssr: false, loading: () => <p className={styles.loading} role="status"><PublicText text={"Loading map…"}/></p>,
-});
+const subscribeToClient = () => () => {};
+type MapProps = ComponentProps<typeof import('./route-explorer-map').default>;
+
+function Map(props: MapProps) {
+  const hydrated = useSyncExternalStore(subscribeToClient, () => true, () => false);
+  if (!hydrated) return <p className={styles.loading} role="status"><PublicText text={"Loading map…"}/></p>;
+  // Bundle the map with this route, but only evaluate Leaflet in the browser.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const RouteMap: typeof import('./route-explorer-map').default = require('./route-explorer-map').default;
+  return <RouteMap {...props} />;
+}
 
 class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };

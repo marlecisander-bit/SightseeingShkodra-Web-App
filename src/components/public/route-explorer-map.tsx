@@ -357,26 +357,27 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     if (lastFit.current !== reset) overview.current = true;
     let frame = 0;
     function fit() {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (!instance || !overview.current) return;
-        instance.invalidateSize({ animate: false });
-        const bounds = L.latLngBounds([...routes.flatMap(route => route.lines.flat()), ...stops.flatMap(stop => stop.coordinate ? [stop.coordinate] : []),
-          ...pois.map(poi => poi.coordinate), ...(boarding?.coordinate ? [boarding.coordinate] : [])]);
-        const size = instance.getSize();
-        const top = Math.min(66, size.y * .18);
-        const bottom = Math.min(size.x > 760 ? 140 : 94, size.y * .26);
-        if (!bounds.isValid()) return;
-        lastFit.current = reset;
-        instance.fitBounds(bounds, {
-          paddingTopLeft: numberedStops ? [44, 30] : [37, top], paddingBottomRight: numberedStops ? [44, 48] : [37, bottom], maxZoom: 15, animate: false,
-        });
-        placeLabels();
+      if (!instance || !overview.current) return;
+      instance.invalidateSize({ animate: false });
+      const bounds = L.latLngBounds([...routes.flatMap(route => route.lines.flat()), ...stops.flatMap(stop => stop.coordinate ? [stop.coordinate] : []),
+        ...pois.map(poi => poi.coordinate), ...(boarding?.coordinate ? [boarding.coordinate] : [])]);
+      const size = instance.getSize();
+      const top = Math.min(66, size.y * .18);
+      const bottom = Math.min(size.x > 760 ? 140 : 94, size.y * .26);
+      if (!bounds.isValid()) return;
+      lastFit.current = reset;
+      instance.fitBounds(bounds, {
+        paddingTopLeft: numberedStops ? [44, 30] : [37, top], paddingBottomRight: numberedStops ? [44, 48] : [37, bottom], maxZoom: 15, animate: false,
       });
+      placeLabels();
+    }
+    function scheduleFit() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
     }
     fit();
-    if (numberedStops) instance.on('resize',fit);
-    return () => { instance.off('resize',fit); cancelAnimationFrame(frame); };
+    if (numberedStops) instance.on('resize', scheduleFit);
+    return () => { instance.off('resize', scheduleFit); cancelAnimationFrame(frame); };
   }, [boarding, pois, routes, reset, stops, numberedStops]);
 
   // Register after fit() so the first tile requests use the actual route zoom.
@@ -387,8 +388,8 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     const tiles = L.tileLayer(tileUrl, { maxZoom: 19, attribution, referrerPolicy: 'strict-origin' });
     tiles.on('tileerror', () => canvas.setAttribute('data-tiles', 'unavailable'));
     tiles.on('tileload', () => canvas.removeAttribute('data-tiles'));
-    const frame = requestAnimationFrame(() => tiles.addTo(instance));
-    return () => { cancelAnimationFrame(frame); tiles.remove(); };
+    tiles.addTo(instance);
+    return () => { tiles.remove(); };
   }, []);
 
   useEffect(() => {
