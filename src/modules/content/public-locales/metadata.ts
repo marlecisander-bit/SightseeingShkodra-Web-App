@@ -13,6 +13,24 @@ export async function localizedMetadata(metadata: Metadata): Promise<Metadata> {
   const locale = await requestPublicLocale();
   // Only enhance the original defaults. Custom CMS titles still take precedence.
   const defaults = {
+    'Start/Stop | Sightseeing Shkodra': {
+      en: 'Shkodra Tour Meeting Point | Hotel Rozafa, Rruga Teuta',
+      it: 'Punto di ritrovo a Scutari | Hotel Rozafa, Rruga Teuta',
+      de: 'Treffpunkt in Shkodra | Hotel Rozafa, Rruga Teuta',
+      es: 'Punto de encuentro en Shkodra | Hotel Rozafa, Rruga Teuta',
+    },
+    'Venetian Mask Factory': {
+      en: 'Venetian Mask Factory in Shkodra | Visitor Guide',
+      it: 'Fabbrica di maschere veneziane a Scutari | Guida',
+      de: 'Venezianische Masken in Shkodra | Besuch der Werkstatt',
+      es: 'Fábrica de máscaras venecianas en Shkodra | Guía',
+    },
+    'Marubi National Museum of Photography': {
+      en: 'Marubi National Museum of Photography | Shkodra, Albania',
+      it: 'Museo nazionale di fotografia Marubi | Scutari, Albania',
+      de: 'Nationales Fotomuseum Marubi | Shkodra, Albanien',
+      es: 'Museo Nacional de Fotografía Marubi | Shkodra, Albania',
+    },
     'Explore Shkodra | Sightseeing Shkodra': {
       en: 'Things to Do in Shkodra, Albania | Local Travel Guide',
       it: 'Cosa vedere a Scutari, Albania | Guida di viaggio',
@@ -54,6 +72,18 @@ export async function localizedMetadata(metadata: Metadata): Promise<Metadata> {
     ? defaults[metadata.title as keyof typeof defaults][locale] : undefined;
   const title = customTitle ?? (typeof metadata.title === 'string' ? publicCopy(locale, metadata.title) : metadata.title);
   const summaries = {
+    'Surprise yourself by visiting it': {
+      en: 'Explore the Venice Art Mask Factory in Shkodër, Albania. See the collection of Venetian masks and find the workshop on the map.',
+      it: 'Scopri la Venice Art Mask Factory a Scutari, in Albania. Esplora la collezione di maschere veneziane e trova il laboratorio sulla mappa.',
+      de: 'Entdecke die venezianischen Masken der Venice Art Mask Factory in Shkodra, Albanien. Die Karte zeigt den Weg zur Werkstatt.',
+      es: 'Descubre la colección de máscaras venecianas de la Venice Art Mask Factory en Shkodra, Albania, y localiza el taller en el mapa.',
+    },
+    'Marubi National Museum of Photography': {
+      en: 'Find the Marubi National Museum on Rruga Kolë Idromeno in Shkodër and discover how the Marubi studio documented life in Albania through photography.',
+      it: 'Trova il Museo Marubi in Rruga Kolë Idromeno a Scutari e scopri come lo studio Marubi ha raccontato la vita in Albania attraverso la fotografia.',
+      de: 'Finde das Marubi-Museum in der Rruga Kolë Idromeno in Shkodra und erfahre, wie das Fotostudio Marubi das Leben in Albanien dokumentierte.',
+      es: 'Localiza el Museo Marubi en Rruga Kolë Idromeno, Shkodra, y descubre cómo el estudio Marubi documentó la vida en Albania a través de la fotografía.',
+    },
     'Discover published visitor guides to Shkodra and its surroundings.': {
       en: 'Plan a day in Shkodër with local guides to Rozafa Castle, Mesi Bridge, the historic centre, the Marubi photography museum and the lakeside village of Shirokë.',
       it: 'Organizza una giornata a Scutari tra il castello di Rozafa, il ponte di Mes, il centro storico, il museo Marubi e il lungolago di Shirokë.',

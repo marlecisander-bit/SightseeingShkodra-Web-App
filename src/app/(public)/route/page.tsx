@@ -50,7 +50,9 @@ export default async function RoutePage({searchParams}: {searchParams:Promise<{d
     product: product && { slug: product.slug, mode: product.mode, minutes: product.minutes },
     times: null, fares: [], stops: null,
   };
-  const routePlaces = places.filter(place => place.showOnPage);
+  // Send only stop-card fields. Full guide stories and galleries stay on the server.
+  const routePlaces = places.filter(place => place.showOnPage)
+    .map(({ id, name, text, link, stopId, image, alt }) => ({ id, name, text, link, stopId, image, alt }));
   const { stops } = routeItinerary(null, mapForPublicOffer(tracking?.map, product?.slug, requireAssignedRoute), routePlaces);
   const fallback = stops.length || requireAssignedRoute || tracking?.map.routes.some(route => route.productSlug) ? null : await getDestinationStops(process.env.PUBLIC_OPERATOR_ID ?? '');
   if (departure && !pin) return <main id="main-content" className="p-container"><p><PublicText text={"Assigned route unavailable."}/></p></main>;

@@ -24,9 +24,7 @@ async function guide(slug: string) {
   const content={title:place.name,text:place.story||place.detail||place.text,metaTitle:place.seoTitle,metaDescription:place.seoDescription,ogImage:place.socialImage||place.image,ogImageAlt:place.alt};
   return { place, content };
 }
-export async function generateMetadata({ params }: Props) {
-  const { slug } = await params;
-  const { content } = await guide(slug);
+function guideMetadata(slug: string, content: Awaited<ReturnType<typeof guide>>['content']) {
   const metadata = pageMetadata(
     `/explore/${slug}`,
     content.metaTitle ?? `${content.title} | Sightseeing Shkodra`,
@@ -34,11 +32,16 @@ export async function generateMetadata({ params }: Props) {
   );
   return localizedMetadata({...metadata,openGraph:{...metadata.openGraph,...(content.ogImage?{images:[{url:content.ogImage,alt:content.ogImageAlt??""}]}:{})}});
 }
+export async function generateMetadata({ params }: Props) {
+  const { slug } = await params;
+  return guideMetadata(slug, (await guide(slug)).content);
+}
 export default async function Guide({ params }: Props) {
   const { slug } = await params;
   const { place, content } = await guide(slug);
-  const c = await getPublishedWebsite();
-  const locale = await requestPublicLocale();
+  const [c, locale, metadata] = await Promise.all([
+    getPublishedWebsite(), requestPublicLocale(), guideMetadata(slug, content),
+  ]);
   const { origin } = seoConfig();
   return (
     <main id="main-content" className="p-subpage p-container">
@@ -53,8 +56,9 @@ export default async function Guide({ params }: Props) {
                 origin,
                 slug,
                 publicCopy(locale, content.title),
-                publicCopy(locale, content.metaDescription ?? content.text.slice(0, 160)),
+                metadata.description ?? publicCopy(locale, content.text.slice(0, 160)),
                 locale,
+                place,
               ),
             ),
           }}

@@ -9,7 +9,7 @@ export function BrandLogo({ light = false }: { light?: boolean }) {
       width={345}
       height={103}
       unoptimized
-      loading="eager"
+      loading={light ? "eager" : "lazy"}
     />
   );
 }

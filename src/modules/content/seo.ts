@@ -65,6 +65,7 @@ export function guideStructuredData(
   title: string,
   description: string,
   locale: PublicLocale = "en",
+  place?: { image: string; mapsUrl: string; lat: number | null; lng: number | null },
 ) {
   const url = origin + localizedPath(`/explore/${slug}`, locale);
   return {
@@ -77,6 +78,16 @@ export function guideStructuredData(
         name: title,
         description,
         inLanguage: locale,
+        ...(place && { mainEntity: {
+          "@type": "Place",
+          "@id": origin + "/explore/" + slug + "#place",
+          name: title,
+          ...(place.image && { image: new URL(place.image, origin).href }),
+          ...(place.mapsUrl && { hasMap: place.mapsUrl }),
+          ...(place.lat != null && place.lng != null && {
+            geo: { "@type": "GeoCoordinates", latitude: place.lat, longitude: place.lng },
+          }),
+        } }),
         breadcrumb: { "@id": `${url}#breadcrumb` },
       },
       {

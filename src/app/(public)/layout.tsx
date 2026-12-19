@@ -34,7 +34,7 @@ export default async function PublicLayout({
         <a className="p-skip" href="#main-content">
           <PublicText text={"Skip to content"}/>
         </a>
-        <SeasonalAnnouncement content={season?{...content,"seasonal.enabled":"false"}:content} initialActive={!season&&seasonalActive(content)}><Header content={content} /></SeasonalAnnouncement>
+        <SeasonalAnnouncement content={season?{"seasonal.enabled":"false"}:content} initialActive={!season&&seasonalActive(content)}><Header content={content} /></SeasonalAnnouncement>
         {process.env.GA4_ENABLED === "true" && process.env.APP_ENV === "production" && process.env.VERCEL_ENV !== "preview" && process.env.NEXT_PUBLIC_SITE_URL === "https://sightseeingshkodra.app" && <PublicAnalytics />}
         {children}
         {booking}
