@@ -1,3 +1,4 @@
+import { pausedDailyTicket } from "./seasonal-booking-copy";
 import { PublicText } from '@/components/public/public-locale';
 import {reservationLabel,type BookableProduct} from '@/modules/booking/products';
 import {availabilityPresentation} from '@/modules/booking/product-availability';
@@ -9,7 +10,7 @@ export function FaqPage({content:c,inclusions,products=[]}:{content:WebsiteConte
   {products.length > 0 && <details><summary><PublicText text={"How long is my ticket valid?"}/></summary>
     <ul>{products.map(product => {
       const status = availabilityPresentation(product);
-      return <li key={product.id}><strong><PublicText text={product.title}/></strong> · <PublicText text={reservationLabel(product)}/>
+      return <li key={product.id}><strong><PublicText text={product.title}/></strong> · <PublicText text={pausedDailyTicket(product)?.validity ?? reservationLabel(product)}/>
         {product.active === false && <> · <PublicText text={status.label}/>{status.reopening && <> · <PublicText text={status.reopening}/></>}</>}
       </li>;
     })}</ul>

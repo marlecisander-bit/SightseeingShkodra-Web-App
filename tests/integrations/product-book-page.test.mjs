@@ -34,3 +34,10 @@ test('intercepted booking gives the dialog the offer title and enables the overl
  assert.equal(page.props.title,product.title);
  assert.equal(find(page,'BookingFlow').props.overlay,true);
 });
+
+test('only the retired stock inclusion loses its duplicate stop duration', async()=>{
+  const {publicInclusions}=await import('../../src/modules/content/public-inclusions.ts');
+  const stock='Enjoy the sights from the comfort of our van, with optional 10-minute stops at Lake Shkodra, the Cathedral and Mesi Bridge to explore and take photos.';
+  assert.doesNotMatch(publicInclusions(stock),/minute/);
+  assert.equal(publicInclusions(stock+' Extra text.'),stock+' Extra text.');
+});

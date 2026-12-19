@@ -1,6 +1,7 @@
 import { copyRows } from './rows';
 
 export const interfaceCopy = copyRows(`
+Optional photo stops at Lake Shkodra, the Cathedral and Mesi Bridge.¦Soste fotografiche facoltative al lago di Scutari, alla cattedrale e al ponte di Mes.¦Optionale Fotostopps am Skutarisee, an der Kathedrale und an der Brücke von Mes.¦Paradas opcionales para hacer fotos en el lago de Shkodra, la catedral y el puente de Mes.
 Contact us¦Contattaci¦Kontakt¦Contacto
 Contact Sightseeing Shkodra¦Contatta Sightseeing Shkodra¦Kontakt zu Sightseeing Shkodra¦Contacta con Sightseeing Shkodra
 Page not found¦Pagina non trovata¦Seite nicht gefunden¦Página no encontrada

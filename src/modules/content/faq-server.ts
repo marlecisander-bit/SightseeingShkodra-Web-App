@@ -1,3 +1,4 @@
+import { publicInclusions } from "./public-inclusions";
 import 'server-only';
 import { cache } from 'react';
 import { connection } from 'next/server';
@@ -19,6 +20,6 @@ export const getFaqInclusions = cache(async (productSlug?: string): Promise<stri
     const { data, error } = await client.from('products').select('inclusions')
       .eq('operator_id', operator).eq('slug', slug).eq('status', 'published').eq('type', 'van_tour').maybeSingle();
     if (error) return null;
-    return typeof data?.inclusions === 'string' && data.inclusions.trim() ? data.inclusions : null;
+    return typeof data?.inclusions === 'string' && data.inclusions.trim() ? publicInclusions(data.inclusions) : null;
   } catch { return null; }
 });
