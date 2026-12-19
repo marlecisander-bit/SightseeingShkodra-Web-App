@@ -265,7 +265,8 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       const title = poi ? name : start ? `Start here: ${name}` : `Stop ${number}: ${name}`;
       const marker = L.marker(location, {
         icon: L.divIcon({ className: design ? `stop-photo-marker ${styles.photoMarker} ${start ? styles.boardingPhoto : ''}` : start ? numberedStops ? `${styles.marker} ${styles.numberedBoarding}` : styles.startMarker : styles.marker,
-          html: content, iconSize: design ? [44, 44] : [34, 34], iconAnchor: design ? [22, 22] : [17, start && !numberedStops ? 30 : 17] }),
+          html: content, iconSize: design || numberedStops ? [44, 44] : [34, 34],
+          iconAnchor: design || numberedStops ? [22, 22] : [17, start ? 30 : 17] }),
         keyboard: true, autoPanOnFocus: false, title, zIndexOffset: start ? 250 : 0,
       }).addTo(group);
       const button = marker.getElement();
@@ -364,7 +365,9 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     }
     const marker = selected ? pins.current.get(selected) : undefined;
     const frame = requestAnimationFrame(() => {
-      if (marker) {
+      // Preserve the padded route overview while the sheet resizes. Only a
+      // manually positioned map needs to pan back to the selected stop.
+      if (marker && (!numberedStops || !overview.current)) {
         overview.current=false;
         instance.invalidateSize({ animate: false });
         instance.panTo(marker.getLatLng(), { animate: false });
@@ -373,7 +376,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       placeLabels();
     });
     return () => cancelAnimationFrame(frame);
-  }, [boarding, pois, routes, selected, stops]);
+  }, [boarding, numberedStops, pois, routes, selected, stops]);
 
   useEffect(() => {
     const displayed = vehicle ?? lastKnownVehicle;
