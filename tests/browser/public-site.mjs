@@ -15,10 +15,11 @@ for (const mobile of [false,true]) {
   test(mobile ? 'Phone public workflows' : 'Desktop public workflows', async t => {
     const browser = await chromium.launch({executablePath:process.env.CHROME_PATH});
     try {
-      const page = await browser.newPage({
+      const context = await browser.newContext({
         viewport:mobile ? {width:390,height:844} : {width:1440,height:900},
         deviceScaleFactor:mobile ? 2 : 1, hasTouch:mobile
       });
+      const page = await context.newPage();
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       const visit = async path => {
