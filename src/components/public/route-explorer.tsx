@@ -121,7 +121,14 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   const infoIsBoarding = !!boarding && boarding.stopId === infoStop?.id;
   const infoPhoto = infoStop?.photo?.url ?? infoStop?.place?.image ?? infoStop?.design?.photoUrl;
   const infoTitle = infoIsBoarding ? boarding.name : infoStop?.place?.name ?? infoStop?.name;
-  const infoText = (infoIsBoarding ? boarding.directions : undefined) || infoStop?.place?.text || infoStop?.description;
+  const infoName = publicT(infoTitle ?? infoStop?.name ?? '');
+  const infoKind = infoIsBoarding ? publicT('Boarding point') : infoStop?.stopType ? publicT(stopLabels[infoStop.stopType]) : '';
+  const infoText = [infoIsBoarding ? boarding.directions : undefined, infoStop?.place?.text, infoStop?.description]
+    .map(text => text && publicT(text))
+    .find(text => text && ![infoName, infoKind, infoStop?.name].some(label =>
+      label && label.trim().localeCompare(text.trim(), locale, {sensitivity:'base', ignorePunctuation:true}) === 0));
+  const showKind = infoKind && ![infoName, infoText].some(text =>
+    text?.trim().toLocaleLowerCase(locale).startsWith(infoKind.toLocaleLowerCase(locale)));
   const infoDirections = infoIsBoarding ? boarding.url : infoStop?.coordinate ?
     `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(infoStop.coordinate.join(','))}` : null;
   const infoProgress = stopProgress.find(stop => stop.id === infoStop?.id && (stop.state==='current'||stop.state==='next'));
@@ -428,24 +435,29 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
         </nav>
       </div>
       {!preview && <aside hidden={!!panel} className={styles.sheet} aria-label={publicT('Stops')}>
-        <button type="button" ref={stopsToggle} className={styles.handle} aria-expanded={stopsExpanded}
-          aria-controls="route-list" onPointerDown={e=>{
-            swiped.current=false;
-            drag.current=e.clientY;
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }} onPointerCancel={()=>{drag.current=null;}} onPointerUp={e=>{
-            if (drag.current===null) return;
-            const delta=drag.current-e.clientY;
-            drag.current=null;
-            if (Math.abs(delta)<24) return;
-            swiped.current=true;
-            if (delta<0 && mobileStopDetails) backToStops();
-            else if (delta>0 && stopsExpanded && !mobileStopDetails && infoStop) inspectStop(infoStop.id);
-            else if ((delta>0)!==stopsExpanded) toggleStops();
-          }} onClick={e=>{if (!e.detail || !swiped.current) toggleStops();}}>
-          <strong>{publicT(stopsExpanded?'Stops':'All stops')} · {new Intl.NumberFormat(locale).format(stops.length)}</strong>
-          <span aria-hidden="true">{stopsExpanded?'⌄':'⌃'}</span>
-        </button>
+        <div className={styles.sheetBar}>
+          {mobileStopDetails && <button type="button" className={styles.back} aria-label={publicT('Back to stops')} onClick={backToStops}>‹ {publicT('Stops')}</button>}
+          {mobileStopDetails && infoStop?.place?.link?.startsWith('/explore/') && <PublicAnchor className={styles.guideLink} href={mobileStopDetails && infoStop?.place.link}>{publicT('Visitor guide')}</PublicAnchor>}
+          <button type="button" ref={stopsToggle} className={styles.handle} aria-expanded={stopsExpanded}
+            aria-label={mobileStopDetails ? publicT('Collapse') : undefined}
+            aria-controls="route-list" onPointerDown={e=>{
+              swiped.current=false;
+              drag.current=e.clientY;
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }} onPointerCancel={()=>{drag.current=null;}} onPointerUp={e=>{
+              if (drag.current===null) return;
+              const delta=drag.current-e.clientY;
+              drag.current=null;
+              if (Math.abs(delta)<24) return;
+              swiped.current=true;
+              if (delta<0 && mobileStopDetails) backToStops();
+              else if (delta>0 && stopsExpanded && !mobileStopDetails && infoStop) inspectStop(infoStop.id);
+              else if ((delta>0)!==stopsExpanded) toggleStops();
+            }} onClick={e=>{if (!e.detail || !swiped.current) toggleStops();}}>
+            {!mobileStopDetails && <strong>{publicT(stopsExpanded?'Stops':'All stops')} · {new Intl.NumberFormat(locale).format(stops.length)}</strong>}
+            <span aria-hidden="true">{stopsExpanded?'⌄':'⌃'}</span>
+          </button>
+        </div>
         {eta && nextStop && !mobileStopDetails && <div className={styles.estimate}>{publicT('Estimated van arrival')} · {publicT(nextStop.name)} · {publicT(eta)}</div>}
         <div className={styles.timeline} aria-label={publicT('Stops')} role="group">
           {stopProgress.map(stop => <button type="button" key={stop.id+stop.returning}
@@ -461,28 +473,26 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
           <ol className={styles.list} ref={mobileStopList} tabIndex={-1} hidden={mobileStopDetails}>
             {stopProgress.map(stop=>{
               const source=stops[stop.number-1];
-              const kind=stop.returning?'Return to starting point':boarding?.stopId===stop.id?'Boarding point':source.stopType?stopLabels[source.stopType]:planner.product?.mode==='whole_day'?'Hop on hop off':'Stop';
+              const kind=stop.returning?'Return to starting point':boarding?.stopId===stop.id?'Boarding point':source.stopType?stopLabels[source.stopType]:'';
               return <li key={stop.id+stop.returning}>
                 <button type="button" onClick={()=>inspectStop(stop.id)} data-state={stop.state} data-start={stop.id===boarding?.stopId}>
                   <b>{stop.returning?'↩':stop.number}</b>
-                  <span>{publicT(stop.name)}<small>{publicT(kind)}
-                    {stop.state && <> · {publicT(stop.state==='next'?'Next stop':stop.state==='current'?'Van here':'Departed')}</>}</small></span>
+                  <span>{publicT(stop.name)}
+                    {(kind || stop.state) && <small>{[kind && publicT(kind), stop.state && publicT(stop.state==='next'?'Next stop':stop.state==='current'?'Van here':'Departed')].filter(Boolean).join(' · ')}</small>}
+                  </span>
                   <span aria-hidden="true">›</span>
                 </button>
               </li>;
             })}
           </ol>
           {mobileStopDetails && infoStop && <section ref={stopInfoSection} className={styles.detail} tabIndex={-1} aria-labelledby="stop-heading">
-            <button type="button" onClick={backToStops}>‹ {publicT('Back to stops')}</button>
-            <small>{publicT('Stop {number} of {total}',{number:infoIndex+1,total:stops.length})}
-              {infoStop.stopType && ' · '+publicT(stopLabels[infoStop.stopType])}</small>
-            <h2 id="stop-heading">{publicT(infoTitle ?? infoStop.name)}</h2>
             {infoPhoto && <Image className={styles.stopInfoPhoto} unoptimized={!safeWebsiteImage(infoPhoto)} src={infoPhoto}
-              alt={infoStop.photo?.alt ?? infoStop.place?.alt ?? ''} width={480} height={200}
-              sizes="(max-width: 759px) 92vw, 400px" quality={85} />}
-            {infoText && <p>{publicT(infoText)}</p>}
+              alt={infoStop.photo?.alt ?? infoStop.place?.alt ?? ''} width={80} height={68}
+              sizes="80px" quality={85} />}
+            <h2 id="stop-heading"><b>{infoIndex + 1}</b>{infoName}</h2>
+            {showKind && <small>{infoKind}</small>}
             {(infoEta || infoProgress?.state==='current') && <strong>{infoEta ? publicT('Estimated van arrival')+' · '+publicT(infoEta) : publicT('Van here')}</strong>}
-            {infoStop.place?.link?.startsWith('/explore/') && <PublicAnchor className={styles.guideLink} href={infoStop.place.link}>{publicT('Visitor guide')}</PublicAnchor>}
+            {infoText && <p>{infoText}</p>}
           </section>}
         </div>
         <div className={styles.actions}>

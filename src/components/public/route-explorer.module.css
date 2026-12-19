@@ -118,8 +118,8 @@
   filter: drop-shadow(0 -1px white) drop-shadow(0 1px white);
 }
 .stopInfoPhoto {
-  display: block; width: 100%; height: clamp(112px, 19dvh, 170px);
-  margin-block-start: 12px; border-radius: 8px; object-fit: cover;
+  float: right; width: min(26%, 80px); height: 68px;
+  margin: 0 0 5px 10px; border-radius: 8px; object-fit: cover;
 }
 
 /* The map owns its grid cell. Only the handle captures vertical swipes. */
@@ -184,9 +184,13 @@
   box-shadow: 0 -3px 14px #1b293515; min-height: 0;
 }
 .workspace .sheet[hidden], .workspace[data-expanded=true] .timeline { display:none; }
-.sheet .handle { display: flex; justify-content: space-between; align-items: center; touch-action:none; user-select:none; cursor:ns-resize; }
+.sheetBar { display:flex; align-items:center; }
+.sheet .handle { flex:1; display: flex; justify-content: space-between; align-items: center; touch-action:none; user-select:none; cursor:ns-resize; }
 .handle::before { position:absolute; top:7px; left:50%; transform:translateX(-50%); content:''; width:38px; height:4px; border-radius:3px; background:#afb6bc; }
-.handle span,.detail button { color: #ad1521; font-weight: 700; font-size: 13px; }
+.sheetBar .back ~ .handle { justify-content:flex-end; min-width:44px; flex:1; }
+.sheetBar .guideLink { margin-left:auto; padding:0 8px; }
+.sheetBar .guideLink + .handle { flex:0 0 44px; }
+.handle span,.workspace .sheetBar .back { color: #ad1521; font-weight: 700; font-size: 13px; }
 .timeline { display:flex; flex:none; overflow-x:auto; overscroll-behavior-x:contain; padding: 3px 0 7px; }
 .timeline button { flex: 1 0 48px; display:grid; place-items:center; position:relative; isolation:isolate; }
 .timeline button::before,.timeline button::after { content:''; position:absolute; left:0; right:50%; height:3px; background:#d9dde1; z-index:-1; }
@@ -201,16 +205,18 @@
 .marker[data-return] .pinNumber::after { content:'↩'; }
 .body { min-height:0; height:0; overflow:hidden; visibility:hidden; transition:height .2s ease; }
 .workspace[data-expanded=true] .body { height: min(27dvh, max(95px, 58dvh - 300px)); visibility:visible; }
-.workspace[data-details=true] .body { height: min(35dvh, max(105px, 65dvh - 300px)); }
+.workspace[data-details=true] .body { height:auto; }
 .list,.detail { height:100%; overflow:auto; overscroll-behavior:contain; list-style:none; padding:0; margin:0; }
 .list button { display:flex; width:100%; align-items:center; text-align:left; gap:12px; }
 .list li { border-top:1px solid var(--edge); padding:6px 0; }
 .list button span:first-of-type { flex:1; font-size:15px; font-weight:700; }
 .list small { display:block; margin-top:3px; }
 .list button span:last-child { font-size:22px; color:var(--muted); }
-.detail small { display:block; }
-.page .sheet .detail h2 { margin:4px 0; font-size:21px; line-height:1.2; }
-.detail p { margin:10px 0; }
+.detail { height:auto; max-height:min(22dvh, 174px); }
+.detail small,.detail strong { display:block; margin-top:3px; font-size:13px; }
+.page .sheet .detail h2 { display:flex; align-items:center; gap:7px; margin:0; font-size:17px; line-height:1.2; }
+.detail h2 b { min-width:24px; height:24px; font-size:13px; }
+.detail p { margin:5px 0 0; font-size:13px; line-height:1.4; }
 .sheet .actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; padding-top:6px; }
 .sheet .actions > :is(a,button) {
   display:flex; align-items:center; justify-content:center; gap:5px; text-decoration:none;
@@ -235,6 +241,7 @@
   .list li:first-child { border-top:0; }
   .workspace .sheet .estimate { padding:10px 0; background:#f2f6f8; border-radius:10px; margin-top:8px; }
   .list button:hover { background:#f5f6f7; border-radius:10px; }
+  .workspace .sheet .detail { max-height:100%; }
   .workspace .sheet .body { height:auto; flex:1; visibility:visible; }
   .page:not(.preview) .panel { grid-area:2 / 2; max-height:none; }
 }
@@ -245,7 +252,6 @@
 }
 @media (prefers-reduced-motion:reduce) { .body { transition:none; } }
 
-.page .detail .stopInfoPhoto { height:clamp(94px,14dvh,146px); margin-top:5px; }
 .sheet .handle span { font-size:18px; }
 .page .panel .close { min-height:44px; }
 .overview .summary button[aria-expanded=true] span { color:var(--red); }
@@ -262,6 +268,3 @@
 .overview .summary b small { font-size:11px; font-weight:600; color:var(--muted); }
 .overview .summary button:disabled { opacity:1; justify-content:center; }
 .sheet .estimate { font-size:13px; font-weight:650; text-align:center; padding:3px 0; }
-@media (max-height:630px) and (orientation:portrait) {
-  .workspace[data-details=true] .body { height:22dvh; }
-}
