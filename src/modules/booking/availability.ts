@@ -32,11 +32,14 @@ export function quoteAvailability(request: AvailabilityRequest, snapshot: Availa
     || typeof price.unit_price !== 'number' || !Number.isSafeInteger(price.unit_price) || price.unit_price < 0
     || !Number.isSafeInteger(price.unit_price * request.guests)) throw new AvailabilityError('INVALID_CONFIGURATION');
   const baseTotal = price.unit_price * request.guests;
+  // Checkout only uses the summary as a fallback for legacy responses.
+  // Mixing legacy rows and quoted rows could apply a different departure's fare.
+  const quoted = snapshot.departures.some(d => d.passenger_quote != null);
   const departures = snapshot.departures.map((departure) => {
     if (![departure.capacity, departure.committed, departure.held].every((n) => Number.isSafeInteger(n) && n >= 0)) throw new AvailabilityError('INVALID_CONFIGURATION');
     const remaining = Math.max(0, departure.capacity - departure.committed - departure.held);
     const passengerQuote = departure.passenger_quote;
-    if (passengerQuote && (passengerQuote.currency !== 'EUR' ||
+    if (quoted && (!passengerQuote || passengerQuote.currency !== 'EUR' ||
         !Number.isSafeInteger(passengerQuote.total) || passengerQuote.total < 0)) {
       throw new AvailabilityError('INVALID_CONFIGURATION');
     }

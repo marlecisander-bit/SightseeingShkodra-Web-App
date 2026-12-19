@@ -100,3 +100,18 @@ test('summary ignores sold-out discounts, accepts zero and rejects unsafe group 
     assert.throws(() => quoteAvailability(request,data), {code:'INVALID_CONFIGURATION'});
   }
 });
+
+test('a partial fare response cannot substitute the cheapest fare for a different departure', async () => {
+  const data = await snapshot();
+  const [first, second] = data.departures;
+  first.capacity = 1;
+  first.passenger_quote = {currency:'EUR',total:500};
+  assert.throws(() => quoteAvailability(request,data), {code:'INVALID_CONFIGURATION'});
+  second.passenger_quote = {currency:'EUR',total:1500};
+  const quote = quoteAvailability(request,data);
+  assert.equal(quote.total,500);
+  assert.equal(quote.departures[1].passengerQuote.total,1500);
+  first.capacity = second.capacity = 0;
+  assert.equal(quoteAvailability(request,data).total,500);
+  assert.equal(quoteAvailability(request,{...data,departures:[]}).total,1500);
+});
