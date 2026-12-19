@@ -38,12 +38,6 @@ export function SectionHeading({
     </div>
   );
 }
-export function preloadMedia(src:string, alt:string, sizes?:string, quality?:number) {
-    const image = getImageProps({src,alt,fill:true,quality,sizes:sizes ?? "(max-width: 700px) 100vw, 50vw",
-      unoptimized:src.startsWith("https://") && !/^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/website-media\/[^?]+$/.test(src)}).props;
-    preload(image.src,{as:'image',imageSrcSet:image.srcSet,imageSizes:image.sizes,fetchPriority:'high'});
-}
-
 export function Media({
   src,
   alt,
@@ -66,7 +60,9 @@ export function Media({
   // The first experience can be the mobile LCP instead of the background.
   // Share Next's exact candidates so the head hint and img reuse one request.
   if (priority && !mobileSrc) {
-    preloadMedia(src, alt, sizes, quality);
+    const image = getImageProps({src,alt,fill:true,quality,sizes:sizes ?? "(max-width: 700px) 100vw, 50vw",
+      unoptimized:src.startsWith("https://") && !/^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\/website-media\/[^?]+$/.test(src)}).props;
+    preload(image.src,{as:'image',imageSrcSet:image.srcSet,imageSizes:image.sizes,fetchPriority:'high'});
   }
   return (
     <div className={`p-media ${className}`}>

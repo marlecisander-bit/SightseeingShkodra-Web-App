@@ -92,6 +92,8 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
   const choose = useEffectEvent((id: string) => onSelect(id));
 
   const placeLabels = useEffectEvent(() => {
+    // Numbered stops hide all captions until a marker is selected.
+    if (numberedStops && !selected) return;
     const canvas = surface.current;
     if (!canvas) return;
     const bounds = canvas.getBoundingClientRect();
@@ -108,6 +110,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       ...mapObstacles(canvas),
     ];
     for (const [id, marker] of markers) {
+      if (numberedStops && id !== selected) continue;
       const caption = marker.getElement()?.querySelector<HTMLElement>('[data-map-caption]');
       if (!caption) continue;
       caption.style.visibility = 'hidden';

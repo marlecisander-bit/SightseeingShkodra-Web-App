@@ -1,7 +1,5 @@
 import { PublicText } from '@/components/public/public-locale';
 import { localizedMetadata } from '@/modules/content/public-locales/metadata';
-import { embeddedSizes, visibleProducts } from '@/components/public/product-booking-cards';
-import { preloadMedia } from '@/components/public/ui';
 import {preloadHomepageHero} from '@/components/public/homepage-hero-images';
 import { mapForPublicOffer } from '@/modules/tracking/published-map';
 import { readPublicMap } from '@/modules/tracking/public-map-server';
@@ -47,22 +45,14 @@ async function PublishedHomepageDetails({ content, fixedDeparture, productSlug, 
 }
 
 export default async function Home() {
-  // The CMS and product reads are independent of the live fare lookup.
-  const website = getWebsitePublication().then(result => {
-    if (result.published && homepageVisible(result.content, "hero")) preloadHomepageHero(result.content);
-    return result;
-  });
-  const [home, [publication, products]] = await Promise.all([
-    getHomepage(),
-    Promise.all([website, getBookableProducts().catch(() => [])]).then(result => {
-      const [site, offers] = result;
-      // Hint the card while fares resolve, using the same selector as the carousel.
-      if (site.published && homepageVisible(site.content, "hero") && activePublicOffer(offers)?.card) {
-        const first = visibleProducts(offers, usesFixedDepartureItinerary(offers))[0]?.card;
-        if (first?.image) preloadMedia(first.image, first.alt, embeddedSizes, 85);
-      }
-      return result;
+  // Start independent reads together while keeping live fares uncached.
+  const [publication, home, products] = await Promise.all([
+    getWebsitePublication().then(site => {
+      if (site.published && homepageVisible(site.content, "hero")) preloadHomepageHero(site.content);
+      return site;
     }),
+    getHomepage(),
+    getBookableProducts().catch(() => []),
   ]);
   if (!publication.published) return <main id="main-content" className="p-section p-container"><p role="alert"><PublicText text={"Website content is temporarily unavailable. Please try again later."}/></p></main>;
   const content = publication.content;
