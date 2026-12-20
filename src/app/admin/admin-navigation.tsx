@@ -54,7 +54,7 @@ export function AdminNavigation({groups,section,account}:{groups:AdminNavGroup[]
 export function AdminConnectionStatus(){
  const [offline,setOffline]=useState(false);
  useEffect(()=>{const update=()=>setOffline(!navigator.onLine);update();window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[]);
- return offline?<p className={styles.connectionNotice} role="alert">Connection lost. Some information may be out of date. Reconnect before saving.</p>:null;
+ return offline?<p className={styles.connectionNotice} role="alert">You’re offline. Reconnect before saving.</p>:null;
 }
 export function AdminPageTrail({groups,section}:{groups:AdminNavGroup[];section:string}){
  const context=useContextHash(section),item=activeAdminItem(groups,section,context),group=groups.find(g=>g.items.some(i=>i.id===item?.id));

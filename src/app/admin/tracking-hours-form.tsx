@@ -7,7 +7,7 @@ import {saveTrackingHours} from './tracking-hours-actions';
 import styles from './products.module.css';
 import scheduleStyles from './schedule.module.css';
 
-export async function TrackingHoursForm({operatorId,saved}:{operatorId:string;saved:boolean}) {
+export async function TrackingHoursForm({operatorId,saved,fromMap=false}:{operatorId:string;saved:boolean;fromMap?:boolean}) {
  const session=await trackingAdminSession(operatorId).catch(()=>null);
  const hours=session?.vehicleId?await session.client.from('vehicle_service_hours')
   .select('enabled,time_zone,week').eq('vehicle_id',session.vehicleId).maybeSingle():null;
@@ -15,10 +15,11 @@ export async function TrackingHoursForm({operatorId,saved}:{operatorId:string;sa
  const canEdit=hours&&!hours.error&&(!hours.data||(week&&hours.data.time_zone==='Europe/Tirane'));
  return <section className={styles.panel}>
   <h1>Live Map operating hours</h1>
-  <p>These hours apply to the Live Map vehicle shared by the products. They control GPS processing. Change bookable departure times in each product’s schedule.</p>
+  <p>These hours control van tracking for all products. Set departure times in each product’s schedule.</p>
   {saved&&canEdit&&<p role="status">Operating hours saved.</p>}
   {canEdit?<MutationForm action={saveTrackingHours.bind(null,operatorId)}>
-   <p>Shkodër local time. Overnight hours end the following day.</p>
+   {fromMap&&<input type="hidden" name="returnTo" value="live-map"/>}
+   <p>Shkodër time. Overnight hours end the next day.</p>
    <label className={scheduleStyles.hoursCheck}><input type="checkbox" name="enabled" defaultChecked={hours.data?.enabled}/> Enable operating hours</label>
    <div className={scheduleStyles.hoursGrid}>{trackingWeekdays.map((day,index)=><fieldset key={day}>
     <legend>{day}</legend>

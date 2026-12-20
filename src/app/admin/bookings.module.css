@@ -222,3 +222,13 @@
  .bookingDetail .bookingPopup>summary{padding-inline:9px;font-size:.8rem}
  .bookingDetail .bookingPopupBody{bottom:calc(var(--admin-dock-height,env(safe-area-inset-bottom)) + 62px)}
 }
+
+.today { background:var(--admin-surface,#fff);border:1px solid var(--booking-border,#dbe2e9);border-radius:12px;padding:14px 16px;margin-bottom:16px; }
+.today a { font-weight:650; }
+.today dl { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px;margin:10px 0 0; }
+.today dt { font-size:.85rem;color:var(--admin-muted,#526078); }
+.today dd { margin:4px 0 0;font-size:1.2rem;font-weight:700;font-variant-numeric:tabular-nums; }
+.quickActions { display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-block:12px; }
+.quickActions details { min-width:0;max-width:100%; }
+.quickActions summary { cursor:pointer; }
+@media(max-width:600px){.today dl {grid-template-columns:1fr 1fr;}}

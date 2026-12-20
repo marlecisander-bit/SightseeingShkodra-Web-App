@@ -36,7 +36,7 @@ export function RouteDraftEditor({draftKey,version,source,operatorId,sharedAvail
   const [busy,startTransition] = useTransition();
   const [selected,setSelected] = useState<string>();
   const [message,setMessage] = useState('');
-  if (!draft) return <p>This route cannot be opened as a native draft.</p>;
+  if (!draft) return <p>This route can’t be edited here.</p>;
 
   const map = projectPublishedMap(draft);
   const {stops} = routeItinerary(null,map,[]);
@@ -124,13 +124,13 @@ export function RouteDraftEditor({draftKey,version,source,operatorId,sharedAvail
     try {
       localStorage.setItem(draftKey,JSON.stringify(draft));
       setMessage('Draft saved in this browser.');
-    } catch { setMessage('Browser storage is unavailable. Download the GeoJSON to keep this draft.'); }
+    } catch { setMessage('Can’t save in this browser. Download the draft to keep it.'); }
   }
 
   function loadLocal() {
     try {
       const saved = asDraft(JSON.parse(localStorage.getItem(draftKey) ?? 'null'));
-      if (!saved) { setMessage('No valid draft is saved for this version in this browser.'); return; }
+      if (!saved) { setMessage('No saved draft for this version in this browser.'); return; }
       setDraft(startingDraft(saved,version));setSelected(undefined);setMessage('Saved draft loaded.');
     } catch { setMessage('The saved draft could not be opened.'); }
   }
@@ -165,9 +165,9 @@ export function RouteDraftEditor({draftKey,version,source,operatorId,sharedAvail
 
   return <div>
     <h3>Edit draft from version {version}</h3>
-    <p>{sharedAvailable ? 'Save a shared draft for other tracking administrators.' : 'Connect a tracking account to use shared drafts. Changes can also be saved in this browser.'}</p>
+    <p>{sharedAvailable ? 'Save a shared draft for other tracking administrators.' : 'Connect your tracking account to share drafts, or save in this browser.'}</p>
     <PublishedRoutePreview map={map} onStopMove={moveStopOnMap}/>
-    <p>Drag a marker on the map or choose a stop to edit its details.</p>
+    <p>Drag a pin to move it or select a stop to edit it.</p>
     <label>Stop to edit <select value={selected ?? ''} onChange={event=>setSelected(event.target.value || undefined)}>
       <option value="">Choose a stop</option><option value="new">Add a stop</option>
       {stops.map(stop=><option value={stop.id} key={stop.id}>{stop.name}</option>)}
@@ -187,13 +187,13 @@ export function RouteDraftEditor({draftKey,version,source,operatorId,sharedAvail
         <button type="button" disabled={stops.length<=1} onClick={removeStop}>Remove stop from draft</button>
       </div>}
     </form>}
-    <label>Replace road trace <input type="file" accept=".geojson,.json" onChange={event=>{
+    <label>Import route line (GeoJSON) <input type="file" accept=".geojson,.json" onChange={event=>{
       void importRoad(event.target.files?.[0]);event.target.value='';
     }}/></label>
     <div>
       <button type="button" onClick={saveLocal}>Save in this browser</button>{' '}
-      <button type="button" onClick={loadLocal}>Load saved draft</button>{' '}
-      <button type="button" onClick={download}>Download draft GeoJSON</button>
+      <button type="button" onClick={loadLocal}>Load browser draft</button>{' '}
+      <button type="button" onClick={download}>Download draft</button>
     </div>
     {sharedAvailable && <div>
       <button type="button" disabled={busy || (revision!==null && draft===savedDraft)} onClick={saveShared}>Save shared draft</button>{' '}

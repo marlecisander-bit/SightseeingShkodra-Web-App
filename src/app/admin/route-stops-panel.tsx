@@ -10,7 +10,7 @@ export async function RouteStopsPanel({operatorId,view}:{operatorId:string;view?
  try {
   data=await Promise.all([getDestinationEditor(operatorId),getDestinationStops(operatorId)]);
  } catch {
-  return <p role="alert">Stop presentation could not be loaded. Refresh the page or contact your administrator.</p>;
+  return <p role="alert">Couldn’t load stop details. Refresh the page.</p>;
  }
  const [records,source]=data;
  return <DestinationsWorkspace initialView={view==='destinations'?'destinations':'stops'} operatorId={operatorId} records={records} stops={source.stops} stopsAvailable={source.available} canPublish={hasPermission(context.role,'content.publish')}/>;

@@ -109,19 +109,20 @@ export function WebsiteWorkspace({ operatorId, record, destinationManager, foote
     <Button type="button" disabled={pending} onClick={()=>{if(unsaved){setNotice('Save or discard your changes before returning to Website.');return;}if(active){panelHistory.close();}else{setHome(true);}}}>{active?'← Website sections':'← Website'}</Button>
     {active&&<div className={styles.editorContext}><p>Website / {({homepage:'Homepage',pages:'Public pages',global:'Shared website',destinations:'Destinations'})[scope]}</p><h1>{ownerFieldLabel(selected.title)}</h1></div>}
     <header className={styles.toolbar}>
-      <div><p className={styles.breadcrumb}>Website / {({homepage:"Homepage",destinations:"Destinations",pages:"Public pages",global:"Global"})[scope]}</p><h1>{({homepage:"Homepage content",destinations:"Destination content",pages:"Public page content",global:"Global website content"})[scope]}</h1><p className={styles.subtitle}>Choose what visitors see, then preview and publish when you’re ready.</p></div>
+      <div><p className={styles.breadcrumb}>Website / {({homepage:"Homepage",destinations:"Destinations",pages:"Public pages",global:"Global"})[scope]}</p><h1>{({homepage:"Homepage content",destinations:"Destination content",pages:"Public page content",global:"Global website content"})[scope]}</h1><p className={styles.subtitle}>Edit → Preview → Publish</p></div>
       <div className={styles.toolbarActions}>
         <a className={`${styles.textButton} ss-button`} href="/" target="_blank" rel="noopener noreferrer"><ButtonContent>View Website</ButtonContent></a>
-        <a className={`${styles.secondary} ss-button`} href={preview} target="_blank" rel="noopener noreferrer"><ButtonContent>Preview saved draft</ButtonContent></a>
         {unsaved && <Button className={styles.secondary} form={`cms-form-${dirtySection?.id ?? active ?? websiteSections[0].id}`} name="operation" value="draft" disabled={pending}>Save draft</Button>}
-        <Button className={styles.primary} form={`cms-form-${dirtySection?.id ?? active ?? websiteSections[0].id}`} name="operation" value="publish" disabled={pending || !canPublish}>{pending ? "Saving…" : "Publish website changes"}</Button>
+        {unsaved ? <Button className={styles.secondary} form={`cms-form-${dirtySection?.id}`} name="operation" value="preview" disabled={pending}>Save &amp; preview</Button> :
+          <a className={`${styles.secondary} ss-button`} href={preview} target="_blank" rel="noopener noreferrer"><ButtonContent>Preview saved draft</ButtonContent></a>}
+        <Button className={styles.primary} form={`cms-form-${dirtySection?.id ?? active ?? websiteSections[0].id}`} name="operation" value="publish" disabled={pending || !canPublish}>{pending ? "Saving…" : "Review & publish"}</Button>
       </div>
       <div className={styles.toolbarStatus} role="status"><span className={changed || unsaved ? styles.draftBadge : styles.badge}>{unsaved ? "Unsaved changes" : changed ? "Draft changes" : "Published"}</span><span>Last published {record.published_at ? new Date(record.published_at).toISOString().replace("T", " · ").slice(0, 18) + " UTC" : "—"}</span></div>
     </header>
     <div className={styles.sectionNavigation} aria-label="Content area">{(Object.keys(websiteEditorGroups) as Array<keyof typeof websiteEditorGroups>).map(area => <Button key={area} aria-pressed={scope === area} onClick={() => { if (unsaved || pending) { setNotice("Save or discard your edits before switching content areas."); return; } setScope(area); setActive(null); setNotice(""); }}>{({homepage:"Homepage",destinations:"Destinations",pages:"Public pages",global:"Global: contact, navigation & footer"})[area]}</Button>)}</div>
     {notice && <p className={styles.notice} role="alert">{notice}</p>}
     <details><summary>Review pending Website changes</summary>
-      <p>Publishing includes the selected form and all saved Website changes.</p>
+      <p>Publishing includes this section and all saved website changes.</p>
       {hasUnlistedChanges && <p>There are also saved changes to fields outside this editor.</p>}
       {editableChanges.length > 0 && <ul>{editableChanges.map(({key,label})=><li key={key} style={{overflowWrap:"anywhere"}}><strong>{label}</strong><div>Published: {record.published_body?.content[key] ?? "Not published"}</div><div>Next publication: {values[key]}</div></li>)}</ul>}
     </details>
@@ -141,7 +142,7 @@ export function WebsiteWorkspace({ operatorId, record, destinationManager, foote
               {dirtySection?.id === section.id && section.fields.some(f => f.kind === "visibility" && values[f.key] !== content[f.key]) && <small className={styles.helper}>Unsaved visibility. Last saved: {homepageVisible(content, section.id) ? "Visible" : "Hidden"}. Save draft keeps changes private until you publish.</small>}
               {active !== section.id && feedback[section.id] && <span className={styles.notice} role="status">{feedback[section.id]}</span>}
             </summary>
-            {(active===section.id || dirtySection?.id===section.id || (!active&&index===0))&&<WebsiteSectionEditor key={record.updated_at} publicationSections={publicationSections} previewHref={preview} liveHref={publicPageBySection[section.id] ? `/${publicPageBySection[section.id]}` : "/"} canPublish={canPublish} destinationLinks={destinationLinks} onFeedback={onFeedback} values={values} setValues={setValues} operatorId={operatorId} sectionId={section.id} content={content} stamp={record.updated_at} onStateChange={onStateChange} />}
+            {(active===section.id || dirtySection?.id===section.id || (!active&&index===0))&&<WebsiteSectionEditor key={record.updated_at} publicationSections={publicationSections} previewHref={`/admin/${operatorId}/website-preview?page=${publicPageBySection[section.id]??"home"}`} liveHref={publicPageBySection[section.id] ? `/${publicPageBySection[section.id]}` : "/"} canPublish={canPublish} destinationLinks={destinationLinks} onFeedback={onFeedback} values={values} setValues={setValues} operatorId={operatorId} sectionId={section.id} content={content} stamp={record.updated_at} onStateChange={onStateChange} />}
             {active===section.id&&section.id==="footer"&&footerGoogleEditor}
           </details>;
         })}
@@ -149,10 +150,9 @@ export function WebsiteWorkspace({ operatorId, record, destinationManager, foote
       <aside className={styles.sidebar} aria-label="Website tools">
         <div className={styles.sideCard}><p className={styles.breadcrumb}>Draft preview</p><h2>{ownerFieldLabel(selected.title)}</h2>
           {image && content[image.key] && <Image unoptimized loading="lazy" width={480} height={270} className={styles.contextImage} src={content[image.key]} alt={`Saved ${selected.title}`} />}
-          <p>{sectionConsumers[selected.id]}</p><p className={styles.helper}>Save your draft first to see your latest changes in the preview.</p><a className={`${styles.secondary} ss-button`} href={preview} target="_blank" rel="noopener noreferrer"><ButtonContent>Preview saved draft</ButtonContent></a>
+          <p>{sectionConsumers[selected.id]}</p>{!unsaved&&<a className={`${styles.secondary} ss-button`} href={preview} target="_blank" rel="noopener noreferrer"><ButtonContent>Preview saved draft</ButtonContent></a>}
         </div>
-        <div className={`${styles.sideCard} ${styles.tipsCard}`}><h2>Quick tips</h2><ul><li>Keep text short and clear.</li><li>Choose sharp, high-quality images.</li><li>Show only the sections you need.</li><li>Preview before publishing.</li></ul></div>
-        <div className={styles.sideCard}><h2>Page status</h2><dl><div><dt>Content</dt><dd>{changed ? "Saved draft changes" : "Published"}</dd></div><div><dt>Unsaved changes</dt><dd>{unsaved ? "Yes" : "No"}</dd></div></dl><p className={styles.helper}>Publishing makes this section and all saved drafts visible on the website, according to their visibility settings.</p></div>
+        <div className={styles.sideCard}><h2>Page status</h2><dl><div><dt>Content</dt><dd>{changed ? "Saved draft changes" : "Published"}</dd></div><div><dt>Unsaved changes</dt><dd>{unsaved ? "Yes" : "No"}</dd></div></dl><p className={styles.helper}>Publishing includes all saved drafts. Hidden sections stay hidden.</p></div>
         <nav className={`${styles.sideCard} ${styles.quickNavigation}`} aria-label="Website sections"><h2>Quick navigation</h2>{websiteSections.map(s => <button type="button" key={s.id} aria-current={active === s.id ? "true" : undefined} onClick={() => select(s.id, true)}>{ownerFieldLabel(s.title)}</button>)}</nav>
       </aside>
     </div>

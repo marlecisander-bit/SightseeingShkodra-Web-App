@@ -3,7 +3,7 @@ import { withOperatorService } from '../identity/operator-service';
 import { emailAdminStatus, deliveryGroups, emailEvents } from './email-admin-status';
 import type { WorkerEvidence } from './email-worker-heartbeat';
 
-const deliveryStates: readonly string[] = ['delivered','delivery_delayed','bounced','suppressed','complained','accepted','processing','failed','uncertain'];
+const deliveryStates: readonly string[] = ['attention','delivered','delivery_delayed','bounced','suppressed','complained','accepted','processing','failed','uncertain'];
 
 export function emailHistorySearch(delivery?: string, recipient?: string, booking?: string) {
   const reference = typeof booking === 'string' ? booking.trim() : '';
@@ -29,6 +29,7 @@ export async function getEmailAdmin(operatorId: string, filter?: string, recipie
     const history = () => {
       let query = base().order('created_at', {ascending:false}).limit(100);
       if (search.status === 'pending') query = query.in('status', deliveryGroups.pending);
+      else if (search.status === 'attention') query = query.in('delivery_state',['failed','uncertain','bounced','suppressed','complained']);
       else if (search.status) query = query.eq('delivery_state', search.status);
       if (search.booking) query = query.eq('booking_reference', 'SS-' + search.booking.slice(3).toLowerCase());
       if (search.recipient) query = query.eq('recipient_type', search.recipient);
