@@ -31,14 +31,15 @@ export async function CalendarPanel({
  }
  const data=await withOperatorService(operatorId,'departures.manage',async(client,ctx)=>{
   try {
-   const schedulesQuery=client.from('service_schedules').select('*').eq('operator_id',operatorId);
+   const schedulesQuery=client.from('service_schedules').select('*',{count:'exact'}).eq('operator_id',operatorId);
    if(productScope)schedulesQuery.eq('product_id',productScope);
    const [schedules,products,operator]=await Promise.all([
     schedulesQuery.order('start_date').limit(101),
-    client.from('products').select('id,title,status,active,availability_presentation,inventory_product_id').eq('operator_id',operatorId).eq('type','van_tour').limit(101),
+    client.from('products').select('id,title,status,active,availability_presentation,inventory_product_id',{count:'exact'}).eq('operator_id',operatorId).eq('type','van_tour').limit(101),
     client.from('operators').select('timezone').eq('id',operatorId).single(),
    ]);
    if(schedules.error||products.error||operator.error||
+      schedules.count!==schedules.data.length||products.count!==products.data.length||
       schedules.data.length>100||products.data.length>100)return null;
    const timeZone=operator.data.timezone;
    const today=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());

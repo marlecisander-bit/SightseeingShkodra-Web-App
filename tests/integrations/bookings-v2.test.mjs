@@ -24,7 +24,7 @@ function fixture({role='owner',capTable,failedTable,orderCount=1,paid=false,allo
  const client=createClient('https://fixture.invalid','synthetic-key',{auth:{persistSession:false},global:{fetch:async(input,init)=>{
   const url=new URL(String(input)),table=url.pathname.split('/').at(-1);calls.push({url,method:init.method,table,body:init.body?JSON.parse(init.body):null});
   if(table==='search_admin_orders_v1')return new Response(JSON.stringify({ids:['order-1'],total:orderCount,page:init.body?JSON.parse(init.body).p_page:1,pageSize:25}),{status:200,headers:{'content-type':'application/json'}});
-  if(url.pathname.includes('/rpc/')){if(!allowRpc)throw Error('Unexpected RPC during reading');return new Response(JSON.stringify(table==='passenger_categories_v1'?{adult:{min:13,max:null,price:6000},child:{min:3,max:12,price:3000},infant:{min:0,max:2,price:0}}:table==='read_operations_calendar_v1'?{days:[],categories:{}}:null),{status:200,headers:{'content-type':'application/json'}});}
+  if(url.pathname.includes('/rpc/')){if(!allowRpc)throw Error('Unexpected RPC during reading');return new Response(JSON.stringify(table==='admin_product_setup_batch_v1'?{'product-1':{blockers:null,categories:{adult:{min:13,max:null,price:6000},child:{min:3,max:12,price:3000},infant:{min:0,max:2,price:0}}}}:table==='read_operations_calendar_v1'?{days:[],categories:{}}:null),{status:200,headers:{'content-type':'application/json'}});}
   const count=table===capTable?1001:table==='orders'?orderCount:Array.isArray(data[table])?data[table].length:1;
   let body=data[table];if(table==='bookings'&&url.searchParams.get('select')==='order_id')body={order_id:'order-1'};
   return new Response(JSON.stringify(table===failedTable?{message:'Do not expose private service error'}:body),{status:table===failedTable?500:200,headers:{'content-type':'application/json','content-range':`0-0/${count}`}});
@@ -82,7 +82,9 @@ test('booking mutations preserve their implementation apart from product selecti
 test('opening Create booking performs only category reads; preparation requires explicit authorized action',async()=>{
  const {loadBookingDepartures}=await import('../../src/app/admin/booking-actions.ts');
  let f=fixture({allowRpc:true});const view=await BookingsPanel({operatorId:op,create:'1',date:'2026-10-24'});
- assert(view.props.creation);assert(f.calls.some(c=>c.table==='passenger_categories_v1'));assert(!f.calls.some(c=>c.table==='ensure_schedule_date_v1'));
+ assert(view.props.creation);assert.deepEqual(f.calls.filter(c=>c.table==='admin_product_setup_batch_v1').map(c=>c.body),[
+  {p_operator:op,p_ids:['product-1'],p_check:false,p_prices:true}
+ ]);assert(!f.calls.some(c=>c.table==='passenger_categories_v1'));assert(!f.calls.some(c=>c.table==='ensure_schedule_date_v1'));
  const form=new FormData();form.set('date','2026-10-24');
  f=fixture({allowRpc:true});await assert.rejects(loadBookingDepartures(op,form),e=>e.destination?.includes('create=1&result=departures_ready'));
  assert.deepEqual(f.checks,['bookings.create','departures.manage']);assert.equal(f.calls.filter(c=>c.table==='ensure_schedule_date_v1').length,1);
