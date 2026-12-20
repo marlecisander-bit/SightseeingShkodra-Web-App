@@ -4,7 +4,7 @@ import {requirePermission} from '@/modules/identity/require-permission';
 import {AuthorizationError} from '@/modules/identity/authorization';
 import {adminSections} from '@/modules/identity/admin-navigation';
 import {safeAdminReturn} from '@/modules/notifications/contracts';
-export type SectionSearch={departure?:string;q?:string;status?:string;page?:string;mapVersion?:string;editDraft?:string;result?:string;product?:string;tab?:string;create?:string;fromBookings?:string;view?:string;history?:string;date?:string;email?:string;requestId?:string;booking?:string;delivery?:string;recipient?:string;schedule?:string;time?:string;walkIn?:string};
+export type SectionSearch={route?:string;departure?:string;q?:string;status?:string;page?:string;mapVersion?:string;editDraft?:string;result?:string;product?:string;tab?:string;create?:string;fromBookings?:string;view?:string;history?:string;date?:string;email?:string;requestId?:string;booking?:string;delivery?:string;recipient?:string;schedule?:string;time?:string;walkIn?:string};
 export type SectionProps={params:Promise<{operatorId:string}>;searchParams:Promise<SectionSearch>};
 export async function sectionAccess(section:string,props:SectionProps){
  const {operatorId}=await props.params;const selected=adminSections.find(item=>item.slug===section)!;

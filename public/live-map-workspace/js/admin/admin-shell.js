@@ -3,7 +3,7 @@
  'use strict';
  const workspace=document.getElementById('workspace'),nav=document.getElementById('app-nav'),sidebar=document.getElementById('sidebar'),editor=document.getElementById('editor');
  if(!workspace||!window.adminIcon)return;
- const embedded=window.self!==window.top;
+ const embedded=true;
  const pages={map:['Live map','map'],stops:['Stops','map-pin'],routes:['Route','bus-front'],more:['More','settings-2'],pois:['Places','images'],hours:['Operating hours','clock-3'],export:['Files & backup','file-text']};
  if(embedded)delete pages.hours;
  function element(tag,className,text){const e=document.createElement(tag);if(className)e.className=className;if(text)e.textContent=text;return e;}
@@ -20,7 +20,6 @@
  content.append(workspace,more);workspace.setAttribute('role','main');workspace.setAttribute('aria-label','Map editing workspace');sidebar.setAttribute('aria-label','Map tools');editor.setAttribute('aria-label','Edit selected map item');
  const close=element('button','admin-context-close');close.type='button';close.setAttribute('aria-label','Close map tools');close.append(icon('x'));document.getElementById('context-panel-title').append(close);
  const skip=element('a','admin-skip','Skip to workspace');skip.href='#workspace';document.body.prepend(skip);
- document.getElementById('login-email').setAttribute('aria-label','Email address');document.getElementById('login-password').setAttribute('aria-label','Password');
  const brand=document.getElementById('brand');const identity=element('div','admin-workspace-identity');identity.append(element('strong','','Live map'),element('span','','Sightseeing Shkodra'));brand.append(identity);
  const logout=document.querySelector('#header-right [data-action="adminLogout"]');if(logout){logout.setAttribute('aria-label','Sign out');}
  if(embedded){
@@ -29,7 +28,7 @@
   actions.setAttribute('role','group');
   actions.setAttribute('aria-label','Map publishing');
   nav.append(actions);
-  document.getElementById('header').remove();
+  document.getElementById('header').hidden=true;
   document.body.classList.add('admin-embedded-workspace');
  }
  const findVan=document.querySelector('#gps-card .van-find');if(findVan){findVan.setAttribute('aria-label','Find van');const artwork=findVan.firstElementChild;artwork.removeAttribute('data-vehicle-icon');artwork.className='admin-control-icon';artwork.replaceChildren(icon('bus-front'));}
@@ -37,7 +36,7 @@
  let current='map';
  function clearContext(){workspace.classList.remove('context-open');workspace.dataset.contextSection='';document.body.classList.remove('mobile-context-open');sidebar.querySelectorAll('.context-section').forEach(p=>p.classList.remove('active'));}
  function resizeMap(){requestAnimationFrame(()=>window.app?.state?.map?.invalidateSize());}
- function select(page,focus=false){if(!pages[page])return;current=page;document.body.dataset.adminPage=page;
+ function select(page,focus=false){if(!pages[page])return;current=page;document.body.dataset.adminPage=page;window.onMapView(page);
   workspace.hidden=['more','hours'].includes(page);more.hidden=!workspace.hidden;
   if(!workspace.hidden){if(page==='map')clearContext();else window.app?.actions?.setAdminSection?.(page);}
   moreTools.hidden=page==='hours';hoursSlot.hidden=page!=='hours';if(hours)hours.open=page==='hours';
@@ -47,8 +46,8 @@
   identity.firstElementChild.textContent=pages[page][0];resizeMap();if(focus){const target=workspace.hidden?more:page==='map'?workspace:sidebar;if(!target.hasAttribute('tabindex'))target.tabIndex=-1;target.focus({preventScroll:true});window.scrollTo(0,0);}
  }
  document.addEventListener('click',event=>{const b=event.target.closest('button[data-admin-page]');if(b){event.preventDefault();if(b.classList.contains('app-nav-button')&&b.dataset.adminPage===current&&!workspace.hidden&&workspace.classList.contains('context-open')){clearContext();resizeMap();}else select(b.dataset.adminPage,true);}});
- close.addEventListener('click',()=>{clearContext();resizeMap();nav.querySelector('[data-admin-page="map"]').focus();});
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&workspace.classList.contains('context-open')&&!workspace.classList.contains('editor-open')){clearContext();resizeMap();}});
+ close.addEventListener('click',()=>{select('map',true);});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&workspace.classList.contains('context-open')&&!workspace.classList.contains('editor-open')){select('map',true);}});
  // Existing tools may open a panel or select an object without using the new navigation.
  new MutationObserver(records=>{
   const opened=records.some(record=>!(record.oldValue||'').split(/\s+/).includes('editor-open'));
@@ -70,7 +69,7 @@
   if(routeSelect.value)url.searchParams.set('route',routeSelect.value);else url.searchParams.delete('route');
   window.adminMapData.hasChanges=false;
   window.adminWorkflow.formDirty=false;
-  window.location.assign(url);
+  window.changeRoute(url);
  });
  // Associate legacy form labels without changing input IDs or action bindings.
  document.querySelectorAll('.form-group').forEach(group=>{const label=group.querySelector('label'),input=group.querySelector('input:not([type=hidden]),select,textarea');if(label&&input?.id&&!label.htmlFor)label.htmlFor=input.id;});

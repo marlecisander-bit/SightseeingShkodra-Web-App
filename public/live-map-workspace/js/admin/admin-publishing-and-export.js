@@ -4,7 +4,7 @@
         window.app.state.currentUser = null;
         window.app.state.currentProject = null;
         window.app.state.loadedMapProjectId = undefined;
-        document.getElementById('login-screen').style.display = 'none';
+        
         document.dispatchEvent(new CustomEvent('adminsessionended'));
     };
     const exportLoads = new Map();
@@ -216,7 +216,7 @@
                     await loadExportLibrary('/live-map-workspace/vendor/html2canvas.js');
                     if (format === 'pdf') await loadExportLibrary('/live-map-workspace/vendor/jspdf.js');
                     const scale = Number(document.getElementById('export-map-scale').value) || 2;
-                    const canvas = await html2canvas(document.getElementById('map-area'), { useCORS: true, scale: scale, backgroundColor: '#ffffff' });
+                    const canvas = await window.captureMap(document.getElementById('map-area'), { useCORS: true, scale: scale, backgroundColor: '#ffffff' });
                     if (format === 'pdf') {
                         const jsPDF = window.jspdf && window.jspdf.jsPDF;
                         const pdf = new jsPDF({ orientation: canvas.width >= canvas.height ? 'landscape' : 'portrait', unit: 'px', format: [canvas.width, canvas.height] });
@@ -238,13 +238,13 @@
 
     document.addEventListener('DOMContentLoaded', async function() {
         window.app.state.currentUser = { id: window.appConfig.workspaceProjectId };
-        document.getElementById('login-screen').style.display = 'none';
+        
         try {
             await window.app.projects.load();
             await window.app.projectLoadPromise;
         } catch {
             window.app.endAdminSession();
-            window.app.helpers.showToast('The tracking workspace could not load. Reconnect your tracking account from the website admin.');
+            window.app.helpers.showToast('The tracking workspace could not load. Reload Live Map or check your access.');
         }
     });
 })();

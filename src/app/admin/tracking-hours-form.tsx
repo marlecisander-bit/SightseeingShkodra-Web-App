@@ -28,6 +28,6 @@ export async function TrackingHoursForm({operatorId,saved,fromMap=false}:{operat
     <label>Closing time <input type="time" name={`close-${index}`} defaultValue={week?.[index]?.close}/></label></div>
    </fieldset>)}</div>
    <SubmitButton>Save operating hours</SubmitButton>
-  </MutationForm>:<p>Operating hours are unavailable. <Link href={`/admin/${encodeURIComponent(operatorId)}/live-map#tracking-tools`}>Check the tracking account connection</Link>.</p>}
+  </MutationForm>:<p>Operating hours are unavailable. <Link href={`/admin/${encodeURIComponent(operatorId)}/live-map#tracking-tools`}>Return to Live Map</Link>.</p>}
  </section>;
 }

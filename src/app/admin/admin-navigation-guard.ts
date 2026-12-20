@@ -3,7 +3,7 @@ export function installAdminNavigationGuard(view:Window){
  let previous={url:view.location.href,state:view.history.state};
  const remember=()=>{previous={url:view.location.href,state:view.history.state};};
  const canLeave=()=>view.dispatchEvent(new CustomEvent('admin:before-navigation',{cancelable:true}));
- const changed=(a:URL,b:URL)=>a.pathname!==b.pathname||(a.pathname.endsWith('/products')&&a.search!==b.search);
+ const changed=(a:URL,b:URL)=>a.pathname!==b.pathname||((a.pathname.endsWith('/products')||a.pathname.endsWith('/live-map'))&&a.search!==b.search);
  const click=(event:MouseEvent)=>{
   // Capture the final URL after same-page editor/menu history updates as well.
   queueMicrotask(remember);

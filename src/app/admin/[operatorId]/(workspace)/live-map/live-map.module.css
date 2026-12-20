@@ -30,8 +30,10 @@
 .routePreview { display:grid; gap:1rem; margin-top:1rem; }
 .routePreview ol { padding-inline-start:1.5rem; }
 
-.editorFrame { display: block; width: 100%; min-width: 0; height: max(490px, calc(100dvh - 9rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))); border: 1px solid #e3e7ec; border-radius: 12px; background: #fff; }
 
-@media (min-width: 1024px) {
-  .editorFrame { height: max(560px, calc(100dvh - 5rem)); }
-}
+.editorHost {display:block;min-width:0;width:100%;border:1px solid #e3e7ec;border-radius:12px;overflow:clip;isolation:isolate;}
+.workspace .tools {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+.tools :is(a,button) {display:inline-flex;justify-content:center;align-items:center;min-height:44px;flex:1 1 auto;font-size:14px;font-weight:600;text-decoration:none;border:1px solid #d9dfe6;border-radius:8px;background:white;color:#172334;padding:6px 10px;}
+.tools button[aria-pressed=true]{background:#b4212b;color:white;border-color:#b4212b}
+.tools :is(button,a):focus-visible {outline:3px solid #a91f29;outline-offset:2px}
+@media(max-width:600px){.workspace .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.workspace .tools :is(button,a){font-size:13px;padding-inline:3px}}

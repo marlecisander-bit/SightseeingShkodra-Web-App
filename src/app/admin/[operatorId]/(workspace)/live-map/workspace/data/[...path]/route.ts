@@ -19,8 +19,8 @@ async function relay(request: Request, { params }: Context) {
 
   const { operatorId, path } = await params;
   const session = await trackingAdminSession(operatorId).catch(() => null);
-  if (!session) return failure(401, 'Reconnect your tracking account in the website admin.');
-  const { projectId, vehicleId, token } = session;
+  if (!session) return failure(401, 'Reload Live Map to check your access.');
+  const { projectId, vehicleId, forward } = session;
   const query = new URL(request.url).searchParams;
   const upstreamQuery = new URLSearchParams();
   let resource: string;
@@ -89,18 +89,8 @@ async function relay(request: Request, { params }: Context) {
     return failure(404, 'Tracking resource unavailable.');
   }
 
-  const upstream = new URL(`/rest/v1/${resource}`, process.env.LIVE_MAP_SUPABASE_URL);
-  upstream.search = upstreamQuery.toString();
   try {
-    const result = await fetch(upstream, {
-      method: request.method, body, signal: AbortSignal.timeout(12000), cache: 'no-store',
-      headers: {
-        apikey: process.env.LIVE_MAP_PUBLISHABLE_KEY!,
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
-      },
-    });
+    const result=await forward(resource,upstreamQuery,body);
     return new Response(result.body, {
       status: result.status,
       headers: { ...responseHeaders, 'Content-Type': 'application/json' },

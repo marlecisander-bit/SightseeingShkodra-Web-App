@@ -1,125 +1,73 @@
-// Live Map companion markup, rendered only by the authenticated workspace route.
-export const workspaceHtml = String.raw`<!DOCTYPE html>
-<html lang="en" class="live-map-admin-document">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-    >
-
-    <title>Sightseeing Shkodra Admin</title>
-    <link rel="icon" href="/live-map-workspace/assets/brand/admin-logo.svg" type="image/svg+xml">
-
-
-    <!-- LEAFLET -->
-    <link
-        rel="stylesheet"
-        href="/live-map-workspace/vendor/leaflet/leaflet.css"
-    >
-
-
-    <!-- GEOMAN -->
-    <link
-        rel="stylesheet"
-        href="/live-map-workspace/vendor/geoman.css"
-    >
-
-
-    <script
-        src="/live-map-workspace/vendor/leaflet/leaflet.js">
-    </script>
-
-
-    <script
-        src="/live-map-workspace/vendor/geoman.js">
-    </script>
-
-
-    <!-- SUPABASE -->
-    <script
-        src="/live-map-workspace/vendor/supabase.js">
-    </script>
-
-    <!-- EXPORT MAP -->
-
-    <link rel="stylesheet" href="/live-map-workspace/css/shared.css">
-    <link rel="stylesheet" href="/live-map-workspace/css/admin/base-and-login.css">
-    <link rel="stylesheet" href="/live-map-workspace/css/admin/buttons-and-inputs.css">
-    <link rel="stylesheet" href="/live-map-workspace/css/admin/workspace-and-map.css">
-    <link rel="stylesheet" href="/live-map-workspace/css/admin/stop-and-route-editors.css">
-    <link rel="stylesheet" href="/live-map-workspace/css/admin/bus-status-and-publishing.css">
-    <link rel="stylesheet" href="/live-map-workspace/css/admin/export-map.css">
-    <link rel="stylesheet" href="/live-map-workspace/css/admin/poi-manager.css">
-    <link rel="stylesheet" href="/live-map-workspace/css/admin/tablet-and-mobile.css">
-    <link rel="stylesheet" href="/live-map-workspace/css/admin/admin-interface.css">
-    <link rel="stylesheet" href="/live-map-workspace/css/admin/van-control-card.css">
-
-
-    <link rel="stylesheet" href="/live-map-workspace/css/stop-design.css">
-<link rel="stylesheet" href="/live-map-workspace/css/admin/admin-workflow.css">
-<link rel="stylesheet" href="/live-map-workspace/css/admin/service-hours.css">
-<link rel="stylesheet" href="/live-map-workspace/css/admin/admin-redesign.css">
-</head>
-
-
-
-<body class="admin-redesign">
-
-<!-- Admin build: 2026-08-19 · UI v2 minimalist + POI Manager v1.1 -->
-
-
-<!-- =========================================================
-     LOGIN
-========================================================= -->
-
-<div id="login-screen" style="display:none">
-
-    <div id="login-box">
-
-        <div class="login-brand-mark">
-            <img src="/live-map-workspace/assets/brand/admin-logo.svg" alt="Sightseeing Shkodra">
-        </div>
-
-        <h1>
-            Sightseeing Shkodra
-        </h1>
-
-        <p>
-            Sign in to manage your live tour map
-        </p>
-
-        <input
-            id="login-email"
-            type="email"
-            placeholder="Email address"
-            autocomplete="email"
-            aria-label="Email address"
-        >
-
-        <input
-            id="login-password"
-            type="password"
-            placeholder="Password"
-            autocomplete="current-password"
-            aria-label="Password"
-        >
-
-        <button type="button" data-action="adminLogin">
-            Sign in
-        </button>
-
-        <div id="login-error"></div>
-
-    </div>
-
-</div>
-
-
-<div id="loading-overlay">
+// Static map controls only. Project and route data are supplied separately.
+export const editorStyles=[
+  "/live-map-workspace/vendor/leaflet/leaflet.css",
+  "/live-map-workspace/vendor/geoman.css",
+  "/live-map-workspace/css/shared.css",
+  "/live-map-workspace/css/admin/base-and-login.css",
+  "/live-map-workspace/css/admin/buttons-and-inputs.css",
+  "/live-map-workspace/css/admin/workspace-and-map.css",
+  "/live-map-workspace/css/admin/stop-and-route-editors.css",
+  "/live-map-workspace/css/admin/bus-status-and-publishing.css",
+  "/live-map-workspace/css/admin/export-map.css",
+  "/live-map-workspace/css/admin/poi-manager.css",
+  "/live-map-workspace/css/admin/tablet-and-mobile.css",
+  "/live-map-workspace/css/admin/admin-interface.css",
+  "/live-map-workspace/css/admin/van-control-card.css",
+  "/live-map-workspace/css/stop-design.css",
+  "/live-map-workspace/css/admin/admin-workflow.css",
+  "/live-map-workspace/css/admin/service-hours.css",
+  "/live-map-workspace/css/admin/admin-redesign.css"
+];
+export const editorScripts=[
+  "/live-map-workspace/js/shared/app-config.js",
+  "/live-map-workspace/js/shared/map-content-safety.js",
+  "/live-map-workspace/js/shared/stop-design.js",
+  "/live-map-workspace/js/shared/tracking-realtime.js",
+  "/live-map-workspace/js/shared/tracking-state.js",
+  "/live-map-workspace/js/shared/service-hours.js",
+  "/live-map-workspace/js/shared/gps-source.js",
+  "/live-map-workspace/js/admin/gps-provider-status.js",
+  "/live-map-workspace/js/shared/vehicle-icon.js",
+  "/live-map-workspace/js/admin/admin-state.js",
+  "/live-map-workspace/js/admin/page-element-helpers.js",
+  "/live-map-workspace/js/admin/notifications-and-general-tools.js",
+  "/live-map-workspace/js/admin/configure-map-editor.js",
+  "/live-map-workspace/js/admin/create-admin-map.js",
+  "/live-map-workspace/js/admin/page-events.js",
+  "/live-map-workspace/js/admin/route-data-tools.js",
+  "/live-map-workspace/js/admin/automatic-route-calculations.js",
+  "/live-map-workspace/js/admin/poi-category-tools.js",
+  "/live-map-workspace/js/admin/connect-to-database.js",
+  "/live-map-workspace/js/admin/bus-location-service.js",
+  "/live-map-workspace/js/admin/feature-services.js",
+  "/live-map-workspace/js/admin/feature-readiness-checks.js",
+  "/live-map-workspace/js/admin/action-and-state-tools.js",
+  "/live-map-workspace/js/admin/admin-projects.js",
+  "/live-map-workspace/js/admin/feature-registry.js",
+  "/live-map-workspace/js/admin/prepare-admin-app.js",
+  "/live-map-workspace/js/admin/route-editor-actions.js",
+  "/live-map-workspace/js/admin/poi-manager-actions.js",
+  "/live-map-workspace/js/admin/bus-location-actions.js",
+  "/live-map-workspace/js/admin/connect-page-actions.js",
+  "/live-map-workspace/js/admin/start-admin-page.js",
+  "/live-map-workspace/js/admin/register-admin-actions.js",
+  "/live-map-workspace/js/admin/map-editing-actions.js",
+  "/live-map-workspace/js/admin/data-and-poi-actions.js",
+  "/live-map-workspace/js/admin/general-map-actions.js",
+  "/live-map-workspace/js/admin/geojson-validation.js",
+  "/live-map-workspace/js/admin/route-validation.js",
+  "/live-map-workspace/js/admin/admin-map-data.js",
+  "/live-map-workspace/js/admin/admin-workflow.js",
+  "/live-map-workspace/js/admin/admin-editing-and-dialogs.js",
+  "/live-map-workspace/js/admin/admin-publishing-and-export.js",
+  "/live-map-workspace/js/admin/admin-poi.js",
+  "/live-map-workspace/js/admin/van-control-card.js",
+  "/live-map-workspace/js/admin/admin-bus-location.js",
+  "/live-map-workspace/js/admin/admin-service-hours.js",
+  "/live-map-workspace/js/admin/admin-icons.js",
+  "/live-map-workspace/js/admin/admin-shell.js"
+];
+export const editorControls=String.raw`<div id="loading-overlay">
     Loading...
 </div>
 
@@ -1016,58 +964,4 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
 </div>
 <div id="export-stage"></div>
 
-<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-
-<!-- WORKSPACE_CONFIG -->
-<script src="/live-map-workspace/js/shared/app-config.js"></script>
-<script src="/live-map-workspace/js/shared/map-content-safety.js"></script>
-<script src="/live-map-workspace/js/shared/stop-design.js"></script>
-    <script src="/live-map-workspace/js/shared/tracking-realtime.js"></script>
-    <script src="/live-map-workspace/js/shared/tracking-state.js"></script>
-<script src="/live-map-workspace/js/shared/service-hours.js"></script>
-<script src="/live-map-workspace/js/shared/gps-source.js"></script>
-<script src="/live-map-workspace/js/admin/gps-provider-status.js"></script>
-<script src="/live-map-workspace/js/shared/vehicle-icon.js"></script>
-<script src="/live-map-workspace/js/admin/admin-state.js"></script>
-<script src="/live-map-workspace/js/admin/page-element-helpers.js"></script>
-<script src="/live-map-workspace/js/admin/notifications-and-general-tools.js"></script>
-<script src="/live-map-workspace/js/admin/configure-map-editor.js"></script>
-<script src="/live-map-workspace/js/admin/create-admin-map.js"></script>
-<script src="/live-map-workspace/js/admin/page-events.js"></script>
-<script src="/live-map-workspace/js/admin/route-data-tools.js"></script>
-<script src="/live-map-workspace/js/admin/automatic-route-calculations.js"></script>
-<script src="/live-map-workspace/js/admin/poi-category-tools.js"></script>
-<script src="/live-map-workspace/js/admin/connect-to-database.js"></script>
-<script src="/live-map-workspace/js/admin/bus-location-service.js"></script>
-<script src="/live-map-workspace/js/admin/feature-services.js"></script>
-<script src="/live-map-workspace/js/admin/feature-readiness-checks.js"></script>
-<script src="/live-map-workspace/js/admin/action-and-state-tools.js"></script>
-<script src="/live-map-workspace/js/admin/admin-projects.js"></script>
-<script src="/live-map-workspace/js/admin/feature-registry.js"></script>
-<script src="/live-map-workspace/js/admin/prepare-admin-app.js"></script>
-<script src="/live-map-workspace/js/admin/route-editor-actions.js"></script>
-<script src="/live-map-workspace/js/admin/poi-manager-actions.js"></script>
-<script src="/live-map-workspace/js/admin/bus-location-actions.js"></script>
-<script src="/live-map-workspace/js/admin/connect-page-actions.js"></script>
-<script src="/live-map-workspace/js/admin/start-admin-page.js"></script>
-<script src="/live-map-workspace/js/admin/register-admin-actions.js"></script>
-<script src="/live-map-workspace/js/admin/map-editing-actions.js"></script>
-<script src="/live-map-workspace/js/admin/data-and-poi-actions.js"></script>
-<script src="/live-map-workspace/js/admin/general-map-actions.js"></script>
-<script src="/live-map-workspace/js/admin/geojson-validation.js"></script>
-<script src="/live-map-workspace/js/admin/route-validation.js"></script>
-<script src="/live-map-workspace/js/admin/admin-map-data.js"></script>
-<script src="/live-map-workspace/js/admin/admin-workflow.js"></script>
-<script src="/live-map-workspace/js/admin/admin-editing-and-dialogs.js"></script>
-<script src="/live-map-workspace/js/admin/admin-publishing-and-export.js"></script>
-<script src="/live-map-workspace/js/admin/admin-poi.js"></script>
-<script src="/live-map-workspace/js/admin/van-control-card.js"></script>
-<script src="/live-map-workspace/js/admin/admin-bus-location.js"></script>
-
-<script src="/live-map-workspace/js/admin/admin-service-hours.js"></script>
-<script src="/live-map-workspace/js/admin/admin-icons.js"></script>
-<script src="/live-map-workspace/js/admin/admin-shell.js"></script>
-</body>
-
-</html>
-`;
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>`;

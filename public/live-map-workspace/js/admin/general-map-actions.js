@@ -54,7 +54,6 @@ if (window.app.registerActionGroup) {
     });
 }
 
-window.adminLogin = window.adminLogin || window.app.actions.adminLogin;
 window.saveDraft = window.saveDraft || window.app.actions.saveDraft;
 window.publishMap = window.publishMap || window.app.actions.publishMap;
 window.getAllStops = window.getAllStops || window.app.actions.getAllStops;
