@@ -164,8 +164,10 @@
   gap: 3px; padding: 4px; min-height: 52px; font-size: 12px; font-weight: 650;
 }
 .controls svg { width: 23px; height: 23px; flex: none; }
-.workspace .controls button:hover { background: #f4f6f8; }
-.workspace .controls button[aria-pressed=true] { background: var(--ink); color: white; }
+@media (hover: hover) {
+  .workspace .controls button:hover { background: #f4f6f8; }
+}
+.workspace .controls button[data-selected=true] { background: var(--red); color: white; }
 .workspace .controls button + button { border-left: 1px solid var(--edge); }
 .map .pinCaption,.tileError { display: none; }
 .map .marker[data-selected=true] .pinCaption { display: block; }

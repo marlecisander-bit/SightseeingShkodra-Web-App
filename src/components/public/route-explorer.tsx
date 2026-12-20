@@ -59,7 +59,8 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   const panelClose = useRef<HTMLButtonElement>(null);
   const previousControl = useRef<HTMLElement | null>(null);
   const [findVehicle, setFindVehicle] = useState(0);
-  const [followingVan, setFollowingVan] = useState(false);
+  const controls = useRef<HTMLElement>(null);
+  const [mapControl, setMapControl] = useState<'van' | 'route' | null>(null);
   const [visitor, setVisitor] = useState<VisitorLocation | null>(null);
   const [locationMessage, setLocationMessage] = useState('');
   const locationRequest = useRef(0);
@@ -78,6 +79,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   const selected = stops[selectedIndex];
   const selectedPoi = pois.find(poi => poi.id === selection);
   const panel = requestedPanel === 'stop' && !selected && !selectedPoi ? null : requestedPanel;
+  const followingVan = mapControl === 'van' && !panel;
   const scheduleProduct = planner.product?.slug;
   const nearest = walkingToNearestStop(stops, visitor);
   const pickup = walkingBoarding(planner.product?.mode, boarding, stops, visitor);
@@ -205,7 +207,10 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
 
   useEffect(() => {
     function syncTimetable() {
-      if (window.location.hash === '#journey-departures' && showDepartures) setPanel('departures');
+      if (window.location.hash === '#journey-departures' && showDepartures) {
+        setMapControl(null);
+        setPanel('departures');
+      }
     }
     syncTimetable();
     window.addEventListener('hashchange', syncTimetable);
@@ -257,7 +262,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
 
   function show(next: Exclude<Panel, null>, id: string | null = null) {
     if (next !== 'location') locationRequest.current += 1;
-    if (next === 'boarding') setFollowingVan(false);
+    setMapControl(null);
     const active = document.activeElement;
     if (active instanceof HTMLElement && !active.closest('#route-panel')) previousControl.current = active;
     select(id);
@@ -266,7 +271,6 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   function choose(id: string) {
     const boardingId = id === 'boarding' || (boarding?.coordinate && id === boarding.stopId);
     const stopId = boardingId ? boarding?.stopId : id;
-    setFollowingVan(false);
     if (!preview && stopId && stops.some(stop => stop.id === stopId)) {
       close(false);
       setInspectedStopId(stopId);
@@ -276,12 +280,12 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   }
   function close(restoreFocus = true) {
     locationRequest.current += 1;
+    setMapControl(null);
     setPanel(null);
     select(null);
     if (restoreFocus) requestAnimationFrame(() => previousControl.current?.focus({ preventScroll: true }));
   }
   function findMe() {
-    setFollowingVan(false);
     show('location');
     setVisitor(null);
     if (!navigator.geolocation) {
@@ -311,16 +315,18 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   }
 
   const dismissPanelOutside = useEffectEvent((event: MouseEvent) => {
-    if (!(event.target instanceof Element) || panelElement.current?.contains(event.target) ||
+    if (!(event.target instanceof Element) || controls.current?.contains(event.target.closest('button')) ||
+        panelElement.current?.contains(event.target) ||
         event.target.closest('[aria-controls="route-panel"]')) return;
-    close(false);
+    if (panel) close(false);
+    else setMapControl(null);
   });
   useEffect(() => {
-    if (!panel || preview) return;
+    if ((!panel && !mapControl) || preview) return;
     const onClick = (event: MouseEvent) => dismissPanelOutside(event);
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
-  }, [panel, preview]);
+  }, [panel, mapControl, preview]);
 
   useEffect(() => () => { locationRequest.current += 1; }, []);
   useEffect(() => {
@@ -344,6 +350,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
     onKeyDown={event => {
     if (event.key !== 'Escape') return;
     if (panel) close();
+    else setMapControl(null);
   }}>
     <h1 className={preview ? undefined : styles.visuallyHidden}><PublicText text={(requireAssignedRoute && planner.title) || content['routePage.title'] || map?.routes[0]?.name || 'Tour route'}/></h1>
     <div className={styles.workspace}>
@@ -370,7 +377,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
       </header>}
       <div className={styles.map}>
         {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops progress={stopProgress} parkedAt={vehicle && (live.stopped || currentStop) ? [vehicle.lat, vehicle.lng] :
-          stationary && lastKnownVehicle ? [lastKnownVehicle.lat,lastKnownVehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
+          stationary && lastKnownVehicle ? [lastKnownVehicle.lat,lastKnownVehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setMapControl(null)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose}
           onDismissStop={() => setInspectedStopId(null)}
           stopPopup={popupOpen && <>
@@ -458,20 +465,20 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
           </>}
         </div>
       </section>}
-      <nav className={styles.controls} aria-label={publicT('Map controls')}>
-        <button type="button" disabled={preview} title={publicT('Find me')} aria-label={publicT('Find me')} onClick={findMe}><RouteControlIcon name="me"/><span>{publicT('Find me')}</span></button>
-        <button type="button" disabled={preview} title={publicT('Find van')} aria-label={publicT('Find van')} aria-pressed={followingVan} onClick={() => {
-          if (!vehicle && !lastKnownVehicle) { show('tracking'); return; }
+      <nav ref={controls} className={styles.controls} aria-label={publicT('Map controls')}>
+        <button type="button" disabled={preview} title={publicT('Find me')} aria-label={publicT('Find me')} aria-expanded={panel === 'location'} data-selected={panel === 'location'} onClick={findMe}><RouteControlIcon name="me"/><span>{publicT('Find me')}</span></button>
+        <button type="button" disabled={preview} title={publicT('Find van')} aria-label={publicT('Find van')} aria-pressed={followingVan} data-selected={mapControl === 'van'} onClick={() => {
+          if (!vehicle && !lastKnownVehicle) { show('tracking'); setMapControl('van'); return; }
           close(false);
           setInspectedStopId(null);
-          setFollowingVan(!followingVan);
+          setMapControl(followingVan ? null : 'van');
           setFindVehicle(value => value + 1);
         }}><RouteControlIcon name="van"/><span>{publicT('Find van')}</span></button>
-        <button type="button" disabled={preview} title={publicT('Fit full route')} aria-label={publicT('Fit full route')} onClick={() => {
+        <button type="button" disabled={preview} title={publicT('Fit full route')} aria-label={publicT('Fit full route')} data-selected={mapControl === 'route'} onClick={() => {
           close(false);
           setVisitor(null);
           setInspectedStopId(null);
-          setFollowingVan(false);
+          setMapControl('route');
           setReset(value => value + 1);
         }}><RouteControlIcon name="route"/><span>{publicT('Fit full route')}</span></button>
       </nav>
