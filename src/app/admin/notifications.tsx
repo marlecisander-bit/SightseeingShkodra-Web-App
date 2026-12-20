@@ -9,7 +9,7 @@ import {recentNotifications,notificationSummary,notificationTime} from './notifi
 import {AdminIcon} from './admin-icon';
 import { bookingTarget, notificationLabels, type Device, type Inbox, type InboxItem, type Preference } from '@/modules/notifications/contracts';
 import styles from './notifications.module.css';
-type Context={loading?:boolean;operator:string;inbox:Inbox;error:string;connection:string;version:number;refresh:()=>Promise<void>;mutate:(action:unknown)=>Promise<unknown>;request:(query?:string,action?:unknown)=>Promise<unknown>};
+type Context={watchInbox?:()=>()=>void;loading?:boolean;operator:string;inbox:Inbox;error:string;connection:string;version:number;refresh:()=>Promise<void>;mutate:(action:unknown)=>Promise<unknown>;request:(query?:string,action?:unknown)=>Promise<unknown>};
 export const NotificationContext=createContext<Context|null>(null);
 const empty:Inbox={items:[],unread:0,next:null};
 export async function notificationRequest(operator:string,query='',action?:unknown){
@@ -20,19 +20,46 @@ export function NotificationProvider({operator,userId,children}:{operator:string
  const [inbox,setInbox]=useState<Inbox>(empty),[error,setError]=useState(''),[connection,setConnection]=useState('Connecting'),[version,setVersion]=useState(0);
  const [loading,setLoading]=useState(true);
  const generation=useRef(0);
- const invalidate=useCallback(()=>{generation.current++;},[]);
  const request=useCallback((query='',action?:unknown)=>notificationRequest(operator,query,action),[operator]);
- const refresh=useCallback(async()=>{const g=++generation.current;try{const data=await notificationRequest(operator);if(g===generation.current){setInbox(data);setError('');setVersion(v=>v+1);}}catch{if(g===generation.current)setError('Notifications unavailable. Retry when connected.');}finally{if(g===generation.current)setLoading(false);}},[operator]);
+ // The badge needs just a count. Keep one detailed feed while any inbox view is visible.
+ const watchers=useRef(0),lastRead=useRef(0),needsSync=useRef(false);
+ const pendingRead=useRef<Promise<void>|null>(null);
+ const refresh=useCallback(async()=>{
+  if(document.visibilityState==='hidden'){needsSync.current=true;return;}
+  if(pendingRead.current){needsSync.current=true;return pendingRead.current;}
+  const generationAtStart=generation.current;
+  const read=async()=>{
+   do{
+    needsSync.current=false;
+    const detailed=watchers.current>0;
+    try{
+     const data=await notificationRequest(operator,detailed?'':'&summary=1');
+     if(generationAtStart!==generation.current)return;
+     lastRead.current=Date.now();
+     setInbox(data);setError('');setVersion(v=>v+1);
+    }catch{if(generationAtStart===generation.current)setError('Notifications unavailable. Retry when connected.');}
+    finally{if(generationAtStart===generation.current&&(!watchers.current||detailed))setLoading(false);}
+   }while(needsSync.current&&document.visibilityState!=='hidden');
+  };
+  pendingRead.current=read().finally(()=>{if(generationAtStart===generation.current)pendingRead.current=null;});
+  return pendingRead.current;
+ },[operator]);
+ const invalidate=useCallback(()=>{generation.current++;pendingRead.current=null;lastRead.current=0;},[]);
+ const watchInbox=useCallback(()=>{
+  if(++watchers.current===1){setLoading(true);void refresh();}
+  return ()=>{watchers.current--;};
+ },[refresh]);
  useEffect(()=>{
   let timer:ReturnType<typeof setTimeout>|undefined;const queue=()=>{clearTimeout(timer);timer=setTimeout(()=>void refresh(),250);};
+  const resume=()=>{if(document.visibilityState!=='hidden'&&!pendingRead.current&&(needsSync.current||Date.now()-lastRead.current>5000))queue();};
   const client=createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
-  const channel=client.channel(`admin-inbox:${operator}:${userId}`).on('postgres_changes',{event:'*',schema:'public',table:'admin_notification_receipts',filter:`user_id=eq.${userId}`},payload=>{if((payload.new as {operator_id?:string}).operator_id===operator)queue();}).subscribe(status=>{setConnection(status==='SUBSCRIBED'?'Live':status==='CHANNEL_ERROR'||status==='TIMED_OUT'?'Reconnecting':'Connecting');if(status==='SUBSCRIBED')queue();});
-  const auth=client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){generation.current++;setInbox(empty);setConnection('Signed out');void client.removeChannel(channel);}});
-  const visible=()=>{if(document.visibilityState==='visible')queue();};document.addEventListener('visibilitychange',visible);window.addEventListener('online',queue);queue();
-  return()=>{invalidate();clearTimeout(timer);auth.data.subscription.unsubscribe();void client.removeChannel(channel);document.removeEventListener('visibilitychange',visible);window.removeEventListener('online',queue);};
+  const channel=client.channel(`admin-inbox:${operator}:${userId}`).on('postgres_changes',{event:'*',schema:'public',table:'admin_notification_receipts',filter:`user_id=eq.${userId}`},payload=>{if((payload.new as {operator_id?:string}).operator_id===operator)queue();}).subscribe(status=>{setConnection(status==='SUBSCRIBED'?'Live':status==='CHANNEL_ERROR'||status==='TIMED_OUT'?'Reconnecting':'Connecting');if(status==='SUBSCRIBED')resume();});
+  const auth=client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clearTimeout(timer);invalidate();setInbox(empty);setConnection('Signed out');void client.removeChannel(channel);}});
+  document.addEventListener('visibilitychange',resume);window.addEventListener('online',queue);resume();
+  return()=>{invalidate();clearTimeout(timer);auth.data.subscription.unsubscribe();void client.removeChannel(channel);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',queue);};
  },[operator,userId,refresh,invalidate]);
  const mutate=async(action:unknown)=>{const result=await notificationRequest(operator,'',action);await refresh();return result;};
- return <NotificationContext.Provider value={{loading,operator,inbox,error,connection,version,refresh,mutate,request}}>{children}</NotificationContext.Provider>;
+ return <NotificationContext.Provider value={{watchInbox,loading,operator,inbox,error,connection,version,refresh,mutate,request}}>{children}</NotificationContext.Provider>;
 }
 function useNotifications(){const c=useContext(NotificationContext);if(!c)throw Error('Notification workspace unavailable');return c;}
 function NotificationTypeIcon({type}:{type:InboxItem['notification']['type']}){
@@ -50,7 +77,8 @@ function Item({item,onNavigate,compact=false}:{item:InboxItem;onNavigate?:()=>vo
  </li>;
 }
 export function NotificationBell(){
- const {operator,inbox,error,connection,refresh,mutate,loading}=useNotifications();const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[actionError,setActionError]=useState('');
+ const {watchInbox,operator,inbox,error,connection,refresh,mutate,loading}=useNotifications();const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[actionError,setActionError]=useState('');
+ useEffect(()=>open?watchInbox?.():undefined,[open,watchInbox]);
  const root=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null),panel=useRef<HTMLElement>(null),id=useId();
  const close=()=>{setOpen(false);button.current?.focus();};
  useEffect(()=>{if(!open)return;panel.current?.focus();const outside=(event:PointerEvent)=>{if(!root.current?.contains(event.target as Node))setOpen(false);};const key=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setOpen(false);button.current?.focus();}};document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);};},[open]);
@@ -63,6 +91,8 @@ export function NotificationBell(){
 }
 export function NotificationCenter(){
  const c=useNotifications();const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const watch=c.watchInbox;
+ useEffect(()=>watch?.(),[watch]);
  const items=recentNotifications(c.inbox.items).slice(0,5);
  return <div className={styles.center}><NotificationSettings/><section className={styles.recent}><div className={styles.recentHeader}><h2>Recent alerts</h2><button type="button" disabled={busy||!items.length} onClick={async()=>{setBusy(true);setError('');try{await c.mutate({kind:'dismiss',before:new Date().toISOString()});}catch{setError('Could not clear alerts. Try again.');}finally{setBusy(false);}}}>{busy?'Clearing…':'Clear list'}</button></div><p>Latest five from the past week.</p>{(error||c.error)&&<p role="alert">{error||c.error} <button type="button" onClick={()=>void c.refresh()}>Retry</button></p>}{c.loading?<p role="status">Loading alerts…</p>:items.length?<ul className={styles.list}>{items.map(item=><Item compact key={item.id} item={item}/>)}</ul>:<p>You’re all caught up.</p>}</section></div>;
 }
@@ -70,12 +100,12 @@ type Settings={automaticDelivery?:import('@/modules/notifications/delivery-healt
 export function NotificationSettings(){
  const {operator,request}=useNotifications();
  const [settings,setSettings]=useState<Settings|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
- const loading=useRef<Promise<void>|null>(null);
+ const loading=useRef<Promise<void>|null>(null),lastSettings=useRef(0);
  const load=useCallback(()=>{
   if(loading.current)return loading.current;
-  const pending=request('&settings=1').then(data=>{setSettings(data as Settings);setMessage('');}).finally(()=>{loading.current=null;});loading.current=pending;return pending;
+  const pending=request('&settings=1').then(data=>{lastSettings.current=Date.now();setSettings(data as Settings);setMessage('');}).finally(()=>{loading.current=null;});loading.current=pending;return pending;
  },[request]);
- useEffect(()=>{const refresh=()=>{if(document.visibilityState==='visible')void load().catch(()=>setMessage('Could not refresh alerts. Try again.'));};refresh();const timer=setInterval(refresh,60000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[load]);
+ useEffect(()=>{const refresh=()=>{if(document.visibilityState==='visible'&&Date.now()-lastSettings.current>=10000)void load().catch(()=>setMessage('Could not refresh alerts. Try again.'));};refresh();const timer=setInterval(refresh,60000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[load]);
  return <section id="notification-settings" className={styles.settings} aria-label="Alert settings">{!settings?<><p role="status">{message||'Checking alerts…'}</p>{message&&<button type="button" onClick={()=>void load().catch(()=>setMessage('Could not load alerts. Try again.'))}>Try again</button>}</>:<>
  <BookingPushDevice settings={settings} request={request} onChanged={load}/>
  <details><summary>Choose alerts</summary>{settings.preferences.filter(p=>['booking_created','booking_modified','booking_cancelled'].includes(p.type)).map(p=><label className={styles.preference} key={p.type}><span>{notificationLabels[p.type]}</span><input type="checkbox" checked={p.push} disabled={busy} onChange={async e=>{setBusy(true);try{await request('',{kind:'preference',...p,push:e.target.checked});await load();setMessage('Saved.');}catch{setMessage('Could not save. Try again.');}finally{setBusy(false);}}}/></label>)}</details>
@@ -87,6 +117,8 @@ export function NotificationSettings(){
 /** Dashboard consumes the same user/operator inbox projection; no extra request or delivery system. */
 export function DashboardNotifications(){
  const context=useContext(NotificationContext);
+ const watch=context?.watchInbox;
+ useEffect(()=>watch?.(),[watch]);
  if(!context)return <p>Notifications are unavailable.</p>;
  const items=recentNotifications(context.inbox.items).slice(0,3);
  return <div className={styles.dashboardInbox} aria-busy={context.loading}>

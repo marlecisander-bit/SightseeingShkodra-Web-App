@@ -134,3 +134,9 @@
  .monthNavigation h2,.dateSelector label{grid-column:1/-1;grid-row:1}
  .monthNavigation button,.dateSelector button{width:100%}
 }
+
+.reservationLink { display:inline-flex; align-items:center; min-height:44px; }
+@media(max-width:768px){
+ .operatingWorkspace a,.editor a { display:inline-flex; align-items:center; min-height:44px; }
+ .editor label:has(input[type=checkbox]) { min-height:44px; align-content:center; }
+}

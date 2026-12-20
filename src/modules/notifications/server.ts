@@ -10,7 +10,7 @@ import { notificationTypes, uuid, validPushSubscription, type Inbox, type InboxI
 
 
 
-export async function readInbox(operatorId:string,filter='all',cursor?:string):Promise<Inbox> {
+export async function readInbox(operatorId:string,filter='all',cursor?:string,summary=false):Promise<Inbox> {
  return withOperatorService(operatorId,'bookings.read',async(client,context)=>{
   const base=()=>client.from('admin_notification_receipts').select('id,notification_id,read_at,created_at,notification:admin_notifications!inner(id,type,title,message,booking_id,severity,event_at)').eq('operator_id',context.operatorId).eq('user_id',context.userId).eq('visible',true);
   const recent=new Date(Date.now()-7*86400000).toISOString();
@@ -19,7 +19,7 @@ export async function readInbox(operatorId:string,filter='all',cursor?:string):P
   else if(filter==='system')q=q.in('notification.type',['email_delivery_failed','payment_status_changed','booking_status_changed']);
   else if(notificationTypes.some(t=>t===filter))q=q.eq('notification.type',filter);
   if(cursor){const [time,id]=cursor.split('|');if(!uuid.test(id??'')||!/^\d{4}-\d{2}-\d{2}T[\d:.+-]+Z?$/.test(time)||!Number.isFinite(Date.parse(time)))throw Error('Invalid page');q=q.or(`created_at.lt.${time},and(created_at.eq.${time},id.lt.${id})`);}
-  const [list,count]=await Promise.all([q.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(26),client.from('admin_notification_receipts').select('id',{count:'exact',head:true}).eq('operator_id',context.operatorId).eq('user_id',context.userId).eq('visible',true).gte('created_at',recent).is('read_at',null)]);
+  const [list,count]=await Promise.all([summary?{data:[],error:null}:q.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(26),client.from('admin_notification_receipts').select('id',{count:'exact',head:true}).eq('operator_id',context.operatorId).eq('user_id',context.userId).eq('visible',true).gte('created_at',recent).is('read_at',null)]);
   if(list.error||count.error)throw Error('Notifications unavailable');
   const rows=(list.data??[]) as unknown as InboxItem[];const items=rows.slice(0,25);const last=items.at(-1);
   return {items,unread:count.count??0,next:rows.length>25&&last?`${last.created_at}|${last.id}`:null};

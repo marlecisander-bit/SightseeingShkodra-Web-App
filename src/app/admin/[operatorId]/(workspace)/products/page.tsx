@@ -26,15 +26,37 @@ export default async function Page(props:SectionProps){
  if(search.tab==='tracking-hours'&&canTrack){
   return <div className={styles.workspace}><AdminSectionContext identity={context}/><Link href={root}>Back to products</Link><TrackingHoursForm operatorId={context.operatorId} saved={search.result==='hours-saved'}/></div>;
  }
+ const tab=search.view==='sales'?'availability':['details','prices','availability','schedule','website'].includes(search.tab??'')?search.tab!:'details';
  const data=await withOperatorService(context.operatorId,'catalog.read',async client=>{
-  const [p,s,v,sup]=await Promise.all([client.from('products').select('*').eq('operator_id',context.operatorId).order('display_order').order('title').order('id').limit(100),client.from('service_schedules').select('*').eq('operator_id',context.operatorId).limit(100),client.from('vehicles').select('id,name').eq('operator_id',context.operatorId).limit(100),client.from('suppliers').select('id,name').eq('operator_id',context.operatorId).limit(100)]);
-  if(p.error||s.error||v.error||sup.error)return null;
+  const catalog=()=>client.from('products').select('id,title,slug,type,status,active,availability_presentation,unavailable_message,display_order,inclusions,supplier_id,updated_at,inventory_product_id,seat_reservation_mode,reservation_minutes,card_draft,card_published,editor_draft')
+   .eq('operator_id',context.operatorId).order('display_order').order('title').order('id').limit(100);
+  // Only the schedule picker needs other products when editing one item.
+  const single=tab!=='schedule'&&typeof search.product==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(search.product);
+  let p=await (single?catalog().eq('id',search.product):catalog());
+  if(single&&!p.error&&!p.data.length)p=await catalog();
+  if(p.error)return null;
   const products=p.data as WorkspaceProduct[];
-  const details=await Promise.all(products.map(async product=>{const [blockers,categories]=await Promise.all([client.rpc('product_publish_blockers_v1',{p_operator:context.operatorId,p_product:product.id}),client.rpc('passenger_categories_v1',{p_product:product.id})]);if(blockers.error||categories.error)throw Error('Product setup unavailable');return {product,blockers:blockers.data as string[],categories:categories.data as PassengerCategories};}));
+  const target=products.find(product=>product.id===search.product);
+  const schedule=!!target&&tab==='schedule';
+  const price=!target||tab==='prices'&&hasPermission(context.role,'pricing.manage');
+  const skip={data:[],error:null};
+  const [setup,s,v,sup]=await Promise.all([
+   client.rpc('admin_product_setup_batch_v1',{p_operator:context.operatorId,p_ids:target?[target.id]:products.map(p=>p.id),p_check:true,p_prices:price}),
+   schedule?client.from('service_schedules').select('*').eq('operator_id',context.operatorId).limit(100):
+    !target?client.from('service_schedules').select('product_id').eq('operator_id',context.operatorId).limit(100):skip,
+   schedule&&!target?.inventory_product_id&&hasPermission(context.role,'schedule.manage')?client.from('vehicles').select('id,name').eq('operator_id',context.operatorId).limit(100):skip,
+   target&&tab==='details'&&hasPermission(context.role,'content.draft')?client.from('suppliers').select('id,name').eq('operator_id',context.operatorId).limit(100):skip
+  ]);
+  if(setup.error||s.error||v.error||sup.error)return null;
+  const details=products.map(product=>{
+   const info=setup.data?.[product.id];
+   if((!target||target.id===product.id)&&(!Array.isArray(info?.blockers)||(price&&!info.categories?.adult)))throw Error('Product setup unavailable');
+   return {product,blockers:(info?.blockers??[]) as string[],categories:info?.categories as PassengerCategories};
+  });
   return {details,schedules:s.data as ServiceSchedule[],vehicles:v.data.map(v=>({id:v.id,label:v.name})),suppliers:sup.data};
  }).catch(()=>null);
  if(!data)return <p role="alert">Products are temporarily unavailable. Refresh the page or contact support.</p>;
- const selected=data.details.find(d=>d.product.id===search.product),tab=search.view==='sales'?'availability':['details','prices','availability','schedule','website'].includes(search.tab??'')?search.tab!:'details';
+ const selected=data.details.find(d=>d.product.id===search.product);
  const scheduleQuery=new URLSearchParams({tab:'schedule'});
  if(search.date)scheduleQuery.set('date',search.date);
  if(search.fromBookings==='1')scheduleQuery.set('fromBookings','1');

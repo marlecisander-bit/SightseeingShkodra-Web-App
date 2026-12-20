@@ -11,3 +11,18 @@ test('booked closure requires confirmation and never cancels bookings; capacity 
 
 test('monthly projection is bounded and reads effective rules without generating inventory',async()=>{const before=(await db.query('select count(*)::int n from departures where product_id=$1',[product])).rows[0].n;const calendar=(await db.query('select read_operations_calendar_v1($1,$2,$3,$4) c',[op,actor,schedule,'2026-10-01'])).rows[0].c;assert.equal(calendar.days.length,31);assert.equal(calendar.days.find(d=>d.date==='2026-10-07').slots.find(s=>s.time==='15:00').booked,4);assert.equal((await db.query('select count(*)::int n from departures where product_id=$1',[product])).rows[0].n,before);});
 test('legacy calendar offers do not override product fares',async()=>{await override('2026-10-08','2026-10-08',{offer:{name:'Test offer',label:'Local test',type:'percent',values:{adult:20},times:['15:00']}});const q=(await db.query('select passenger_quote_v1($1,$2,$3,$4) q',[product,'2026-10-08','15:00',JSON.stringify(counts)])).rows[0].q;assert.deepEqual(q.lines.map(l=>l.unitPrice),[1000,500,0]);assert.equal(q.lines[0].offer,null);const morning=(await db.query('select passenger_quote_v1($1,$2,$3,$4) q',[product,'2026-10-08','09:00',JSON.stringify(counts)])).rows[0].q;assert.equal(morning.lines[0].unitPrice,1000);});
+
+test('batch setup preserves reference values and isolates operators and price-only requests',async()=>{
+ const args=[op,[product]];
+ const sql='select admin_product_setup_batch_v1($1,$2,true,true) setup, product_publish_blockers_v1($1,$3) blockers, passenger_categories_v1($3) categories';
+ const row=(await db.query(sql,[...args,product])).rows[0];
+ assert.deepEqual(row.setup[product],{blockers:row.blockers,categories:row.categories});
+ const batch=async(operator,check,prices)=>(await db.query('select admin_product_setup_batch_v1($1,$2,$3,$4) result',[operator,[product],check,prices])).rows[0].result;
+ assert.deepEqual(await batch('00000000-0000-0000-0000-000000000000',true,true),{});
+ assert.equal((await batch(op,false,true))[product].blockers,null);
+ assert.equal((await batch(op,true,false))[product].categories,null);
+ for(const role of ['anon','authenticated','service_role']){
+  const grant=await db.query("select has_function_privilege($1,'public.admin_product_setup_batch_v1(uuid,uuid[],boolean,boolean)','execute') allowed",[role]);
+  assert.equal(grant.rows[0].allowed,role==='service_role');
+ }
+});
