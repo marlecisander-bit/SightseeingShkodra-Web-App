@@ -22,11 +22,18 @@ const messages: Record<string, string> = {
   'try-later': 'Too many sign-in attempts. Wait a few minutes before trying again.',
 };
 
+import {TrackingHoursForm} from '../../../tracking-hours-form';
+
 export default async function Page(props: SectionProps) {
   const context = await sectionAccess('live-map', props);
   const operatorId = context.operatorId;
   const { mapVersion, editDraft, result, view } = await props.searchParams;
   const enabled = trackingAdminEnabled(operatorId);
+  if (view==='hours') return <div className={styles.workspace}>
+    <div className={styles.workspaceLinks}><Link href={`/admin/${encodeURIComponent(operatorId)}/live-map`}>← Live Map</Link></div>
+    <TrackingHoursForm operatorId={operatorId} saved={result==='hours-saved'} fromMap/>
+    <AdminSectionContext identity={context}/>
+  </div>;
   const session = enabled ? await trackingAdminSession(operatorId).catch(() => null) : null;
   const owner = context.role === 'owner';
   const liveMapUrl = `/admin/${encodeURIComponent(operatorId)}/live-map`;
@@ -46,9 +53,13 @@ export default async function Page(props: SectionProps) {
   const showWorkspace = !!session && !mapVersion;
 
   return <div className={styles.workspace} data-live-map-workspace={showWorkspace || undefined}>
+    {session && !mapVersion && <div className={styles.workspaceLinks}>
+      <Link href={liveMapUrl+'?view=hours'}>Operating hours</Link>
+      <Link href={liveMapUrl+'#tracking-tools'}>Tracking settings</Link>
+    </div>}
     {showWorkspace && <iframe className={styles.editorFrame} src={view === 'routes' ? workspaceUrl + '?view=routes' : workspaceUrl} title="Live Map editing workspace" />}
     <header>
-      <h1>Live Map admin</h1>
+      <h1>Live Map</h1>
       {!session && <Link href="/route" target="_blank" rel="noopener noreferrer">Open public route map</Link>}
     </header>
     {owner && <Link href={`/admin/${operatorId}/live-operations`}>Open Live Operations</Link>}
@@ -78,11 +89,11 @@ export default async function Page(props: SectionProps) {
       </TrackingSignInDialog> : <>
         <form action={disconnectMapAccount.bind(null, operatorId)}><button type="submit">Disconnect tracking account</button></form>
         <div className={styles.workspaceLinks}>
-          <Link href={`/admin/${encodeURIComponent(operatorId)}/products?tab=tracking-hours`}>Live Map operating hours</Link>
-          <Link href={workspaceUrl} target="_blank" rel="noopener noreferrer">Open companion map tools</Link>
+          <Link href={liveMapUrl+"?view=hours"}>Live Map operating hours</Link>
+          <Link href={workspaceUrl} target="_blank" rel="noopener noreferrer">Open map tools</Link>
         </div>
       </>}
-    </section> : <section id="tracking-tools"><h2>Companion account and map tools</h2><p>Map editing is unavailable for this workspace.</p></section>}
+    </section> : <section id="tracking-tools"><h2>Live Map account and tools</h2><p>Map editing is unavailable for this workspace.</p></section>}
     <AdminSectionContext identity={context} />
   </div>;
 }

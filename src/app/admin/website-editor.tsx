@@ -45,9 +45,22 @@ export function WebsiteSectionEditor({ operatorId, sectionId, content, stamp, va
     const data = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
     if(data.get('confirm_publication')==='yes')data.set('operation','publish');
     if(data.get('operation')==='publish'&&(data.get('confirm_publication')!=='yes'||!review)){setReview(true);return;}
+    const previewAfterSave=data.get('operation')==='preview' && previewHref;
+    if (previewAfterSave) data.set('operation','draft');
+    // Reserve a tab during the click. Only load the authenticated preview after a successful save.
+    const tab=previewAfterSave ? window.open('about:blank','_blank') : null;
+    if (tab) {
+      tab.opener=null;
+      tab.document.title='Saving draft';
+      tab.document.body.textContent='Saving draft…';
+    }
     setReview(false);
     start(async () => {
-      const result = await saveWebsiteSection(operatorId, sectionId, data);
+      const result = await saveWebsiteSection(operatorId, sectionId, data).catch(()=>({
+        error:'Couldn’t verify the save. Check the draft before trying again.',saved:undefined
+      }));
+      if (result.error) tab?.close();
+      else if (previewAfterSave && tab && !tab.closed) tab.location.replace(previewAfterSave);
       setMessage(result.error ?? result.saved ?? "");
       onFeedback?.(sectionId, result.error ?? result.saved ?? "");
       if (!result.error) router.refresh();
@@ -57,7 +70,7 @@ export function WebsiteSectionEditor({ operatorId, sectionId, content, stamp, va
     {sectionId === "partners" && <p><a href={`/admin/${operatorId}/partners`}>Manage partners, logos and display order</a>. Only active partners with logos appear. The section stays hidden when empty.</p>}
     {sectionId === "reviews" && <p><a href={`/admin/${operatorId}/reviews`}>Manage guest reviews and ordering</a>. This section is hidden until a review is published.</p>}
     {sectionId==='footer'&&<p>Leave a social link empty to hide it. Manage your Google Reviews link below.</p>}
-    {sectionId==='routePage'&&<p>Manage linked destination guides under Website → Stops &amp; destinations. Calendar → Live Map admin owns operational pins, map photos, GPS and service hours.</p>}
+    {sectionId==='routePage'&&<p>Manage linked destination guides under Website → Stops &amp; destinations. Use Live Map for stop locations, tracking and hours.</p>}
     {sectionId==='route'&&<p>This copy introduces Tour destination stories. The homepage and Route stop overviews use published Live Map stops. The shared visibility switch controls these presentations.</p>}
     {sectionId==='departures'&&<p>On the homepage, this copy appears in the Live Service summary. Scheduled times still come from Calendar &amp; Pricing.</p>}
     {sectionId==='whatsapp'&&<p>Use your WhatsApp Business number with its country code. Save draft keeps changes private; Publish updates the website. Leave the button label empty to show only the icon.</p>}
@@ -109,10 +122,10 @@ export function WebsiteSectionEditor({ operatorId, sectionId, content, stamp, va
         </div>;
       })}</div></fieldset>)}
       {section.fields.some(f=>f.kind === "image") && <details><summary>Technical details</summary><p>For support: replace an existing image link without uploading a new file.</p>{section.fields.filter(f=>f.kind === "image").map(f=><label key={f.key}>{ownerFieldLabel(f.label)} link<input maxLength={f.max} value={values[f.key]} onChange={e=>setValues(v=>({...v,[f.key]:e.target.value}))}/></label>)}</details>}
-      <EditorActions dirty={dirty} pending={pending} scope="Save draft keeps changes private. Review changes before publishing.">
+      <EditorActions dirty={dirty} pending={pending} scope="Drafts stay private until published.">
         <Button className={styles.textButton} type="button" disabled={!dirty} onClick={() => {setValues(current => ({...current, ...Object.fromEntries(section.fields.map(f => [f.key, content[f.key]]))})); setMessage("Unsaved changes discarded.");}}>Discard</Button>
         <Button className={styles.secondary} name="operation" value="draft">{pending ? "Saving…" : "Save draft"}</Button>
-        {previewHref&&(!dirty?<a href={previewHref} target="_blank" rel="noopener noreferrer">Preview saved draft</a>:<span>Save draft to preview your changes</span>)}
+        {previewHref&&(!dirty?<a href={previewHref} target="_blank" rel="noopener noreferrer">Preview saved draft</a>:<Button className={styles.secondary} name="operation" value="preview" disabled={pending}>Save &amp; preview</Button>)}
         <Button className={styles.primary} name="operation" value="publish" disabled={!canPublish}>Review &amp; publish</Button>
       </EditorActions>
     </fieldset>

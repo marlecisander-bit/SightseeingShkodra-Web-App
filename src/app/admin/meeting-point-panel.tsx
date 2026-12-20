@@ -13,14 +13,14 @@ export async function MeetingPointPanel({operatorId}:{operatorId:string}) {
  return <section id="booking-meeting-point" aria-label="Booking meeting point">
   <AdminFormDialog label="Booking meeting point" title="Edit booking meeting point" size="wide"
    action={saveMeetingPoint.bind(null,operatorId)} submitLabel="Schedule meeting point" successMessage="Meeting point scheduled.">
-   <p>A new version applies only to bookings confirmed after its effective UTC time. Existing bookings, including later modifications, retain their original meeting point. No messages are sent by this setting.</p>
+   <p>Only bookings confirmed after this time use the new meeting point. Existing bookings keep theirs, even after edits. Guests won’t be notified.</p>
    {rows.length>0&&<ul>{rows.map(row=><li key={row.id}>{row.effective_at}: {row.details.name}</li>)}</ul>}
    <input type="hidden" name="stamp" value={rows[0]?.id??""}/>
    <label>Name<input name="name" required maxLength={200} defaultValue={value.name}/></label>
    <label>Visitor directions<textarea name="directions" maxLength={2000} defaultValue={value.directions}/></label>
    <label>Google Maps URL<input name="url" type="url" required maxLength={2000} defaultValue={value.url}/></label>
-   <label>Associated published boarding stop<select name="stopId" defaultValue={value.stopId??""}>
-    <option value="">No association</option>
+   <label>Boarding stop on the live map<select name="stopId" defaultValue={value.stopId??""}>
+    <option value="">No linked stop</option>
     {stops.map(stop=><option value={stop.id} key={stop.id}>{stop.label}</option>)}
    </select></label>
    <label>Effective time (UTC)<input name="effective" type="datetime-local" required/></label>

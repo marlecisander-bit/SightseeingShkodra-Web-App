@@ -1,3 +1,6 @@
+import {Suspense} from 'react';
+import {BookingDate} from './booking-date';
+import {BookingsToday} from './bookings-today';
 import {randomUUID} from 'node:crypto';
 import Link from 'next/link';
 import {createSessionClient} from '@/modules/identity/supabase-server';
@@ -49,10 +52,13 @@ export async function BookingsPanel({
   const searchEmail=email?.trim().toLowerCase().slice(0,254);
   const operator=await client.from('operators').select('timezone').eq('id',operatorId).single();
   if(operator.error)return unavailable('Booking dates are temporarily unavailable.');
-  let today:string;try{today=new Intl.DateTimeFormat('en-CA',{timeZone:operator.data.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}catch{return unavailable('Booking dates are temporarily unavailable.');}
+  const now=new Date();
+  let today:string;try{today=new Intl.DateTimeFormat('en-CA',{timeZone:operator.data.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);}catch{return unavailable('Booking dates are temporarily unavailable.');}
+  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:operator.data.timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+  const bookingDay=day??(creating&&!manifest ? today : undefined);
   let departureChoices = client.from('departures').select('id,product_id,service_date,start_time')
     .eq('operator_id', operatorId).eq('status', 'scheduled');
-  departureChoices = day ? departureChoices.eq('service_date',day)
+  departureChoices = bookingDay ? departureChoices.eq('service_date',bookingDay)
     : departureChoices.gte('service_date',today);
   if(manifest&&creating){
     if(departure)departureChoices=departureChoices.eq('id',departure);
@@ -135,7 +141,7 @@ export async function BookingsPanel({
      .eq('booking_id',selectedBooking).order('sequence',{ascending:false}).limit(50)
    ).catch(()=>({data:null,error:true})):{data:[],error:null},
   ]);
-  const messages:Record<string,string>={moved:'Booking moved to the selected departure.',deleted:'Booking permanently deleted. Financial and audit history retained. No refund was issued.',email_queued:'Confirmation emails requested. Check message status after refreshing.',created:'Reservation confirmed. Payment is due at the meeting point.',collected:'Full payment recorded at the meeting point.',cancelled:'Booking cancelled.',review:'Booking cancelled. Refund review requested; no refund has been issued.',departures_ready:'Booking departures loaded for the selected service date.',error:'Unable to complete the action. Check the latest booking details before retrying.'};
+  const messages:Record<string,string>={moved:'Booking moved to the selected departure.',deleted:'Booking permanently deleted. Financial and audit history retained. No refund was issued.',email_queued:'Confirmation emails requested. Check message status after refreshing.',created:'Reservation confirmed. Payment is due at the meeting point.',collected:'Full payment recorded at the meeting point.',cancelled:'Booking cancelled.',review:'Booking cancelled. Refund review requested. No refund issued.',departures_ready:'Departures loaded.',error:'Unable to complete the action. Check the latest booking details before retrying.'};
   const root=`/admin/${encodeURIComponent(operatorId)}`;
   const filters=bookingListQuery({day,email:searchEmail,query,status:searchStatus,page:searchResult?.page??pageNumber});
   const listHref=`${root}/bookings${filters.size?'?'+filters:''}`;
@@ -146,21 +152,22 @@ export async function BookingsPanel({
   const preferred=departureOffers.length===1?departureOffers[0]:undefined;
   const departureReady=!manifest||departureOffers.length>0;
   const choicesForBooking=manifest?departureOffers:choices;
-  const creation=creating&&hasPermission(context.role,'bookings.create')?<section id="new-booking" className={styles.creation}>
-   <div className={styles.creationTitle}><h2>{manifest?'Add walk-in':'New booking'}</h2><Link prefetch={false} href={returnTo??`${root}/bookings${day?'?date='+day:''}`}>Close</Link></div>
-   <p>Confirm a reservation with payment due at the meeting point.</p>
-   {(!manifest || !selectedDeparture)&&<details open={!usableDepartures.length||!departureReady}><summary>Choose a service date</summary><p>Load this date’s departures before booking. This can add dated departures from the existing schedule; it does not reserve seats.</p>
-    <BookingConfirmation message="Load booking departures for this date? This may prepare dated departures from the schedule, but does not reserve seats."><MutationForm action={returnTo?loadWalkInDepartures.bind(null,operatorId,returnTo):loadBookingDepartures.bind(null,operatorId)}><label>Service date<input type="date" name="date" defaultValue={day??today} readOnly={manifest} required/></label><SubmitButton variant="primary">Load booking departures</SubmitButton></MutationForm></BookingConfirmation>
-   </details>}
-   {manifest && selectedDeparture && departureReady && <p className={styles.departureSelection}><strong>Selected departure</strong> · {departureOffers[0].label.split(' | ')[0]}</p>}
-   <BookingConfirmation message="Confirm this reservation now? Seats will be reserved immediately and full payment will be due at the meeting point."><MutationForm action={manualBooking.bind(null,operatorId)}>
+  const reservation=creating&&hasPermission(context.role,'bookings.create')? <BookingConfirmation message="Reserve seats now? Full payment is due at the meeting point."><MutationForm action={manualBooking.bind(null,operatorId)}>
     <input type="hidden" name="request_id" value={requestId&&/^[0-9a-f-]{36}$/i.test(requestId)?requestId:randomUUID()}/>
     <StaffPassengers lockedDeparture={manifest} departures={departureReady?choicesForBooking:[]} initialChoice={preferred?`${preferred.productId}/${preferred.id}`:undefined}/>
     <label>Guest name<input name="name" maxLength={200} autoComplete="name" required/></label><label>Email<input name="email" type="email" maxLength={254} autoComplete="email" required/></label><label>Phone<input name="phone" type="tel" maxLength={50} autoComplete="tel"/></label>
-    <SubmitButton variant="primary" disabled={!usableDepartures.length||!departureReady}>Confirm reservation</SubmitButton>
-    {!departureReady?<p role="status">This departure is no longer available for walk-ins. <Link href={returnTo??root+'/departures'}>Back to departure</Link></p>:!usableDepartures.length&&<p>No bookable departure with passenger configuration is loaded. Choose a service date above.</p>}
-    <small>{manifest?'Capacity, cutoff and prices are checked again when confirming.':'Up to 100 scheduled departures are offered. Capacity, cutoff and prices are checked again when confirming.'}</small>
-   </MutationForm></BookingConfirmation>
+    <SubmitButton variant="primary" disabled={!choicesForBooking.length||!departureReady}>Confirm reservation</SubmitButton>
+    {!departureReady?<p role="status">This departure is no longer available for walk-ins. <Link href={returnTo??root+'/departures'}>Back to departure</Link></p>:!choicesForBooking.length&&<p>No departures are ready to book. Choose a service date above.</p>}
+    <small>{manifest?'We recheck seats, deadlines and prices at confirmation.':'Showing up to 100 departures. We recheck seats, deadlines and prices at confirmation.'}</small>
+   </MutationForm></BookingConfirmation>:null;
+  const creation=creating&&hasPermission(context.role,'bookings.create')?<section id="new-booking" className={styles.creation}>
+   <div className={styles.creationTitle}><h2>{manifest?'Add walk-in':'New booking'}</h2><Link prefetch={false} href={returnTo??`${root}/bookings${day?'?date='+day:''}`}>Close</Link></div>
+   <p>Confirm a reservation with payment due at the meeting point.</p>
+   {(manifest && !selectedDeparture)&&<details open={!usableDepartures.length||!departureReady}><summary>Choose a service date</summary><p>Load departures from the schedule to start a booking.</p>
+    <BookingConfirmation message="Add scheduled departures for this date? No seats will be reserved."><MutationForm action={returnTo?loadWalkInDepartures.bind(null,operatorId,returnTo):loadBookingDepartures.bind(null,operatorId)}><label>Service date<input type="date" name="date" defaultValue={day??today} readOnly={manifest} required/></label><SubmitButton variant="primary">Load departures</SubmitButton></MutationForm></BookingConfirmation>
+   </details>}
+   {manifest && selectedDeparture && departureReady && <p className={styles.departureSelection}><strong>Selected departure</strong> · {departureOffers[0].label.split(' | ')[0]}</p>}
+   {manifest?reservation:<BookingDate key={day??today} date={day??today} action={loadBookingDepartures.bind(null,operatorId)}>{reservation}</BookingDate>}
   </section>:undefined;
   // Index related rows once instead of rescanning every collection for every card.
   const peopleById=new Map(people.data.map(p=>[p.id,p])),bookingByOrder=new Map(bookings.data.map(b=>[b.order_id,b]));
@@ -179,7 +186,7 @@ export async function BookingsPanel({
    return <>
     <p>{parties.filter(party=>party.booking.checked_in_at).length} of {parties.length} {parties.length===1?'party':'parties'} checked in</p>
     {departure&&hasPermission(context.role,'bookings.create')&&<details className={`${agenda.summary} ${agenda.scan}`}><summary>Scan ticket</summary>
-     <p>Use a QR reader that types into this field, or paste the ticket code.</p>
+     <p>Scan the QR code or paste the ticket code.</p>
      <MutationForm action={checkInDepartureTicket.bind(null,operatorId,departure)}><label>Ticket code<input name="ticket" autoComplete="off" spellCheck={false} autoCapitalize="off" maxLength={64} required/></label><SubmitButton variant="primary">Check in ticket</SubmitButton></MutationForm>
     </details>}
     {creation}
@@ -215,8 +222,18 @@ export async function BookingsPanel({
         <SubmitButton variant="primary">Save changes</SubmitButton>
       </MutationForm>
     </>:undefined;
+   const payment=hasPermission(context.role,'payments.collect')&&order.collection_mode==='meeting_point'&&order.status==='confirmed'&&!orderPayments.length&&<BookingConfirmation size="standard" title="Record payment" confirmLabel="Record payment" message={`Record full payment of ${bookingAmount(order.total,order.currency)} as received for ${row.reference}? This records receipt; it does not charge a card.`}><MutationForm action={collectPayment.bind(null,operatorId,order.id)}><label className={styles.check}><input type="checkbox" name="received" value="yes" required/>I received the full {bookingAmount(order.total,order.currency)} at the meeting point</label><SubmitButton variant="primary">Record payment received</SubmitButton></MutationForm></BookingConfirmation>;
+   const checkIn=selected && booking?.status==='confirmed' && !booking.checked_in_at && booking.qr_token &&
+    singleItem?.status==='confirmed' && singleItem.departure_id && row.items[0]?.date===today &&
+    hasPermission(context.role,'bookings.create') ? <BookingConfirmation title="Check in guests?" confirmLabel="Check in"
+      message={`Check in ${row.name}’s party for ${row.items[0].time?.slice(0,5)} today?`}>
+      <MutationForm action={checkInDepartureParty.bind(null,operatorId,singleItem.departure_id,booking.id)} successMessage="Checked in.">
+        <input type="hidden" name="confirm" value="yes"/><SubmitButton variant="primary">Check in</SubmitButton>
+      </MutationForm>
+    </BookingConfirmation> : null;
    const actions=<>
-    {hasPermission(context.role,'payments.collect')&&order.collection_mode==='meeting_point'&&order.status==='confirmed'&&!orderPayments.length&&<BookingConfirmation size="standard" title="Record payment" confirmLabel="Record payment" message={`Record full payment of ${bookingAmount(order.total,order.currency)} as received for ${row.reference}? This records receipt; it does not charge a card.`}><MutationForm action={collectPayment.bind(null,operatorId,order.id)}><label className={styles.check}><input type="checkbox" name="received" value="yes" required/>I received the full {bookingAmount(order.total,order.currency)} at the meeting point</label><SubmitButton variant="primary">Record payment received</SubmitButton></MutationForm></BookingConfirmation>}
+    {!selected&&payment}
+
     {hasPermission(context.role,'bookings.cancel')&&['pending','awaiting_payment','paid','confirmed'].includes(order.status)&&<details className={styles.cancel}><summary>Cancel this booking</summary><BookingConfirmation destructive title="Cancel booking?" confirmLabel="Cancel booking" message={`Cancel ${row.reference} and release its reserved seats? Paid bookings are flagged for review; no refund is issued.`}><MutationForm action={cancelBooking.bind(null,operatorId,order.id)}><label>Cancellation reason<textarea name="reason" maxLength={500} required/></label><label className={styles.check}><input type="checkbox" name="confirm" value="yes" required/>Confirm cancellation and release these seats</label><SubmitButton variant="danger-outline">Cancel booking</SubmitButton><p>Paid bookings are flagged for refund review. This does not issue a refund.</p></MutationForm></BookingConfirmation></details>}
     {selected&&booking&&hasPermission(context.role,'bookings.delete')&&<>
       <hr/>
@@ -233,7 +250,7 @@ export async function BookingsPanel({
    const emailConfig = booking && selected && hasPermission(context.role,'integrations.manage') ? emailAdminStatus(operatorId) : null;
    const communications = <>
     <p>Ticket email: {deliveries.error?'Status unavailable':customerDelivery?emailOutcomeLabel(customerDelivery):'No delivery recorded'}</p>
-    {emailConfig && booking && <Link prefetch={false} href={`${root}/email?booking=${encodeURIComponent(booking.booking_reference)}`}>View email diagnostics</Link>}
+    {emailConfig && booking && <Link prefetch={false} href={`${root}/email?booking=${encodeURIComponent(booking.booking_reference)}`}>View email status</Link>}
    </>;
    const resend=booking && customerDelivery && emailConfig?.enabled && emailConfig.ready && canRetryEmail(customerDelivery) ?
       <MutationForm action={resendBookingRecipientEmail.bind(null,operatorId,booking.id,customerDelivery.id)}>
@@ -253,11 +270,17 @@ export async function BookingsPanel({
    const content=<BookingRecord operatorId={operatorId} row={row} detailHref={detailHref}
      actions={!booking?actions:undefined} holdNotes={!booking?holdNotes:undefined}/>;
    return {id:order.id,status:row.status,searchText:[row.name,row.reference,row.email,row.phone].filter(Boolean).join(' '),content,
-    active:selected,detail:selected?<BookingRecord operatorId={operatorId} row={row} selected actions={<>{resend}{actions}</>} edit={edit}
+    active:selected,detail:selected?<BookingRecord operatorId={operatorId} row={row} selected
+      quickActions={checkIn||payment ? <div className={styles.quickActions}>{checkIn}
+        {payment&&<details><summary data-admin-action="secondary">Record payment</summary>{payment}</details>}
+      </div> : null} actions={<>{resend}{actions}</>} edit={edit}
       communications={communications} history={timeline} listHref={listHref}
       qr={booking?.qr_token?<BookingQr token={booking.qr_token}/>:undefined}
       holdNotes={holdNotes}/>:undefined};
 
   });
-  return <BookingsWorkspace operatorId={operatorId} today={today} day={day} email={searchEmail} selectedBooking={selectedBooking} entries={entries} listHref={listHref} creation={creation} canCreate={hasPermission(context.role,'bookings.create')} serverSearch={{query,status:searchStatus,page:searchResult?.page??1,total:searchResult?.total??entries.length,pageSize:25}} limited={orders.count===null||orders.count>orders.data.length} result={result?messages[result]??messages.error:undefined}/>;
+  return <BookingsWorkspace overview={!creating&&!selectedBooking&&!day&&!query&&!searchEmail&&searchStatus==='all'&&pageNumber===1 ?
+    <Suspense fallback={<p role="status">Loading today’s overview…</p>}>
+      <BookingsToday operatorId={operatorId} day={today} clock={clock} payments={hasPermission(context.role,'payments.collect')}/>
+    </Suspense> : null} operatorId={operatorId} today={today} day={day} email={searchEmail} selectedBooking={selectedBooking} entries={entries} listHref={listHref} creation={creation} canCreate={hasPermission(context.role,'bookings.create')} serverSearch={{query,status:searchStatus,page:searchResult?.page??1,total:searchResult?.total??entries.length,pageSize:25}} limited={orders.count===null||orders.count>orders.data.length} result={result?messages[result]??messages.error:undefined}/>;
 }
