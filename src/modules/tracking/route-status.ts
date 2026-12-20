@@ -31,7 +31,15 @@ export function routePublicStatus(data: Awaited<ReturnType<typeof readPublicMap>
   };
 }
 
-export type RouteStatus = ReturnType<typeof routePublicStatus>;
+export type RouteStatus = ReturnType<typeof routePublicStatus> & {
+  // Only a current relay event can confirm a stationary public stop.
+  parkedStopId?: string;
+  trackingHoursOpen?: true;
+};
+
+export function isStationaryTracking(status: RouteStatus) {
+  return !status.closed && status.stopped && !!(status.position || (status.lastKnown && status.parkedStopId));
+}
 
 export function expireRouteStatus(status: RouteStatus, now = Date.now(), disconnected = false): RouteStatus {
   const observed = status.position ?? status.lastKnown;
@@ -39,6 +47,8 @@ export function expireRouteStatus(status: RouteStatus, now = Date.now(), disconn
   const position = !disconnected && age >= 0 && age < routeLivePositionMs ? status.position : null;
   return {
     ...status,
+    parkedStopId: undefined,
+    trackingHoursOpen: undefined,
     position,
     lastKnown: !position && retainFix(age, status.closed) ? observed : null,
     stopped: !!observed && retainFix(age, status.closed) && status.stopped,

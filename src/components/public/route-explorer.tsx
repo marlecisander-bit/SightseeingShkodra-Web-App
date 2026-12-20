@@ -11,12 +11,12 @@ import { ProductBookingLink } from './product-booking-link';
 import { plannerClock, type DayPlannerData } from '@/modules/content/day-planner';
 import type { StopPhotos } from '@/modules/content/stop-photos';
 import { nearbyBoardingAccuracy, routeBoarding, routeItinerary, walkingBoarding, walkingToNearestStop, type RoutePlace } from '@/modules/tracking/route-itinerary';
-import { expireRouteStatus, routeStatusDeadline, type RouteStatus } from '@/modules/tracking/route-status';
+import { expireRouteStatus, isStationaryTracking, routeStatusDeadline, type RouteStatus } from '@/modules/tracking/route-status';
 import { bookYourDay, safeWebsiteImage, sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
 import type { MeetingPoint } from '@/modules/booking/meeting-point';
 import { mapForPublicOffer, type Coordinate, type PublishedMap } from '@/modules/tracking/published-map';
 import type { BookableProduct } from '@/modules/booking/products';
-import { currentService, departureSummary, routeProgress, type Schedule, type Operation } from '@/modules/tracking/route-service';
+import { currentService, departureSummary, routeProgress, serviceLabel, type Schedule, type Operation } from '@/modules/tracking/route-service';
 import { Map, MapBoundary, paintMap } from './route-basemap';
 import styles from './route-explorer.module.css';
 
@@ -71,7 +71,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
     ? currentService(schedule,live,checkedAt) : undefined, [departure, schedule, planner.product?.slug, live, checkedAt]);
   const operation = demo?.operation ?? service?.operation ?? 'unknown';
   const noServiceToday = showDepartures && schedule?.slots.length===0 && operation==='unknown';
-  const operationLabel = noServiceToday ? 'No service today' : {active:'Tour in progress',inactive:'Off service',completed:'Tour completed',unknown:'Service unconfirmed'}[operation];
+  const operationLabel = serviceLabel(operation, live, noServiceToday);
   const [scheduleLoaded, setScheduleLoaded] = useState(!!demo || planner.times !== null);
   const observedAt = live.observedAt;
   const selectedIndex = stops.findIndex(stop => stop.id === selection);
@@ -116,12 +116,14 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
   const canvasSelection = panel === 'stop' || panel === 'boarding' ? selection :
     !panel && infoStop?.id === inspectedStopId ? infoIsBoarding && boarding.coordinate ? 'boarding' : inspectedStopId : null;
 
-  const vanStatus = live.closed ? 'Tracking is outside scheduled operating hours.' :
+  const stationary = canTrack && !trackingError && isStationaryTracking(live);
+  const trackingLive = !!vehicle || stationary;
+  const vanStatus = stationary ? 'Live tracking · Van stopped' : live.closed ? 'Tracking is outside scheduled operating hours.' :
     vehicle ? live.stopped ? 'Van stopped' : operation==='active' && movementLabel ? movementLabel : live.journey?.phase==='EN_ROUTE' ? 'Vehicle moving' : 'Van location live' :
     lastKnownVehicle ? live.stopped ? 'Last known position · Van was stopped' : 'Last known position · GPS delayed' :
     observedAt ? 'GPS update delayed' : 'Live location unavailable';
-  const gpsLabel = vehicle ? live.stopped ? 'Van stopped' : 'Live GPS' :
-    lastKnownVehicle ? live.stopped && gpsStream ? 'Last seen at stop' : 'Last known position' :
+  const gpsLabel = stationary ? 'Live tracking' : vehicle ? 'Live GPS' :
+    lastKnownVehicle ? 'Last known position' :
     observedAt ? 'GPS update delayed' : live.closed ? 'GPS off' : 'GPS unavailable';
   const lastKnownTime = useMemo(() => observedAt ? new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second:'2-digit', hourCycle:'h23', timeZone: 'Europe/Tirane',
@@ -361,14 +363,14 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
           </button>
         </div>
         <span className={styles.visuallyHidden} role="status">{publicT(gpsLabel)}</span>
-        <button className={styles.signal} aria-expanded={panel==='tracking'} type="button" onClick={() => show('tracking')} data-live={!!vehicle}>
-          <span>{publicT(gpsLabel)} {!vehicle && lastKnownTime && <time dateTime={observedAt ?? undefined}>{lastKnownTime}</time>}</span>
+        <button className={styles.signal} aria-expanded={panel==='tracking'} type="button" onClick={() => show('tracking')} data-live={trackingLive}>
+          <span>{publicT(gpsLabel)} {!trackingLive && lastKnownTime && <time dateTime={observedAt ?? undefined}>{lastKnownTime}</time>}</span>
           <span>{publicT(operationLabel)} ›</span>
         </button>
       </header>}
       <div className={styles.map}>
         {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops progress={stopProgress} parkedAt={vehicle && (live.stopped || currentStop) ? [vehicle.lat, vehicle.lng] :
-          gpsStream && lastKnownVehicle && live.stopped ? [lastKnownVehicle.lat,lastKnownVehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
+          stationary && lastKnownVehicle ? [lastKnownVehicle.lat,lastKnownVehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose}
           onDismissStop={() => setInspectedStopId(null)}
           stopPopup={popupOpen && <>
@@ -434,11 +436,12 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
           </>}
           {panel === 'tracking' && <><h2><PublicText text={"Tracking details"}/></h2>
             <p role="status"><PublicText text={vanStatus}/></p>
+            {stationary && <p><PublicText text="The map updates automatically when the van moves again."/></p>}
             <p>{publicT(operationLabel)}{!demo && ' · AB429XB'}</p>
 
             {trackingError && !staticMap && !demo && <button type="button" onClick={()=>refreshTracking.current?.()}>{publicT('Retry tracking')}</button>}
-            {lastKnownTime && <p className={styles.trackingTime}><PublicText text={"Last GPS update at "}/>{lastKnownTime}<PublicText text={", Shkodra time."}/></p>}
-            {vehicle && eta && <p>{publicT('Estimated van arrival')} · {publicT(nextStop?.name ?? 'Next stop')} · {publicT(eta)}</p>}
+            {!stationary && lastKnownTime && <p className={styles.trackingTime}><PublicText text={"Last GPS update at "}/>{lastKnownTime}<PublicText text={", Shkodra time."}/></p>}
+            {!stationary && vehicle && eta && <p>{publicT('Estimated van arrival')} · {publicT(nextStop?.name ?? 'Next stop')} · {publicT(eta)}</p>}
           </>}
           {panel === 'departures' && showDepartures && <>
             <h2 id="journey-departures"><PublicText text={content['routePage.departures'] || 'Departures'}/></h2>

@@ -8,6 +8,16 @@ export type Slot = { time: string; state: 'Available' | 'Fully booked' | 'Bookin
 export type Service = { version: number; slot: string; operation: Operation; checkedAt: number };
 export type Schedule = { slug: string; date: string; slots: Slot[]; nextDay?: { date: string; time: string }; service?: Service };
 
+// Operating hours alone do not confirm a departure. Keep this label
+// separate from tour progress and arrival estimates.
+export function serviceLabel(operation: Operation, live: RouteStatus, noServiceToday: boolean) {
+  if (noServiceToday) return 'No service today';
+  if (operation === 'completed') return 'Tour completed';
+  if (live.closed || operation === 'inactive') return 'Off service';
+  if (operation === 'active') return 'Tour in progress';
+  return live.trackingHoursOpen ? 'Within operating hours' : 'Service unconfirmed';
+}
+
 export function departureSummary(schedule: Schedule | null) {
   const next = schedule?.slots.find(slot => slot.state !== 'Departed');
   const message = !schedule ? 'Timetable unavailable' : next ? 'Next departure' :

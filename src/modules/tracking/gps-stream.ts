@@ -18,7 +18,8 @@ export function streamStatus(version: RouteStatus['mapVersion'], event: Record<s
   const stopId = delayed && version != null && now - recorded < 7_200_000 &&
     parked && typeof parked === 'object' && !Array.isArray(parked) && Object.hasOwn(parked, String(version))
     ? (parked as Record<string, unknown>)[String(version)] : null;
-  const coordinate = typeof stopId === 'string' && stopId ? stops.find(stop => stop.id === stopId)?.coordinate : undefined;
+  const stop = typeof stopId === 'string' && stopId ? stops.find(stop => stop.id === stopId) : undefined;
+  const coordinate = stop?.coordinate;
   const lastKnown = coordinate && delayed ? {
     vehicleId: 'public-van', lat: coordinate[0], lng: coordinate[1], updatedAt: new Date(recorded).toISOString(),
   } : null;
@@ -28,6 +29,9 @@ export function streamStatus(version: RouteStatus['mapVersion'], event: Record<s
   const journey = candidate && !candidate.unavailable && candidate.lastObservationAt === position?.updatedAt &&
     candidate.confidence?.position === 'live' && Date.parse(candidate.statusValidUntil ?? '') > now ? candidate : null;
   return { mapVersion: version, position, closed: event.state === 'closed', lastKnown,
+    // The relay checks hours on each report and caps its lease at closing time.
+    ...(valid || delayed ? { trackingHoursOpen: true as const } : {}),
+    ...(lastKnown && stop ? { parkedStopId: stop.id } : {}),
     observedAt: delayed ? new Date(recorded).toISOString() : position?.updatedAt ?? null,
     stopped: !!lastKnown || journey?.phase === 'PARKED', movement: journey?.movement ?? null, eta: routeEta(journey), journey };
 }

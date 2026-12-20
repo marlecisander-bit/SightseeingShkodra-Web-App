@@ -555,7 +555,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     if (!map.current) return;
     const docked = parkedAt;
     const point: Coordinate = docked ?? [displayed.lat, displayed.lng];
-    const label = publicCopy(locale,vehicle ? 'Live sightseeing van' : docked ? 'Last seen at stop' : 'Sightseeing van, GPS updates unavailable');
+    const label = publicCopy(locale,docked && !vehicle ? 'Van stopped' : vehicle ? 'Live sightseeing van' : 'Sightseeing van, GPS updates unavailable');
     if (!van.current) {
       const icon = document.createElement('img');
       icon.dataset.vanIcon = '';
@@ -573,7 +573,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     if (vehicle && !docked) vanDirection.current = routeVehicleDirection(vanDirection.current, vehicle);
     if (icon) {
       icon.toggleAttribute('data-docked', Boolean(docked));
-      icon.toggleAttribute('data-stale', !vehicle);
+      icon.toggleAttribute('data-stale', !vehicle && !docked);
       icon.alt = label;
       if (vehicle) icon.title = label;
       else icon.removeAttribute('title');
