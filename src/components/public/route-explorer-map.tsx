@@ -553,9 +553,9 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       return;
     }
     if (!map.current) return;
-    const docked = vehicle ? parkedAt : undefined;
+    const docked = parkedAt;
     const point: Coordinate = docked ?? [displayed.lat, displayed.lng];
-    const label = publicCopy(locale,vehicle ? 'Live sightseeing van' : 'Sightseeing van, GPS updates unavailable');
+    const label = publicCopy(locale,vehicle ? 'Live sightseeing van' : docked ? 'Last seen at stop' : 'Sightseeing van, GPS updates unavailable');
     if (!van.current) {
       const icon = document.createElement('img');
       icon.dataset.vanIcon = '';
@@ -579,12 +579,12 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       else icon.removeAttribute('title');
       if (numberedStops) {
         // Rotate inside Leaflet's positioning layer. Mirror westbound artwork to keep wheels down.
-        const bearing = vanDirection.current?.bearing;
+        const bearing = docked ? null : vanDirection.current?.bearing;
         if (bearing != null) {
           icon.style.transform = bearing > 180
             ? `rotate(${bearing - 270}deg) scaleX(-1)`
             : `rotate(${bearing - 90}deg)`;
-        } else if (vehicle && !docked) icon.style.removeProperty('transform');
+        } else if (vehicle || docked) icon.style.removeProperty('transform');
       } else if (vehicle) {
         const bearing = !docked && vanDirection.current?.fix.updatedAt === vehicle.updatedAt ? vanDirection.current?.bearing : null;
         icon.style.rotate = bearing == null ? '' : `${bearing - 270}deg`;

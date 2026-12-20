@@ -120,7 +120,9 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
     vehicle ? live.stopped ? 'Van stopped' : operation==='active' && movementLabel ? movementLabel : live.journey?.phase==='EN_ROUTE' ? 'Vehicle moving' : 'Van location live' :
     lastKnownVehicle ? live.stopped ? 'Last known position · Van was stopped' : 'Last known position · GPS delayed' :
     observedAt ? 'GPS update delayed' : 'Live location unavailable';
-  const gpsLabel = vehicle?'Live GPS':lastKnownVehicle?'Last known position':observedAt?'GPS update delayed':live.closed?'GPS off':'GPS unavailable';
+  const gpsLabel = vehicle ? live.stopped ? 'Van stopped' : 'Live GPS' :
+    lastKnownVehicle ? live.stopped && gpsStream ? 'Last seen at stop' : 'Last known position' :
+    observedAt ? 'GPS update delayed' : live.closed ? 'GPS off' : 'GPS unavailable';
   const lastKnownTime = useMemo(() => observedAt ? new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second:'2-digit', hourCycle:'h23', timeZone: 'Europe/Tirane',
   }).format(new Date(observedAt)) : null, [locale, observedAt]);
@@ -133,7 +135,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
       const stream = subscribeGps(initialStatus.mapVersion, (status, failed) => {
         setData(current => ({ ...current, status }));
         setTrackingError(failed);
-      });
+      }, stops);
       refreshTracking.current = stream.refresh;
       return () => { refreshTracking.current = null; stream.dispose(); };
     }
@@ -188,7 +190,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('online', refresh);
     };
-  }, [demo, initialStatus.mapVersion, preview, staticMap, departure, routeVersion]);
+  }, [demo, initialStatus.mapVersion, preview, staticMap, departure, routeVersion, stops]);
 
   useEffect(() => {
     if (staticMap || (gpsStream && !demo)) return;
@@ -365,7 +367,8 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
         </button>
       </header>}
       <div className={styles.map}>
-        {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops progress={stopProgress} parkedAt={vehicle && (live.stopped || currentStop) ? [vehicle.lat, vehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
+        {preview ? <p className={styles.loading}>Map and live tracking are disabled in this saved draft preview.</p> : <MapBoundary><Map numberedStops progress={stopProgress} parkedAt={vehicle && (live.stopped || currentStop) ? [vehicle.lat, vehicle.lng] :
+          gpsStream && lastKnownVehicle && live.stopped ? [lastKnownVehicle.lat,lastKnownVehicle.lng] : undefined} showRouteDirection routes={routes} stops={stops} pois={pois} boarding={boarding} vehicle={vehicle} lastKnownVehicle={lastKnownVehicle} findVehicle={findVehicle} followingVan={followingVan} onManualView={() => setFollowingVan(false)}
           selected={canvasSelection} visitor={visitor} centerVisitor={panel === 'location'} locationTarget={locationTarget} reset={reset} onSelect={choose}
           onDismissStop={() => setInspectedStopId(null)}
           stopPopup={popupOpen && <>

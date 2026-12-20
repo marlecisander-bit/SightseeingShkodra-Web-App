@@ -1,10 +1,10 @@
 import type { RouteStatus } from './route-status';
 import {parseJourney} from './journey-contract';
-import { routeEta, routeLivePositionMs } from './route-itinerary';
+import { routeEta, routeLivePositionMs, type RouteStop } from './route-itinerary';
 
 export const gpsStream = process.env.NEXT_PUBLIC_GPS_RELAY_URL?.trim();
 
-export function streamStatus(version: RouteStatus['mapVersion'], event: Record<string, unknown>, now = Date.now()): RouteStatus {
+export function streamStatus(version: RouteStatus['mapVersion'], event: Record<string, unknown>, now = Date.now(), stops: readonly RouteStop[] = []): RouteStatus {
   const { lat, lng, recorded, until } = event;
   const current = typeof recorded === 'number' && recorded <= now && now - recorded <= 86400000 &&
     typeof until === 'number' && until > now && until <= now + 6000;
@@ -13,17 +13,26 @@ export function streamStatus(version: RouteStatus['mapVersion'], event: Record<s
     typeof lat === 'number' && Math.abs(lat) <= 90 && typeof lng === 'number' && Math.abs(lng) <= 180;
   const position = valid ? { vehicleId: 'public-van', lat, lng, updatedAt: new Date(recorded).toISOString() } : null;
   const selected = version ?? event.defaultVersion;
+  // A delayed observation can identify a published stop, but never a live fix.
+  const parked = event.parkedStops;
+  const stopId = delayed && version != null && now - recorded < 7_200_000 &&
+    parked && typeof parked === 'object' && !Array.isArray(parked) && Object.hasOwn(parked, String(version))
+    ? (parked as Record<string, unknown>)[String(version)] : null;
+  const coordinate = typeof stopId === 'string' && stopId ? stops.find(stop => stop.id === stopId)?.coordinate : undefined;
+  const lastKnown = coordinate && delayed ? {
+    vehicleId: 'public-van', lat: coordinate[0], lng: coordinate[1], updatedAt: new Date(recorded).toISOString(),
+  } : null;
   const journeys = event.journeys;
   const candidate = position && selected != null && journeys && typeof journeys === 'object'
     ? parseJourney((journeys as Record<string,unknown>)[String(selected)]) : null;
   const journey = candidate && !candidate.unavailable && candidate.lastObservationAt === position?.updatedAt &&
     candidate.confidence?.position === 'live' && Date.parse(candidate.statusValidUntil ?? '') > now ? candidate : null;
-  return { mapVersion: version, position, closed: event.state === 'closed', lastKnown: null,
+  return { mapVersion: version, position, closed: event.state === 'closed', lastKnown,
     observedAt: delayed ? new Date(recorded).toISOString() : position?.updatedAt ?? null,
-    stopped: journey?.phase === 'PARKED', movement: journey?.movement ?? null, eta: routeEta(journey), journey };
+    stopped: !!lastKnown || journey?.phase === 'PARKED', movement: journey?.movement ?? null, eta: routeEta(journey), journey };
 }
 
-export function subscribeGps(version: RouteStatus['mapVersion'], update: (status: RouteStatus, failed: boolean) => void) {
+export function subscribeGps(version: RouteStatus['mapVersion'], update: (status: RouteStatus, failed: boolean) => void, stops: readonly RouteStop[] = []) {
   let source: EventSource | undefined;
   let timer: ReturnType<typeof setTimeout>;
   function clear() {
@@ -55,7 +64,7 @@ export function subscribeGps(version: RouteStatus['mapVersion'], update: (status
         clearTimeout(timer);
         try {
           const event = JSON.parse(data);
-          const status = streamStatus(version, event);
+          const status = streamStatus(version, event, Date.now(), stops);
           update(status, !status.closed && !status.observedAt);
           if (!status.position && status.observedAt) timer = setTimeout(clear, Math.max(0, event.until - Date.now()));
           if (status.position) timer = setTimeout(clear, Math.max(0, Math.min(event.until, event.recorded + routeLivePositionMs) - Date.now()));

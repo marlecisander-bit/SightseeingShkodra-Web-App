@@ -301,6 +301,7 @@ No departures available. Choose another date.¦Nessuna partenza disponibile. Sce
 Prices for the selected passenger categories have not been configured yet. Please contact the operator.¦I prezzi per le categorie di passeggeri selezionate non sono ancora disponibili. Contatta l’operatore.¦Für die ausgewählten Fahrgastkategorien sind noch keine Preise hinterlegt. Bitte kontaktiere den Veranstalter.¦Los precios de las categorías de pasajeros seleccionadas aún no están configurados. Contacta con el operador.
 Tracking is outside scheduled operating hours.¦Il tracciamento non è attivo fuori dagli orari di servizio.¦Die Ortung ist außerhalb der planmäßigen Betriebszeiten nicht aktiv.¦El seguimiento no está activo fuera del horario de servicio.
 Van location live¦Posizione del minibus in tempo reale¦Live-Standort des Minibusses¦Ubicación del minibús en directo
+Last seen at stop¦Ultima posizione alla fermata¦Zuletzt an Haltestelle¦Última ubicación en parada
 Van stopped¦Veicolo fermo¦Fahrzeug steht¦Vehículo detenido
 Last known position · Van was stopped¦Ultima posizione nota · Veicolo fermo al rilevamento¦Letzte bekannte Position · Fahrzeug stand beim letzten Signal¦Última ubicación conocida · El vehículo estaba detenido
 Last known position · GPS delayed¦Ultima posizione nota · GPS in ritardo¦Letzte bekannte Position · GPS verzögert¦Última ubicación conocida · GPS con retraso
