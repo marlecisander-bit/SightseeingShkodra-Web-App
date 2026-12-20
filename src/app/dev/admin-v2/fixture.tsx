@@ -3,7 +3,7 @@ import {useState,type ReactNode} from 'react';
 import {usePathname,useSearchParams,useRouter} from 'next/navigation';
 import fixtureStyles from './fixture.module.css';
 import {AdminShellView} from '@/app/admin/admin-shell';
-import {OverviewPanel} from '@/app/admin/overview-panel';
+import {OverviewPanel} from '../../../../tests/helpers/retired-dashboard/overview-panel';
 import {NotificationContext,NotificationCenter} from '@/app/admin/notifications';
 import {AdminSectionContext} from '@/app/admin/admin-workspace-context';
 import {WebsiteEngagementFixture} from './website-engagement-fixture';
