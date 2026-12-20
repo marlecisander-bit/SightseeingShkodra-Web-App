@@ -1,6 +1,4 @@
-import {Suspense} from 'react';
 import {BookingDate} from './booking-date';
-import {BookingsToday} from './bookings-today';
 import {randomUUID} from 'node:crypto';
 import Link from 'next/link';
 import {createSessionClient} from '@/modules/identity/supabase-server';
@@ -54,7 +52,6 @@ export async function BookingsPanel({
   if(operator.error)return unavailable('Booking dates are temporarily unavailable.');
   const now=new Date();
   let today:string;try{today=new Intl.DateTimeFormat('en-CA',{timeZone:operator.data.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);}catch{return unavailable('Booking dates are temporarily unavailable.');}
-  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:operator.data.timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
   const bookingDay=day??(creating&&!manifest ? today : undefined);
   let departureChoices = client.from('departures').select('id,product_id,service_date,start_time')
     .eq('operator_id', operatorId).eq('status', 'scheduled');
@@ -279,8 +276,5 @@ export async function BookingsPanel({
       holdNotes={holdNotes}/>:undefined};
 
   });
-  return <BookingsWorkspace overview={!creating&&!selectedBooking&&!day&&!query&&!searchEmail&&searchStatus==='all'&&pageNumber===1 ?
-    <Suspense fallback={<p role="status">Loading today’s overview…</p>}>
-      <BookingsToday operatorId={operatorId} day={today} clock={clock} payments={hasPermission(context.role,'payments.collect')}/>
-    </Suspense> : null} operatorId={operatorId} today={today} day={day} email={searchEmail} selectedBooking={selectedBooking} entries={entries} listHref={listHref} creation={creation} canCreate={hasPermission(context.role,'bookings.create')} serverSearch={{query,status:searchStatus,page:searchResult?.page??1,total:searchResult?.total??entries.length,pageSize:25}} limited={orders.count===null||orders.count>orders.data.length} result={result?messages[result]??messages.error:undefined}/>;
+  return <BookingsWorkspace operatorId={operatorId} today={today} day={day} email={searchEmail} selectedBooking={selectedBooking} entries={entries} listHref={listHref} creation={creation} canCreate={hasPermission(context.role,'bookings.create')} serverSearch={{query,status:searchStatus,page:searchResult?.page??1,total:searchResult?.total??entries.length,pageSize:25}} limited={orders.count===null||orders.count>orders.data.length} result={result?messages[result]??messages.error:undefined}/>;
 }

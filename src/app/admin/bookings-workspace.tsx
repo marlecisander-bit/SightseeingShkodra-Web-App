@@ -10,7 +10,7 @@ import styles from './bookings.module.css';
 const subscribe=()=>()=>{};
 const clientReady=()=>true,serverReady=()=>false;
 export type BookingEntry={id:string;status:string;searchText:string;content:ReactNode;active?:boolean;detail?:ReactNode};
-export function BookingsWorkspace({overview,operatorId,today,day,email,selectedBooking,entries,listHref:backHref,creation,canCreate,result,limited,serverSearch}:{overview?:ReactNode;operatorId:string;today:string;day?:string;email?:string;selectedBooking?:string;entries:BookingEntry[];listHref?:string;creation?:ReactNode;canCreate:boolean;result?:string;limited:boolean;serverSearch?:{query:string;status:string;page:number;total:number;pageSize:number}}){
+export function BookingsWorkspace({operatorId,today,day,email,selectedBooking,entries,listHref:backHref,creation,canCreate,result,limited,serverSearch}:{operatorId:string;today:string;day?:string;email?:string;selectedBooking?:string;entries:BookingEntry[];listHref?:string;creation?:ReactNode;canCreate:boolean;result?:string;limited:boolean;serverSearch?:{query:string;status:string;page:number;total:number;pageSize:number}}){
  const ready=useSyncExternalStore(subscribe,clientReady,serverReady);
  const [search,setSearch]=useState(serverSearch?.query??''),[status,setStatus]=useState<BookingListStatus>((serverSearch?.status as BookingListStatus)??'all');
  const root=`/admin/${encodeURIComponent(operatorId)}`,base=`${root}/bookings`;
@@ -29,7 +29,6 @@ export function BookingsWorkspace({overview,operatorId,today,day,email,selectedB
    {canCreate&&!selectedBooking&&<AdminActionLink variant="primary" data-inline-new-booking href={`${base}?${new URLSearchParams({...(day?{date:day}:{}),create:'1'})}#new-booking`}><AdminIcon name="ticket" size={18}/>New booking</AdminActionLink>}
   </header>
   {result&&<p role="status" className={styles.notice}>{result}</p>}
-  {overview}
   {serverSearch?<Form action={base} prefetch={false} className={styles.serverControls} key={[serverSearch.query,serverSearch.status,day,email].join(':')}>
    <label className={styles.search}><AdminIcon name="search" size={18}/><span className={styles.sr}>Search bookings</span><input id="booking-search" name="q" type="search" maxLength={200} defaultValue={serverSearch.query} placeholder="Search guest or reference"/></label>
    <AdminButton variant="secondary" type="submit" className={styles.searchSubmit}><AdminIcon name="search" size={18}/><span className={styles.sr}>Search</span></AdminButton>
