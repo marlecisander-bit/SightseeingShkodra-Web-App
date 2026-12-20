@@ -68,7 +68,7 @@ export function BookingPushDevice({settings,request,onChanged}:{settings:Setting
  else if(wrongOrigin)action=<><p>Open your usual Admin address to enable alerts.</p><a className={styles.setupButton} href={`${settings.siteOrigin}/admin`}>Open Admin</a></>;
  else if(problem==='INSTALL_REQUIRED')action=<p>Tap Share, then Add to Home Screen. Keep Open as Web App on and tap Add. Open the new icon to enable alerts.</p>;
  else if(problem==='UNSUPPORTED')action=<p>Alerts are unavailable in this browser. Use the installed iPhone app or a supported browser.</p>;
- else if(permission==='denied')action=<p>In iPhone Settings, open Notifications and allow alerts for Shkodra Admin. Then return here.</p>;
+ else if(permission==='denied')action=<p>Allow Shkodra Admin notifications in iPhone Settings, then return here.</p>;
  else if(errorCode==='UNAUTHENTICATED')action=<><p>Sign in again to reconnect alerts.</p><a className={styles.setupButton} href={'/auth/sign-in?next='+encodeURIComponent(window.location.pathname+window.location.search)}>Sign in</a></>;
  else if(!settings.publicKey)action=<p>Alerts are temporarily unavailable. Your bookings are still saved.</p>;
  else if(!registered)action=<button className={styles.setupButton} type="button" disabled={!!busy} onClick={()=>void enable()}>{busy==='enable'?'Connecting…':errorCode||problem?'Fix alerts':'Enable booking alerts'}</button>;
