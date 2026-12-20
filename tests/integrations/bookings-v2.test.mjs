@@ -26,7 +26,7 @@ function fixture({role='owner',capTable,failedTable,orderCount=1,paid=false,allo
   if(table==='search_admin_orders_v1')return new Response(JSON.stringify({ids:['order-1'],total:orderCount,page:init.body?JSON.parse(init.body).p_page:1,pageSize:25}),{status:200,headers:{'content-type':'application/json'}});
   if(url.pathname.includes('/rpc/')){if(!allowRpc)throw Error('Unexpected RPC during reading');return new Response(JSON.stringify(table==='admin_product_setup_batch_v1'?{'product-1':{blockers:null,categories:{adult:{min:13,max:null,price:6000},child:{min:3,max:12,price:3000},infant:{min:0,max:2,price:0}}}}:table==='read_operations_calendar_v1'?{days:[],categories:{}}:null),{status:200,headers:{'content-type':'application/json'}});}
   const count=table===capTable?1001:table==='orders'?orderCount:Array.isArray(data[table])?data[table].length:1;
-  let body=data[table];if(table==='bookings'&&url.searchParams.get('select')==='order_id')body={order_id:'order-1'};
+  let body=data[table];if(table==='bookings'&&url.searchParams.get('select')==='order_id,qr_token')body={order_id:'order-1',qr_token:null};
   return new Response(JSON.stringify(table===failedTable?{message:'Do not expose private service error'}:body),{status:table===failedTable?500:200,headers:{'content-type':'application/json','content-range':`0-0/${count}`}});
  }}});
  globalThis.bookingFixture={client,authorize:async(id,p)=>{checks.push(p);if(!hasPermission(role,p))throw Error('FORBIDDEN');return {operatorId:id,role,staffProfileId:'synthetic-staff'};}};
@@ -34,6 +34,9 @@ function fixture({role='owner',capTable,failedTable,orderCount=1,paid=false,allo
 }
 test('list uses only scoped SELECTs and the read-only search RPC; no preparation or communications',async()=>{
  const f=fixture(),view=await BookingsPanel({operatorId:op});
+ for(const call of f.calls.filter(c=>['bookings','booking_items'].includes(c.table))){
+  assert.doesNotMatch(call.url.searchParams.get('select'),/qr_token|passenger_snapshot/);
+ }
  assert.equal(view.props.entries.length,1);assert.equal(view.props.entries[0].content.props.row.items[0].seats,2);
  assert.deepEqual(f.checks,['bookings.read','bookings.read']);assert.ok(f.calls.every(c=>c.method==='GET'||c.table==='search_admin_orders_v1'));assert.equal(f.calls.filter(c=>c.table==='search_admin_orders_v1').length,1);
  assert.ok(!f.calls.some(c=>['inventory_holds','notification_deliveries'].includes(c.table)));
@@ -42,6 +45,7 @@ test('list uses only scoped SELECTs and the read-only search RPC; no preparation
 });
 test('canonical detail scopes booking ID, loads existing communications and retains authoritative stored amounts',async()=>{
  const f=fixture({paid:true}),view=await BookingsPanel({operatorId:op,booking});
+ assert.ok(f.calls.some(c=>c.table==='booking_items'&&c.url.searchParams.get('order_id')==='eq.order-1'&&c.url.searchParams.get('select').includes('passenger_snapshot')));
  const entry=view.props.entries[0];
  assert.equal(entry.active,true);
  assert.equal(entry.detail.props.selected,true);
@@ -135,8 +139,8 @@ test('Tours incomplete schedule enumeration fails closed instead of presenting a
  for(const capTable of ['service_schedules','products']){fixture({allowRpc:true,capTable});const result=await CalendarPanel({operatorId:op});assert.equal(result.props.children[1].props.role,'alert');assert.match(result.props.children[1].props.children,/unavailable/i);}
 });
 test('departure history reads never prepare service dates and navigation preserves query-based views',()=>{
- const history=readFileSync(new URL('../../src/app/admin/departures-panel.tsx',import.meta.url),'utf8');assert.doesNotMatch(history,/await prepareServiceDate|ensure_schedule_date/);assert.doesNotMatch(history,/loadDepartureDate/);assert.doesNotMatch(history,/bookings\?create=1/);assert.match(history,/departures\?view=calendar/);
- const overview=readFileSync(new URL('../../src/app/admin/overview-panel.tsx',import.meta.url),'utf8');
+ const history=readFileSync(new URL('../../src/app/admin/[operatorId]/(workspace)/departures/page.tsx',import.meta.url),'utf8');assert.doesNotMatch(history,/await prepareServiceDate|ensure_schedule_date/);assert.doesNotMatch(history,/loadDepartureDate/);assert.doesNotMatch(history,/bookings\?create=1/);assert.ok(history.includes("redirect(root+'/products'"));
+ const overview=readFileSync(new URL('../helpers/retired-dashboard/overview-panel.tsx',import.meta.url),'utf8');
  assert.doesNotMatch(overview,/bookings\?create=1/);
  const navigation=readFileSync(new URL('../../src/app/admin/admin-navigation.tsx',import.meta.url),'utf8');assert.match(navigation,/url.search/);
 });

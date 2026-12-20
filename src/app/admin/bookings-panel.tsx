@@ -83,10 +83,12 @@ export async function BookingsPanel({
     }):{};
   const ordersQuery=client.from('orders').select('id,customer_id,status,total,currency,collection_mode').eq('operator_id',operatorId).order('created_at',{ascending:false}).order('id',{ascending:false});
   let selectedOrderId:string|undefined;
+  let selectedToken:string|null=null;
   if(selectedBooking){
-    const selected=await client.from('bookings').select('order_id').eq('operator_id',operatorId).eq('id',selectedBooking).maybeSingle();
+    const selected=await client.from('bookings').select('order_id,qr_token').eq('operator_id',operatorId).eq('id',selectedBooking).maybeSingle();
     if(selected.error)return unavailable('Booking is temporarily unavailable.');
     selectedOrderId=selected.data?.order_id;
+    selectedToken=selected.data?.qr_token??null;
   }
   const requestedIds=[...new Set(selectedBooking?[...(searchResult?.ids??[]),...(selectedOrderId?[selectedOrderId]:[])]:
     manifest?manifestItems.data.map(item=>item.order_id):searchResult!.ids)];
@@ -98,19 +100,19 @@ export async function BookingsPanel({
   const pageBound=(searchResult?.pageSize??25)+1;
   const customerIds=[...new Set(orders.data.map(o=>o.customer_id))];
   const none={data:[],error:null,count:0};
-  const [people, bookings, items, payments] = await Promise.all([
+  const listIds=ids.filter(id=>id!==selectedOrderId);
+  const [people, bookings, items, payments, details] = await Promise.all([
     customerIds.length?client.from("customers").select("id,name,email,phone",customerIds.length>pageBound?{count:"exact"}:{})
       .eq("operator_id", operatorId).in("id",customerIds):none,
-    ids.length?client
-      .from("bookings")
-      .select("id,order_id,booking_reference,status,qr_token,checked_in_at,management_version",{count:"exact"})
-      .eq("operator_id", operatorId)
-      .in("order_id", ids):none,
-    ids.length?client
+    ids.length?(manifest&&departure&&hasPermission(context.role,'bookings.create')
+      ?client.from("bookings").select("id,order_id,booking_reference,status,qr_token,checked_in_at,management_version",{count:"exact"})
+      :client.from("bookings").select("id,order_id,booking_reference,status,checked_in_at,management_version",{count:"exact"}))
+      .eq("operator_id", operatorId).in("order_id",ids):none,
+    listIds.length?client
       .from("booking_items")
-      .select("order_id,product_id,departure_id,quantity,occupied_seats,status,passenger_snapshot",{count:"exact"})
+      .select("order_id,product_id,departure_id,quantity,occupied_seats,status",{count:"exact"})
       .eq("operator_id", operatorId)
-      .in("order_id", ids):none,
+      .in("order_id", listIds):none,
     ids.length&&hasPermission(context.role, "payments.collect")
       ? client
           .from("payments")
@@ -118,19 +120,24 @@ export async function BookingsPanel({
           .eq("operator_id", operatorId)
           .in("order_id", ids)
       : Promise.resolve({ data: [], error: null, count:0 }),
+    selectedOrderId&&ids.includes(selectedOrderId)
+      ?client.from("booking_items").select("order_id,product_id,departure_id,quantity,occupied_seats,status,passenger_snapshot",{count:"exact"})
+        .eq("operator_id",operatorId).eq("order_id",selectedOrderId)
+      :none,
   ]);
   if (
-    people.error ||
+    details.error || details.count!==details.data?.length || people.error ||
     bookings.error ||
     items.error ||
     payments.error || (customerIds.length>pageBound&&people.count!==people.data.length) || bookings.count!==bookings.data?.length || items.count!==items.data?.length || payments.count!==payments.data?.length
   )
     return unavailable('Booking details are temporarily unavailable.');
+  const allItems=[...items.data.map(item=>({...item,passenger_snapshot:null})),...details.data];
   const preparedOrders=new Set(bookings.data.map(b=>b.order_id));
   const holdIds=manifest?[]:selectedBooking?(selectedOrderId?[selectedOrderId]:[]):orders.data.filter(o=>!preparedOrders.has(o.id)).map(o=>o.id);
   const holds=holdIds.length?await client.from('inventory_holds').select('order_id,status,expires_at',{count:'exact'}).eq('operator_id',operatorId).in('order_id',holdIds):{data:[],error:null,count:0};
   if(holds.error||holds.count!==holds.data?.length)return unavailable('Temporary seat reservations are unavailable.');
-  const departureIds=[...new Set(items.data.map(i=>i.departure_id).filter(Boolean))];
+  const departureIds=[...new Set(allItems.map(i=>i.departure_id).filter(Boolean))];
   const itemDepartures = !manifest&&departureIds.length?await client.from("departures").select("id,service_date,start_time,schedule_id",departureIds.length>pageBound?{count:"exact"}:{})
     .eq("operator_id",operatorId).in("id",departureIds):none;
   if(itemDepartures.error||(!manifest&&departureIds.length>pageBound&&itemDepartures.count!==itemDepartures.data.length)) return unavailable('Departure details are temporarily unavailable.');
@@ -173,10 +180,10 @@ export async function BookingsPanel({
    {manifest?reservation:<BookingDate key={day??today} date={day??today} action={loadBookingDepartures.bind(null,operatorId)}>{reservation}</BookingDate>}
   </section>:undefined;
   // Index related rows once instead of rescanning every collection for every card.
-  const peopleById=new Map(people.data.map(p=>[p.id,p])),bookingByOrder=new Map(bookings.data.map(b=>[b.order_id,b]));
+  const peopleById=new Map(people.data.map(p=>[p.id,p])),bookingByOrder=new Map(bookings.data.map(b=>[b.order_id,{...b,qr_token:b.id===selectedBooking?selectedToken:("qr_token" in b && typeof b.qr_token==="string"?b.qr_token:null)}]));
   const departureById=new Map(itemDepartures.data.map(d=>[d.id,d])),productById=new Map(products.data.map(p=>[p.id,p]));
   const group=<T extends {order_id:string|null}>(rows:T[])=>{const map=new Map<string,T[]>();for(const row of rows)if(row.order_id){const list=map.get(row.order_id)??[];list.push(row);map.set(row.order_id,list);}return map;};
-  const itemsByOrder=group(items.data),paymentsByOrder=group(payments.data),holdsByOrder=group(holds.data);
+  const itemsByOrder=group(allItems),paymentsByOrder=group(payments.data),holdsByOrder=group(holds.data);
   if(manifest){
    const parties=orders.data.flatMap(order=>{
     const booking=bookingByOrder.get(order.id);

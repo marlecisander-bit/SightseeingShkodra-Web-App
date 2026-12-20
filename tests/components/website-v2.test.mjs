@@ -22,3 +22,8 @@ test('engagement summaries retain original review text, language, display order 
  for(const text of ['Original review &amp; wording','it','Draft','Order 7','Featured','4/5'])assert(html.includes(text));assert(!html.includes('Approve'));
  const partner=renderToStaticMarkup(React.createElement(PartnerSummary,{partner:{name:'Fixture partner',logo_url:'/images/lake.webp',website_url:'https://example.test',is_active:true,display_order:3}}));for(const text of ['Fixture partner','https://example.test','Active','Order 3'])assert(partner.includes(text));
 });
+test('season status describes the public copy even when a later draft exists',()=>{
+ const published={...initialWebsiteContent,'seasonal.enabled':'true','seasonal.start':'2098-01-01','seasonal.end':'2098-12-31'};
+ assert.ok(render({content:{...published,'seasonal.enabled':'false'},published}).includes('Scheduled · 2098-01-01 · Saved draft changes'));
+ assert.ok(render({content:published,published:undefined}).includes('>Draft<'));
+});

@@ -42,10 +42,10 @@ export async function trackingAdminSession(operatorId:string){
    return forward(url.pathname.slice(9),url.searchParams,typeof init?.body==='string'?init.body:undefined);
   }}
  });
- const {data,error}=await client.from('projects').select('id,default_vehicle_id')
+ const {data,error}=await client.from('projects').select('id,name,slug,default_vehicle_id,is_public')
   .eq('slug',publicMapBinding.project).eq('is_public',true).limit(1);
  if(error||!data?.[0])return null;
- return {client,forward,projectId:data[0].id as string,vehicleId:data[0].default_vehicle_id as string|null};
+ return {client,forward,role:staff.role,project:data[0],projectId:data[0].id as string,vehicleId:data[0].default_vehicle_id as string|null};
 }
 
 // Retire a legacy cookie if a previously issued recovery link is used.

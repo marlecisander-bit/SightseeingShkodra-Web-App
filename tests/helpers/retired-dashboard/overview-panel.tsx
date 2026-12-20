@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import type {DailyDepartures} from '@/modules/dashboard/daily-departures';
 import {hasPermission,type StaffRole} from '@/modules/identity/roles';
-import {AdminIcon,type AdminIconName} from './admin-icon';
-import {DashboardNotifications,DashboardAttentionValue} from './notifications';
+import {AdminIcon,type AdminIconName} from '../../../src/app/admin/admin-icon';
+import {DashboardNotifications,DashboardAttentionValue} from '../../../src/app/admin/notifications';
 import styles from './dashboard.module.css';
 import {DashboardFreshness} from './dashboard-freshness';
 import {formatBookedEUR,type DailyBookings} from '@/modules/dashboard/daily-bookings';

@@ -7,7 +7,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {JSDOM} from 'jsdom';
 registerHooks({load(url,c,next){if(url.endsWith('.module.css'))return {format:'module',source:'export default new Proxy({}, {get:(_,key)=>String(key)})',shortCircuit:true};return next(url,c);}});
 const {AppRouterContext}=await import('next/dist/shared/lib/app-router-context.shared-runtime.js');
-const {OverviewPanel}=await import('../../src/app/admin/overview-panel.tsx');
+const {OverviewPanel}=await import('../helpers/retired-dashboard/overview-panel.tsx');
 const {DashboardNotifications,DashboardAttentionValue,NotificationContext}=await import('../../src/app/admin/notifications.tsx');
 const {adminNavigationGroups}=await import('../../src/modules/identity/admin-navigation-layout.ts');
 const {safeAdminReturn}=await import('../../src/modules/notifications/contracts.ts');
@@ -27,7 +27,7 @@ test('dashboard preserves unavailable vs zero, local service date and useful gua
  assert.equal(d.querySelector('a[href="/route"]').target,'_blank');
  assert.doesNotMatch(d.body.textContent,/€180|5 \/ 8|0 passengers|No departures/);
  // Enforce the no-data-read dependency boundary, not a mocked result from a mutating reader.
- const source=readFileSync(new URL('../../src/app/admin/overview-panel.tsx',import.meta.url),'utf8');
+ const source=readFileSync(new URL('../helpers/retired-dashboard/overview-panel.tsx',import.meta.url),'utf8');
  assert.doesNotMatch(source,/fetch\(|\.from\(|\.rpc\(|prepareServiceDate|availability-server|schedules-server|createSessionClient/);
  dom.window.close();
 });
@@ -82,7 +82,7 @@ test('pending dashboard snapshot shows loading without presenting a false empty 
 });
 
 test('manual refresh requests one route refresh and reuses the provider refresh; mounting adds no request',async()=>{
- const {DashboardFreshness}=await import('../../src/app/admin/dashboard-freshness.tsx');
+ const {DashboardFreshness}=await import('../helpers/retired-dashboard/dashboard-freshness.tsx');
  const dom=new JSDOM('<div id="root"></div>',{url:'http://localhost/'}),saved=new Map();
  for(const name of ['window','document','navigator','HTMLElement','Element','Node','Event','MouseEvent','IS_REACT_ACT_ENVIRONMENT']){saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));Object.defineProperty(globalThis,name,{configurable:true,writable:true,value:name==='IS_REACT_ACT_ENVIRONMENT'?true:dom.window[name]});}
  const {createRoot}=await import('react-dom/client');const root=createRoot(document.querySelector('#root'));let routes=0,inboxes=0;

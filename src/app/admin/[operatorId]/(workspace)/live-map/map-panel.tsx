@@ -5,7 +5,7 @@ import {useRouter} from 'next/navigation';
 import styles from './live-map.module.css';
 import type {ToolSession,MapOptions} from './mount-editor';
 
-const sections=[['map','Live tracking'],['routes','Routes'],['stops','Stops'],['more','Settings']];
+const sections=[['map','Live tracking'],['routes','Routes'],['stops','Stops'],['more','Map settings']];
 export function MapPanel(props:MapOptions){
  const {root,owner,initial}=props;
  const router=useRouter();
@@ -38,8 +38,8 @@ export function MapPanel(props:MapOptions){
    <Link prefetch={false} href={root+'?view=hours'}>Operating hours</Link>
    {owner&&<Link prefetch={false} href={root.replace(/live-map$/,'live-operations')}>Live Operations</Link>}
   </nav>
-  {status==='loading'&&<p role="status">Loading Live Map…</p>}
-  {status==='error'&&<p role="alert">Live Map could not load. <button type="button" onClick={()=>{setStatus('loading');setAttempt(a=>a+1);}}>Retry</button></p>}
+  {status==='loading'&&<p role="status" aria-busy="true">Loading Live Map…</p>}
+  {status==='error'&&<p role="alert">Live Map could not load. <button type="button" onClick={()=>{setStatus('loading');setAttempt(a=>a+1);}}>Try again</button></p>}
   <div className={styles.editorHost} ref={host} aria-label="Live Map editor" role="region"/>
  </>;
 }

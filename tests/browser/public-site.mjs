@@ -76,3 +76,33 @@ for (const mobile of [false,true]) {
     } finally {await browser.close();}
   });
 }
+test('published destinations, active booking and live timetable stay connected',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
+ try {
+  const page=await browser.newPage();
+  const visit=async path=>{
+   const response=await page.goto(origin+path,{waitUntil:'domcontentloaded'});
+   assert.equal(response.status(),200,path);
+   assert.equal(new URL(page.url()).pathname,path);
+   const title=await page.locator('h1').first().innerText();
+   assert.ok(title.trim(),path);
+   return title.trim();
+  };
+  await visit('/explore');
+  const links=await page.locator('main a[href]').evaluateAll(nodes=>[...new Set(nodes
+   .filter(a=>a.origin===location.origin&&a.pathname.startsWith('/explore/')).map(a=>a.pathname))]);
+  assert.ok(links.length,'No published destinations linked');
+  for(const path of links)await visit(path);
+  const tour=await visit('/book');
+  await visit('/');
+  assert.ok((await page.locator('body').innerText()).includes(tour),'Active tour missing from home');
+  const [schedule]=await Promise.all([
+   page.waitForResponse(response=>new URL(response.url()).pathname==='/api/public/route-schedule'),
+   visit('/route')
+  ]);
+  assert.equal(schedule.status(),200);
+  const data=await schedule.json();
+  assert.ok(data.slug && Array.isArray(data.slots));
+  await page.locator('.leaflet-marker-icon').first().waitFor();
+ } finally {await browser.close();}
+});

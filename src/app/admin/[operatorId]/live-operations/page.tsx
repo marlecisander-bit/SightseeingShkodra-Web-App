@@ -29,10 +29,10 @@ export default async function LiveOperations({params}:{params:Promise<{operatorI
   }).catch(()=>null);
 
   return <main className={styles.page}>
-    <Link href={`/admin/${operatorId}/overview`}>Today</Link>
+    <Link href={`/admin/${operatorId}/live-map`}>Live Map</Link>
     <h1>Live Operations</h1>
-    {operations===null?<p role="alert">Vehicle overview is unavailable.</p>:
-      !operations.length&&<p>No vehicles configured.</p>}
+    {operations===null?<p role="alert">Vehicle overview is unavailable. <a href={`/admin/${operatorId}/live-operations`}>Try again</a></p>:
+      !operations.length&&<p role="status">No vehicles configured.</p>}
     {operations?.map((operation,index)=><article className={styles.card} key={operation.departureId??index}>
       <h2>{operation.vehicle}</h2>
       <p>{operation.time?.slice(0,5)??'No departure today'}{operation.state&&` · ${operation.state}`}</p>

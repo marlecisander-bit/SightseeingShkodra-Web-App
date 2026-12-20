@@ -9,7 +9,6 @@ export function MorePanel({operatorId,role,meetingPoint}:{operatorId:string;role
  function row(label:string,description:string,href:string,icon:AdminIconName,external=false){const copy=<><span className={styles.icon}><AdminIcon name={icon} size={20}/></span><span className={styles.copy}><strong>{label}</strong><small>{description}</small></span></>;return <li key={label}>{external?<a href={href} target="_blank" rel="noopener noreferrer">{copy}</a>:<Link prefetch={false} href={href}>{copy}</Link>}</li>;}
  return <div className={styles.more} data-more-panel><header><h1>Settings</h1></header>
  {hasPermission(role,'operator.manage')&&<section className={styles.group}><h2>Booking settings</h2>{meetingPoint}</section>}
- {hasPermission(role,'tracking.manage')&&<section className={styles.group}><h2>Tracking</h2><ul>{row('Live Map account','Connect or disconnect tracking.',`${root}/live-map#tracking-tools`,'map-pin')}</ul></section>}
  {hasPermission(role,'integrations.manage')&&<section className={styles.group}><h2>Communications</h2><ul>{row('Booking email delivery','Check delivery and sender details.',`${root}/email`,'mail')}</ul></section>}
  <section className={styles.group}><h2>Account</h2><p>Your role: {role.replaceAll('_',' ')}.</p><ul>{row('Switch workspace','Choose another business.','/admin?switch=1','users')}</ul><form action={signOut}><button type="submit">Sign out</button></form></section>
  </div>;

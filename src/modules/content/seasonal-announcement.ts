@@ -22,6 +22,14 @@ export function validateSeasonalAnnouncement(content:Record<string,string>){
  if(!validDate(start)||!validDate(end)||start>end)throw Error('Choose valid announcement dates with the end on or after the start.');
  if(content['seasonal.stops'].split('\n').filter(s=>s.trim()).length>12)throw Error('Use at most 12 photo stops.');
 }
+export function announcementStatus(content:Record<string,string>,now=new Date()){
+ if(content['seasonal.enabled']!=='true')return 'Hidden';
+ const start=content['seasonal.start'],end=content['seasonal.end'];
+ if(!validDate(start??'')||!validDate(end??'')||start>end)return 'Check dates';
+ const date=plannerClock(now).date;
+ if(date<start)return 'Scheduled · '+start;
+ return date>end?'Ended':'Published';
+}
 export function seasonalActive(content:Record<string,string>,now=new Date()){
  const date=plannerClock(now).date;
  return content['seasonal.enabled']==='true'&&validDate(content['seasonal.start']??'')&&validDate(content['seasonal.end']??'')&&content['seasonal.start']<=date&&date<=content['seasonal.end'];
