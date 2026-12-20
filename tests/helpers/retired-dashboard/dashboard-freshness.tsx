@@ -1,7 +1,7 @@
 'use client';
 import {useContext,useEffect,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
-import {NotificationContext} from './notifications';
+import {NotificationContext} from '../../../src/app/admin/notifications';
 import {dashboardIsStale,type DailyBookings} from '@/modules/dashboard/daily-bookings';
 import styles from './dashboard.module.css';
 export function DashboardFreshness({snapshot}:{snapshot:DailyBookings}){

@@ -5,7 +5,7 @@ import editorStyles from '../../../src/app/admin/website-editor.module.css';
 import {useState} from 'react';
 import {WebsiteSectionEditor} from '../../../src/app/admin/website-editor';
 import {DestinationsEditor} from '../../../src/app/admin/destinations-editor';
-import {OverviewPanel} from '../../../src/app/admin/overview-panel';
+import {OverviewPanel} from '../retired-dashboard/overview-panel';
 import {initialWebsiteContent} from '../../../src/modules/content/website-schema';
 import {blankDestination} from '../../../src/modules/content/destinations';
 import {hasPermission,type StaffRole} from '../../../src/modules/identity/roles';

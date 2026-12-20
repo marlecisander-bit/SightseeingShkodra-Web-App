@@ -52,7 +52,7 @@ export function BookingsWorkspace({operatorId,today,day,email,selectedBooking,en
    {visible.map(row=><div key={row.id} data-booking-active={row.active||undefined}>{row.content}</div>)}
   </div>
   {pagination("Booking result pages, bottom")}
-  {!visible.length&&<section className={styles.empty}><AdminIcon name="ticket"/><h2>{serverSearch?'No bookings on this page':entries.length?'No loaded bookings match':'No bookings found'}</h2><p>{serverSearch?'Try a different search or clear the filters.':entries.length?'Try a different search or status.':'Try a different departure date or exact email lookup.'}</p>{!serverSearch&&(search||status!=='all')&&<AdminButton variant="secondary" onClick={()=>{setSearch('');setStatus('all');}}>Reset loaded filters</AdminButton>}</section>}
+  {!visible.length&&<section role="status" className={styles.empty}><AdminIcon name="ticket"/><h2>{serverSearch?'No bookings on this page':entries.length?'No loaded bookings match':'No bookings found'}</h2><p>{serverSearch?'Try a different search or clear the filters.':entries.length?'Try a different search or status.':'Try a different departure date or exact email lookup.'}</p>{!serverSearch&&(search||status!=='all')&&<AdminButton variant="secondary" onClick={()=>{setSearch('');setStatus('all');}}>Reset loaded filters</AdminButton>}</section>}
   <details className={styles.lookup}><summary>Payments, changes and cancellations</summary><p>Collect the balance at the meeting point. Use the guest’s booking link for changes. Cancelling a paid booking requests a refund review. No refund is issued automatically.</p></details>
   </div>
   {selectedBooking&&<div className={styles.bookingDetailPane}>

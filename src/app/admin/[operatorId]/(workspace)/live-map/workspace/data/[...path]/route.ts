@@ -30,9 +30,7 @@ async function relay(request: Request, { params }: Context) {
     resource = path[0];
     switch (resource) {
       case 'projects':
-        upstreamQuery.set('select', 'id,name,slug,default_vehicle_id,is_public');
-        upstreamQuery.set('id', `eq.${projectId}`);
-        break;
+        return Response.json([session.project], {headers:responseHeaders});
       case 'map_versions': {
         const status = query.get('status');
         if (status && status !== 'eq.draft' && status !== 'eq.published') return failure(400, 'Invalid version filter.');

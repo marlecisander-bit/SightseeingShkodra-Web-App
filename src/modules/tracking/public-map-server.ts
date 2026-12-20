@@ -123,13 +123,16 @@ export async function listSeasonRoutes(operatorId: string) {
   if (error || !project) throw Error('Tracking project unavailable');
   const published = () => client.from('map_versions').select('id,map_data')
     .eq('project_id', project.id).eq('status', 'published');
-  const [approved, recent] = await Promise.all([
-    published().in('id', [121, 135]).abortSignal(signal),
-    published().order('id', { ascending: false }).limit(25).abortSignal(signal),
-  ]);
-  if (approved.error || recent.error) throw Error('Published maps unavailable');
-  const rows = new Map([...recent.data, ...approved.data].map(row => [row.id, row]));
-  return [...rows.values()].flatMap(row => {
+  const recent = await published().order('id', { ascending: false }).limit(25).abortSignal(signal);
+  if (recent.error) throw Error('Published maps unavailable');
+  const rows = recent.data;
+  const missing = [121, 135].filter(id => !rows.some(row => Number(row.id) === id));
+  if (missing.length) {
+    const approved = await published().in('id', missing).abortSignal(signal);
+    if (approved.error) throw Error('Published maps unavailable');
+    rows.push(...approved.data);
+  }
+  return rows.flatMap(row => {
     const map = projectMapVersion(row.map_data, Number(row.id));
     const slugs = [...new Set(map.routes.flatMap(route => route.productSlug ? [route.productSlug] : []))];
     if (map.state !== 'ready' || !slugs.length || !map.points.some(point => point.kind === 'stop')) return [];

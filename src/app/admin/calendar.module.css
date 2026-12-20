@@ -140,3 +140,14 @@
  .operatingWorkspace a,.editor a { display:inline-flex; align-items:center; min-height:44px; }
  .editor label:has(input[type=checkbox]) { min-height:44px; align-content:center; }
 }
+@media (max-width: 768px) {
+ .editor label:has(input[type=checkbox]) {
+   display:flex;
+   align-items:center;
+   gap:10px;
+   padding-block:8px;
+   cursor:pointer;
+ }
+ .editor input[type=checkbox] { width:24px; height:24px; flex-shrink:0; margin:0; }
+ .workspace summary, .workspace button:not(:disabled) { min-height:44px; }
+}

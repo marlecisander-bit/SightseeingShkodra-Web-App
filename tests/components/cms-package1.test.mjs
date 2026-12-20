@@ -5,7 +5,7 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {adminNavigationGroups} from '../../src/modules/identity/admin-navigation-layout.ts';
 registerHooks({load(url,context,next){if(url.endsWith('.module.css'))return {format:'module',source:'export default {}',shortCircuit:true};return next(url,context);}});
-const {OverviewPanel}=await import('../../src/app/admin/overview-panel.tsx');
+const {OverviewPanel}=await import('../helpers/retired-dashboard/overview-panel.tsx');
 const {editableWebsiteSections,validateWebsiteContent,initialWebsiteContent}=await import('../../src/modules/content/website-schema.ts');
 for(const role of ['owner','admin','content_editor'])test(`${role} Website navigation retains the canonical Partners destination`,()=>{
  const html=renderToStaticMarkup(React.createElement(OverviewPanel,{operatorId:'synthetic',role}));

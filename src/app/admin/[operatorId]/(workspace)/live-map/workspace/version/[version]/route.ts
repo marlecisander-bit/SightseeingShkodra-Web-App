@@ -1,4 +1,4 @@
-import { requirePermission } from '@/modules/identity/require-permission';
+import { hasPermission } from '@/modules/identity/roles';
 import { trackingAdminSession } from '@/modules/tracking/admin-server';
 import { readPublicMap, listSeasonRoutes } from '@/modules/tracking/public-map-server';
 import { publishRouteDraft, saveRouteDraft } from '../../../route-draft-actions';
@@ -34,10 +34,8 @@ async function allowedRoute(request: Request, context: Context) {
   if (request.headers.get('x-live-map-workspace') !== '1' ||
       ![null, 'same-origin'].includes(request.headers.get('sec-fetch-site'))) return null;
   const { operatorId, version } = await context.params;
-  const owner = await requirePermission(operatorId, 'operator.manage').catch(() => null);
-  if (owner?.role !== 'owner') return null;
   const session = await trackingAdminSession(operatorId).catch(() => null);
-  if (!session) return null;
+  if (session?.role !== 'owner' || !hasPermission(session.role,'operator.manage')) return null;
   const routes = await listSeasonRoutes(operatorId).catch(() => []);
   const selected = routes.find(route => String(route.id) === version);
   return selected ? { operatorId, version: selected.id, session } : null;

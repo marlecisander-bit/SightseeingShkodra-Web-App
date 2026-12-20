@@ -3,13 +3,18 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {AdminIcon} from './admin-icon';
 import {websiteEditorGroups,type WebsiteContent} from '@/modules/content/website-schema';
+import {announcementStatus} from '@/modules/content/seasonal-announcement';
 import {ownerFieldLabel} from './presentation';
 import styles from './website-home.module.css';
 type Scope=keyof typeof websiteEditorGroups;
 export function WebsiteHome({operatorId,content,published,canSensitive,onOpen}:{operatorId:string;content:WebsiteContent;published?:WebsiteContent;canSensitive:boolean;onOpen:(scope:Scope,id:string|null)=>void}){
  const root=`/admin/${encodeURIComponent(operatorId)}`;
  const pages=websiteEditorGroups.pages.filter(s=>['routePage','explorePage','bookSeo','dayPage','faq'].includes(s.id));
- function status(scope:Scope,id?:string){if(scope==='destinations')return 'Publish each destination separately';const sections=id?websiteEditorGroups[scope].filter(s=>s.id===id):websiteEditorGroups[scope];return sections.some(s=>s.fields.some(f=>content[f.key]!==published?.[f.key]))?'Saved draft changes':'Published';}
+ function status(scope:Scope,id?:string){if(scope==='destinations')return 'Publish each destination separately';const sections=id?websiteEditorGroups[scope].filter(s=>s.id===id):websiteEditorGroups[scope];if(!published)return 'Draft';
+ const changed=sections.some(s=>s.fields.some(f=>content[f.key]!==published[f.key]));
+ const live=id==='seasonal'?announcementStatus(published):'Published';
+ return changed?live+' · Saved draft changes':live;
+ }
  function card(title:string,description:string,scope:Scope,id:string|null,image?:string,preview?:string){return <article className={styles.card} key={title}>{image?<Image unoptimized loading="lazy" width={120} height={80} src={image} alt=""/>:<span className={styles.icon}><AdminIcon name="file-text"/></span>}<div className={styles.copy}><h3>{title}</h3><p>{description}</p><small>{status(scope,id??undefined)}</small><div className={styles.actions}><>{scope==='destinations'?<AdminActionLink variant="primary" href={`${root}/route-stops?view=destinations`}>Edit {title}</AdminActionLink>:<AdminButton onClick={()=>onOpen(scope,id)}>Edit {title}</AdminButton>}</>{preview&&<AdminActionLink href={`${root}/website-preview?page=${preview}`} target="_blank" rel="noopener noreferrer">Preview saved draft</AdminActionLink>}</div></div></article>;}
  return <div className={styles.home} data-website-home>
  <header className={styles.header}><div><p className={styles.eyebrow}>Your public website</p><h1>Website</h1><p>Choose a page or content group to edit.</p></div><AdminActionLink href="/" target="_blank" rel="noopener noreferrer">View website</AdminActionLink></header>
