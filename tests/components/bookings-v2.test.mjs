@@ -58,6 +58,8 @@ async function harness(tree,run){
 }
 test('status selection filters locally and can reset empty loaded results without a server call',async()=>{
  await harness(React.createElement(BookingsWorkspace,{operatorId:op,today:'2026-10-24',entries,canCreate:true,limited:false}),async dom=>{
+  assert.equal(document.querySelector('a[href*="create=1"],[data-inline-new-booking]'),null);
+  assert.doesNotMatch(document.querySelector('header').textContent,/New booking/i);
   const select=document.querySelector('select');await act(async()=>{select.value='cancelled';select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});
   assert.match(document.querySelector('.list').textContent,/Alex/);assert.doesNotMatch(document.querySelector('.list').textContent,/Mira/);
   await act(async()=>{select.value='expired';select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});assert.match(document.body.textContent,/No loaded bookings match/);

@@ -135,7 +135,9 @@ test('Tours incomplete schedule enumeration fails closed instead of presenting a
  for(const capTable of ['service_schedules','products']){fixture({allowRpc:true,capTable});const result=await CalendarPanel({operatorId:op});assert.equal(result.props.children[1].props.role,'alert');assert.match(result.props.children[1].props.children,/unavailable/i);}
 });
 test('departure history reads never prepare service dates and navigation preserves query-based views',()=>{
- const history=readFileSync(new URL('../../src/app/admin/departures-panel.tsx',import.meta.url),'utf8');assert.doesNotMatch(history,/await prepareServiceDate|ensure_schedule_date/);assert.doesNotMatch(history,/loadDepartureDate/);assert.match(history,/bookings\?create=1/);
+ const history=readFileSync(new URL('../../src/app/admin/departures-panel.tsx',import.meta.url),'utf8');assert.doesNotMatch(history,/await prepareServiceDate|ensure_schedule_date/);assert.doesNotMatch(history,/loadDepartureDate/);assert.doesNotMatch(history,/bookings\?create=1/);assert.match(history,/departures\?view=calendar/);
+ const overview=readFileSync(new URL('../../src/app/admin/overview-panel.tsx',import.meta.url),'utf8');
+ assert.doesNotMatch(overview,/bookings\?create=1/);
  const navigation=readFileSync(new URL('../../src/app/admin/admin-navigation.tsx',import.meta.url),'utf8');assert.match(navigation,/url.search/);
 });
 
