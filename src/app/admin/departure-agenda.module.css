@@ -57,7 +57,8 @@
 .viewTabs a[aria-current]{background:var(--operation-blue);color:#fff}
 .viewTabs a:focus-visible,.dateBar a:focus-visible{outline:3px solid #173dcc;outline-offset:-3px}
 .dateBar{justify-content:space-between;background:#edf1f7;border:0}
-.dateBar a{min-width:44px;font-size:1.6rem}
+.dateBar a{min-width:44px;padding-inline:10px;font-size:.875rem;font-weight:600}
+.dateBar strong{text-align:center}
 .dateFilters summary,.meeting,.issue a{display:inline-flex;align-items:center;min-height:44px}
 .dateFilters summary{cursor:pointer}
 .agenda .next{background:#eaf3ff;border-color:#c7dfff}

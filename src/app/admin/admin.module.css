@@ -211,8 +211,6 @@
 .taskGroup > summary::-webkit-details-marker {display:none;}
 .taskGroup > summary svg {width:20px;height:20px;flex:none;}
 .taskGroup[open] > summary {background:var(--brand-red-soft);color:var(--brand-text);}
-.chevron {margin-left:auto;}
-.taskGroup[open] .chevron {transform:rotate(180deg);}
 .taskItems {list-style:none;padding:0;margin:4px 0 12px;display:grid;gap:8px;}
 .taskItems a {display:grid;align-content:center;gap:4px;min-height:44px;padding:10px 12px;border-left:3px solid transparent;text-decoration:none;color:var(--ss-charcoal);border-radius:6px;overflow-wrap:anywhere;}
 .taskItems a small {font-size:12px;line-height:1.45;color:var(--ss-muted);font-weight:400;}
@@ -316,7 +314,6 @@
 .shell .taskItems a:hover {background:var(--admin-hover);}
 .shell .taskItems a[aria-current=page] {border-left:0;background:var(--admin-primary-soft);color:var(--admin-primary);font-weight:500;}
 .shell .taskItems a > span {display:flex;align-items:center;gap:6px;}
-.externalIcon {display:inline-flex;flex:none;color:var(--admin-text-muted);}
 .shell .accountMenu {margin-top:auto;}
 .shell .accountActions a {gap:8px;}
 .shell .drawerHeading button {display:inline-flex;gap:6px;align-items:center;background:var(--admin-surface);color:var(--admin-text);border-color:var(--admin-control-border);}
@@ -635,3 +632,8 @@
 }
 
 .shell .compactNavigation > summary { gap: 8px; }
+
+.shell summary { list-style: none; cursor: pointer; }
+.shell summary::-webkit-details-marker { display: none; }
+.shell select { appearance: none; cursor: pointer; }
+.newTabNote { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }

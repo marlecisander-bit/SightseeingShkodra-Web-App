@@ -7,7 +7,7 @@
         details.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
         toggle.setAttribute('aria-label', open ? 'Close van details' : 'Show van details');
-        toggle.innerHTML = '<span class="van-details-label">' + (open ? 'Close' : 'Details') + '</span><span aria-hidden="true">' + (open ? '&#8963;' : '&#8964;') + '</span>';
+        toggle.innerHTML = '<span class="van-details-label">' + (open ? 'Close' : 'Details') + '</span>';
         card.classList.toggle('is-expanded', open);
     }
     toggle.addEventListener('click', function () { expand(details.hidden); });

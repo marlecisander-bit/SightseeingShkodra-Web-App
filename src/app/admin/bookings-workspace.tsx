@@ -19,7 +19,7 @@ export function BookingsWorkspace({operatorId,today,day,email,selectedBooking,en
   return query.size?`${base}?${query}`:base;
  };
  const visible=selectedBooking||serverSearch?entries:entries.filter(row=>bookingMatches(row,search,status));
- const pagination=(label:string)=>serverSearch?<nav className={styles.filters} aria-label={label}>{[-1,1].map(delta=>{const target=serverSearch.page+delta;if(target<1||delta===1&&target>Math.ceil(serverSearch.total/serverSearch.pageSize))return null;const params=new URLSearchParams({page:String(target),q:serverSearch.query,status:serverSearch.status,...(day?{date:day}:{}),...(email?{email}:{} )});return <Link key={delta} prefetch={false} href={`${base}?${params}`}>{delta<0?'← Previous':'Next →'}</Link>;})}</nav>:null;
+ const pagination=(label:string)=>serverSearch?<nav className={styles.filters} aria-label={label}>{[-1,1].map(delta=>{const target=serverSearch.page+delta;if(target<1||delta===1&&target>Math.ceil(serverSearch.total/serverSearch.pageSize))return null;const params=new URLSearchParams({page:String(target),q:serverSearch.query,status:serverSearch.status,...(day?{date:day}:{}),...(email?{email}:{} )});return <Link key={delta} prefetch={false} href={`${base}?${params}`}>{delta<0?'Previous':'Next'}</Link>;})}</nav>:null;
  const selected=visible.find(entry=>entry.active);
  const detail=selected?.detail??(!serverSearch&&visible.length===1?visible[0].content:undefined);
  return <div className={styles.workspace} data-bookings-workspace>
@@ -58,7 +58,7 @@ export function BookingsWorkspace({operatorId,today,day,email,selectedBooking,en
   <details className={styles.lookup}><summary>Payments, changes and cancellations</summary><p>Collect the balance at the meeting point. Use the guest’s booking link for changes. Cancelling a paid booking requests a refund review. No refund is issued automatically.</p></details>
   </div>
   {selectedBooking&&<div className={styles.bookingDetailPane}>
-   {detail??<><Link prefetch={false} href={backHref??base} className={styles.back}>← Back to bookings</Link><h1>Booking unavailable</h1><p role="status">This booking is unavailable. It may have been deleted.</p></>}
+   {detail??<><Link prefetch={false} href={backHref??base} className={styles.back}>Back to bookings</Link><h1>Booking unavailable</h1><p role="status">This booking is unavailable. It may have been deleted.</p></>}
   </div>}
   </div>
  </div>;

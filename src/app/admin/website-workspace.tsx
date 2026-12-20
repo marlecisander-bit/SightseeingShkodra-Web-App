@@ -106,10 +106,10 @@ export function WebsiteWorkspace({ operatorId, record, destinationManager, foote
   const image = selected.fields.find(f => f.kind === "image");
   const preview = `/admin/${operatorId}/website-preview?page=${publicPageBySection[selected.id]??"home"}`;
   return <section className={styles.cms} data-website-workspace data-editing={!!active}>
-    <Button type="button" disabled={pending} onClick={()=>{if(unsaved){setNotice('Save or discard your changes before returning to Website.');return;}if(active){panelHistory.close();}else{setHome(true);}}}>{active?'← Website sections':'← Website'}</Button>
+    <Button type="button" disabled={pending} onClick={()=>{if(unsaved){setNotice('Save or discard your changes before returning to Website.');return;}if(active){panelHistory.close();}else{setHome(true);}}}>{active?'Back to sections':'Back to Website'}</Button>
     {active&&<div className={styles.editorContext}><p>Website / {({homepage:'Homepage',pages:'Public pages',global:'Shared website',destinations:'Destinations'})[scope]}</p><h1>{ownerFieldLabel(selected.title)}</h1></div>}
     <header className={styles.toolbar}>
-      <div><p className={styles.breadcrumb}>Website / {({homepage:"Homepage",destinations:"Destinations",pages:"Public pages",global:"Global"})[scope]}</p><h1>{({homepage:"Homepage content",destinations:"Destination content",pages:"Public page content",global:"Global website content"})[scope]}</h1><p className={styles.subtitle}>Edit → Preview → Publish</p></div>
+      <div><p className={styles.breadcrumb}>Website / {({homepage:"Homepage",destinations:"Destinations",pages:"Public pages",global:"Global"})[scope]}</p><h1>{({homepage:"Homepage content",destinations:"Destination content",pages:"Public page content",global:"Global website content"})[scope]}</h1><p className={styles.subtitle}>Preview changes before publishing.</p></div>
       <div className={styles.toolbarActions}>
         <a className={`${styles.textButton} ss-button`} href="/" target="_blank" rel="noopener noreferrer"><ButtonContent>View Website</ButtonContent></a>
         {unsaved && <Button className={styles.secondary} form={`cms-form-${dirtySection?.id ?? active ?? websiteSections[0].id}`} name="operation" value="draft" disabled={pending}>Save draft</Button>}

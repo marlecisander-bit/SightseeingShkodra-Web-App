@@ -273,7 +273,7 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
         <section class="context-section" data-context-section="export">
 
             <div class="sidebar-actions">
-                <button class="context-primary" type="button" data-action="openExportMapModal">↓ Export Map</button>
+                <button class="context-primary" type="button" data-action="openExportMapModal">Export Map</button>
             </div>
 
             <div class="section-title">Backup</div>
@@ -305,7 +305,7 @@ export const workspaceHtml = String.raw`<!DOCTYPE html>
                 </div>
                 <div class="van-card-readings"><strong id="gps-speed">--</strong><span>Updated <span id="gps-update">--</span></span></div>
                 <button type="button" class="btn-red van-find" data-action="findVan"><span class="vehicle-inline-icon" data-vehicle-icon></span><span>Find Van</span></button>
-                <button type="button" id="van-details-toggle" aria-label="Show van details" aria-expanded="false" aria-controls="van-card-details"><span class="van-details-label">Details</span><span aria-hidden="true">&#8964;</span></button>
+                <button type="button" id="van-details-toggle" aria-label="Show van details" aria-expanded="false" aria-controls="van-card-details"><span class="van-details-label">Details</span></button>
             </div>
             <div id="van-card-details" hidden>
             <label class="gps-source-field" for="admin-gps-source">

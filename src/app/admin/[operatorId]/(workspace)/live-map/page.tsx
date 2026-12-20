@@ -30,7 +30,7 @@ export default async function Page(props: SectionProps) {
   const { mapVersion, editDraft, result, view } = await props.searchParams;
   const enabled = trackingAdminEnabled(operatorId);
   if (view==='hours') return <div className={styles.workspace}>
-    <div className={styles.workspaceLinks}><Link href={`/admin/${encodeURIComponent(operatorId)}/live-map`}>← Live Map</Link></div>
+    <div className={styles.workspaceLinks}><Link href={`/admin/${encodeURIComponent(operatorId)}/live-map`}>Back to Live Map</Link></div>
     <TrackingHoursForm operatorId={operatorId} saved={result==='hours-saved'} fromMap/>
     <AdminSectionContext identity={context}/>
   </div>;

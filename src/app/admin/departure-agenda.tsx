@@ -5,7 +5,6 @@ import {hasPermission, type StaffRole} from '@/modules/identity/roles';
 import {activeScheduleOffers, departureLabels, operatingSlots, weekDates} from '@/modules/dashboard/daily-departures';
 import type {ToursProjection} from './tours-workspace';
 import {AdminActionLink, AdminButton, AdminButtonGroup} from './admin-controls';
-import {AdminIcon} from './admin-icon';
 import type {ReactNode} from 'react';
 import styles from './departure-agenda.module.css';
 
@@ -56,7 +55,7 @@ export function DepartureAgenda({operatorId,role,view,projection,error,selectedS
  const passengerUrl=(slot:typeof slots[number])=>detail(slot)+(slot.id?'&departure='+encodeURIComponent(slot.id):'');
  const walkInUrl=(slot:typeof slots[number])=>passengerUrl(slot)+'&walkIn=1';
  if(selectedTime)return <section className={styles.agenda} data-tours-workspace data-passenger-list>
-  <Link className={styles.back} prefetch={false} href={agendaUrl}><span aria-hidden="true">←</span> Schedule</Link>
+  <Link className={styles.back} prefetch={false} href={agendaUrl}>Back to schedule</Link>
   <h1>Departure details</h1>
   {chosen?<><header className={styles.detailHeader}><strong>{chosen.time.slice(0,5)}</strong><div><h2>{chosen.title}</h2><p>{dateLabel} · {meeting??'Meeting point unavailable'}</p></div></header>
    <div className={styles.summary}><strong>Seat summary</strong><span>{chosen.booked} of {chosen.capacity} seats booked</span><span>{statusText(chosen)}</span></div>
@@ -96,9 +95,9 @@ export function DepartureAgenda({operatorId,role,view,projection,error,selectedS
   {view!=='today'&&<ScheduleViewNav operatorId={operatorId} role={role} view={view} date={selected} schedule={scope?.schedule.id}/>}
   {view!=='today'&&<>
    <nav className={styles.dateBar} aria-label="Schedule date">
-    <Link href={`${agendaUrl}&view=${view}`.replace(selected,shiftDate(view==='week'?-7:-1))} aria-label="Previous date">‹</Link>
+    <Link href={`${agendaUrl}&view=${view}`.replace(selected,shiftDate(view==='week'?-7:-1))} aria-label="Previous date">Previous</Link>
     <strong>{dateLabel}</strong>
-    <Link href={`${agendaUrl}&view=${view}`.replace(selected,shiftDate(view==='week'?7:1))} aria-label="Next date">›</Link>
+    <Link href={`${agendaUrl}&view=${view}`.replace(selected,shiftDate(view==='week'?7:1))} aria-label="Next date">Next</Link>
    </nav>
    <details className={styles.dateFilters}><summary>Date and product scope{scope?' · Filtered':''}</summary>
     <Form action={scheduleUrl} prefetch={false} className={styles.filters}>
@@ -125,7 +124,7 @@ export function DepartureAgenda({operatorId,role,view,projection,error,selectedS
   {liveIssue}
   {!slots.length?<p className={styles.summary}>No departures for this date. {view==='today'&&<Link href={agendaUrl}>Open Schedule</Link>}</p>:!next&&<p className={styles.summary}>No upcoming departures for this date.</p>}
   {view==='today'&&slots.some(slot=>slot!==next)&&<h2>Today’s departures</h2>}
-  <ul className={styles.rows}>{slots.filter(slot=>view==='agenda'||slot!==next).map(slot=><li key={slot.schedule+slot.time}>{slot===next?featured:<Link prefetch={false} href={detail(slot)}><time>{slot.time.slice(0,5)}</time><strong>{slot.title}</strong><span className={styles.rowStatus}><span className={styles.sales} data-sales={labels(slot).sales}>{labels(slot).sales}</span><small>{slot.booked}/{slot.capacity} booked{labels(slot).progress!=='Scheduled'&&' · '+labels(slot).progress}</small></span><AdminIcon name="arrow-right" size={16}/></Link>}</li>)}</ul>
+  <ul className={styles.rows}>{slots.filter(slot=>view==='agenda'||slot!==next).map(slot=><li key={slot.schedule+slot.time}>{slot===next?featured:<Link prefetch={false} href={detail(slot)}><time>{slot.time.slice(0,5)}</time><strong>{slot.title}</strong><span className={styles.rowStatus}><span className={styles.sales} data-sales={labels(slot).sales}>{labels(slot).sales}</span><small>{slot.booked}/{slot.capacity} booked{labels(slot).progress!=='Scheduled'&&' · '+labels(slot).progress}</small></span></Link>}</li>)}</ul>
 
   </>}
   {view==='today'&&<AdminButtonGroup>

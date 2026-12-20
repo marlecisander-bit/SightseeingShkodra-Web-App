@@ -29,6 +29,6 @@ export function SectionCardHeader({id,title,index,open,draft,visibility,onEdit}:
     <span className={styles.sectionIcon}><AdminIcon name={metadata?.icon ?? "file-text"}/></span>
     <span className={styles.cardCopy}><strong>{title}</strong><span>{metadata?.description ?? "Page headings and introductory content"}</span>{!visibility && <small>{metadata?.scope ?? "Public page"}</small>}{draft && <span className={styles.draftBadge}>{draft}</span>}</span>
     {visibility}
-    <button type="button" className={styles.editLabel} aria-label={`${open ? "Close" : "Edit"} ${title}`} aria-expanded={open} onClick={event=>{event.stopPropagation();onEdit();}} onKeyDown={event=>event.stopPropagation()}>{open ? "Close" : "Edit"}<AdminIcon name="arrow-right" size={16}/></button>
+    <button type="button" className={styles.editLabel} aria-label={`${open ? "Close" : "Edit"} ${title}`} aria-expanded={open} onClick={event=>{event.stopPropagation();onEdit();}} onKeyDown={event=>event.stopPropagation()}>{open ? "Close" : "Edit"}</button>
   </span>;
 }

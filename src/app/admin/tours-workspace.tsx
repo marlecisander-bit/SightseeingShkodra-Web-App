@@ -2,7 +2,6 @@ import {type DepartureOffer} from '@/modules/dashboard/daily-departures';
 import type {ReactNode} from 'react';
 import Link from 'next/link';
 import {ScheduleViewNav} from './schedule-view-nav';
-import {AdminIcon} from './admin-icon';
 import {hasPermission,type StaffRole} from '@/modules/identity/roles';
 import {DepartureAgenda,type PassengerList} from './departure-agenda';
 import type {CalendarDay} from './operations-calendar';
@@ -18,8 +17,8 @@ export function ToursWorkspace({operatorId,role,view,projection,children,error,s
   <header className={styles.header}><h1>{view==='calendar'?'Schedule':'Tour operations'}</h1></header>
   <ScheduleViewNav operatorId={operatorId} role={role} view={view} date={projection?.selected} schedule={selectedSchedule} product={selectedProduct}/>
   {error&&<p role="alert" className={styles.note}>{error}</p>}
-  {view==='prices'&&<><section className={styles.card}><h2>One place for passenger prices</h2><p>Standard adult, child and infant prices are managed in Products. Date-specific prices and fixed-price, percentage or amount offers use the same calendar’s selected-date controls. Saved reservations retain their agreed prices.</p><div className={styles.links}><Link prefetch={false} href={link('calendar')}>Date prices & offers <AdminIcon name="arrow-right" size={16}/></Link></div></section>{!hasPermission(role,'pricing.manage')&&<p role="note">This role can manage schedules. Pricing changes require existing commercial permissions.</p>}</>}
-  {view==='tickets'&&<section className={styles.card}><h2>Tickets & products</h2><p>Manage ticket definitions, product publication, inclusions and supplier relationships in the existing product editor. Product details, passenger ages, prices and homepage cards are managed together in Products.</p>{hasPermission(role,'catalog.manage')?<Link prefetch={false} className={styles.textLink} href={`${root}/products`}>Open Products <AdminIcon name="arrow-right" size={16}/></Link>:<p>Product editing is unavailable for this role.</p>}</section>}
+  {view==='prices'&&<><section className={styles.card}><h2>One place for passenger prices</h2><p>Standard adult, child and infant prices are managed in Products. Date-specific prices and fixed-price, percentage or amount offers use the same calendar’s selected-date controls. Saved reservations retain their agreed prices.</p><div className={styles.links}><Link prefetch={false} href={link('calendar')}>Date prices & offers</Link></div></section>{!hasPermission(role,'pricing.manage')&&<p role="note">This role can manage schedules. Pricing changes require existing commercial permissions.</p>}</>}
+  {view==='tickets'&&<section className={styles.card}><h2>Tickets & products</h2><p>Manage ticket definitions, product publication, inclusions and supplier relationships in the existing product editor. Product details, passenger ages, prices and homepage cards are managed together in Products.</p>{hasPermission(role,'catalog.manage')?<Link prefetch={false} className={styles.textLink} href={`${root}/products`}>Open Products</Link>:<p>Product editing is unavailable for this role.</p>}</section>}
   {children}
  </div>;
 }

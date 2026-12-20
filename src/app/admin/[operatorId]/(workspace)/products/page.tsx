@@ -24,7 +24,7 @@ export default async function Page(props:SectionProps){
  const context=await sectionAccess('products',props),search=await props.searchParams,root=`/admin/${context.operatorId}/products`;
  const canTrack=hasPermission(context.role,'tracking.manage');
  if(search.tab==='tracking-hours'&&canTrack){
-  return <div className={styles.workspace}><AdminSectionContext identity={context}/><Link href={root}>← All products</Link><TrackingHoursForm operatorId={context.operatorId} saved={search.result==='hours-saved'}/></div>;
+  return <div className={styles.workspace}><AdminSectionContext identity={context}/><Link href={root}>Back to products</Link><TrackingHoursForm operatorId={context.operatorId} saved={search.result==='hours-saved'}/></div>;
  }
  const data=await withOperatorService(context.operatorId,'catalog.read',async client=>{
   const [p,s,v,sup]=await Promise.all([client.from('products').select('*').eq('operator_id',context.operatorId).order('display_order').order('title').order('id').limit(100),client.from('service_schedules').select('*').eq('operator_id',context.operatorId).limit(100),client.from('vehicles').select('id,name').eq('operator_id',context.operatorId).limit(100),client.from('suppliers').select('id,name').eq('operator_id',context.operatorId).limit(100)]);
@@ -39,7 +39,7 @@ export default async function Page(props:SectionProps){
  if(search.date)scheduleQuery.set('date',search.date);
  if(search.fromBookings==='1')scheduleQuery.set('fromBookings','1');
  const edit=hasPermission(context.role,'catalog.manage'),content=hasPermission(context.role,'content.draft'),publish=hasPermission(context.role,'content.publish');
- return <div className={styles.workspace} data-products-workspace><AdminSectionContext identity={context}/><header className={styles.header}><div><h1>{selected?productDraft(selected.product).title:'Products'}</h1><p>{selected?'Choose a section to edit.':'Create, configure and publish your bookable experiences.'}</p></div><AdminButtonGroup>{!selected&&canTrack&&<AdminActionLink href={`/admin/${context.operatorId}/live-map?view=hours`}>Live Map operating hours</AdminActionLink>}{selected ? <Link prefetch={false} href={root}>← All products</Link> : edit && (
+ return <div className={styles.workspace} data-products-workspace><AdminSectionContext identity={context}/><header className={styles.header}><div><h1>{selected?productDraft(selected.product).title:'Products'}</h1><p>{selected?'Choose a section to edit.':'Create, configure and publish your bookable experiences.'}</p></div><AdminButtonGroup>{!selected&&canTrack&&<AdminActionLink href={`/admin/${context.operatorId}/live-map?view=hours`}>Live Map operating hours</AdminActionLink>}{selected ? <Link prefetch={false} href={root}>Back to products</Link> : edit && (
   <AdminFormDialog label="Add product" title="Add a product"
     action={saveProductWorkspace.bind(null,context.operatorId,null)} submitLabel="Create product">
    <p>New products start as drafts.</p>

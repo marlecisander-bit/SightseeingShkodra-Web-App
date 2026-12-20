@@ -12,7 +12,7 @@ window.app.route = {
     },
     buildSequenceSummary: function(sequence) {
         const normalized = this.normalizeStopSequence(sequence);
-        return normalized.length ? normalized.join(' → ') : 'No stops selected';
+        return normalized.length ? normalized.join(' · ') : 'No stops selected';
     },
     getLegs: function(sequence) {
         const normalized = this.normalizeStopSequence(sequence);

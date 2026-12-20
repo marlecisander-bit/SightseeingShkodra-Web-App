@@ -186,3 +186,7 @@ body.admin-redesign.admin-embedded-workspace {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.admin-redesign summary {list-style:none;cursor:pointer}
+.admin-redesign summary::-webkit-details-marker {display:none}
+.admin-redesign select {appearance:none;cursor:pointer}

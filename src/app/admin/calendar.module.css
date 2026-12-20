@@ -1,8 +1,8 @@
 .workspace,.service{min-width:0;margin:20px 0;padding:0}
 .monthPicker{max-width:560px}
-.monthNavigation{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.monthNavigation{display:grid;grid-template-columns:minmax(76px,auto) minmax(0,1fr) minmax(76px,auto);align-items:center;gap:8px}
 .monthNavigation h2{margin:0;text-align:center;font-size:20px}
-.monthNavigation button{min-width:44px;min-height:44px;padding:0;font-size:24px}
+.monthNavigation button{min-width:44px;min-height:44px;padding:0 6px;font-size:14px}
 .monthActions{display:flex;justify-content:center;margin:4px 0 12px}
 .monthActions button{min-height:44px;padding:6px 16px}
 .calendarViewport{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 0 8px}
@@ -82,7 +82,7 @@
 .workspace{margin:12px 0 0;}
 .monthPicker{padding:12px;background:#f8f9fb;border-color:#e3e7ec;border-radius:10px;}
 .monthNavigation h2{font-size:18px;}
-.dateSelector{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:end;gap:8px;margin:8px 0;}
+.dateSelector{display:grid;grid-template-columns:minmax(76px,auto) minmax(0,1fr) minmax(76px,auto);align-items:end;gap:8px;margin:8px 0;}
 .dateSelector label{min-width:0;font-size:11px;display:grid;gap:5px;margin:0;}
 .dateSelector input{width:100%;min-width:0;min-height:44px;font-size:16px;border:1px solid #d9dfe6;border-radius:8px;padding:8px;background:white;}
 .dateSelector button{min-width:44px;min-height:44px;padding:0;}
@@ -128,3 +128,9 @@
 .operatingWorkspace{padding:0}.operatingWorkspace .serviceToolbar{margin:8px 0;gap:8px}.operatingWorkspace .serviceToolbar label,.operatingWorkspace .dateSelector label{display:grid;margin:0;gap:6px}.operatingWorkspace .serviceToolbar select,.operatingWorkspace .dateSelector input{margin:0}.operatingWorkspace .calendarNote{padding:0}.operatingWorkspace .departureCard{scroll-margin-top:90px}.operatingWorkspace .salesNotice{padding:12px}.operatingWorkspace .servicePeriod{margin:8px 0}.operatingWorkspace>details>summary{min-height:44px;display:flex;align-items:center}
 
 @media(max-width:767px){.monthPicker{padding:10px}.monthActions{margin-top:0}.operatingWorkspace .workspace{margin-top:8px}}
+
+@media(max-width:480px){
+ .monthNavigation,.dateSelector{grid-template-columns:1fr 1fr}
+ .monthNavigation h2,.dateSelector label{grid-column:1/-1;grid-row:1}
+ .monthNavigation button,.dateSelector button{width:100%}
+}

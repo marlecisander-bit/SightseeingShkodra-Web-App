@@ -8,7 +8,7 @@
  if(embedded)delete pages.hours;
  function element(tag,className,text){const e=document.createElement(tag);if(className)e.className=className;if(text)e.textContent=text;return e;}
  function icon(name){return window.adminIcon(name);}
- function button(page,label,description){const b=element('button','admin-shortcut');b.type='button';b.dataset.adminPage=page;b.append(icon(pages[page][1]));const content=element('span');content.append(element('strong','',label||pages[page][0]));if(description)content.append(element('small','',description));b.append(content,icon('chevron-right'));return b;}
+ function button(page,label,description){const b=element('button','admin-shortcut');b.type='button';b.dataset.adminPage=page;b.append(icon(pages[page][1]));const content=element('span');content.append(element('strong','',label||pages[page][0]));if(description)content.append(element('small','',description));b.append(content);return b;}
  const layout=element('div','admin-layout');workspace.before(layout);layout.append(nav);
  nav.setAttribute('aria-label','Live map administration');nav.replaceChildren();nav.append(element('span','admin-nav-caption','WORKSPACE'));
  for(const page of Object.keys(pages)){const b=element('button','app-nav-button');b.type='button';b.dataset.adminPage=page;b.dataset.section=page;b.setAttribute('aria-label',pages[page][0]);b.append(element('span','admin-nav-icon'),element('span','admin-nav-label',pages[page][0]));b.firstChild.append(icon(pages[page][1]));if(['pois','hours','export'].includes(page))b.classList.add('admin-desktop-item');nav.append(b);}
@@ -22,8 +22,7 @@
  const skip=element('a','admin-skip','Skip to workspace');skip.href='#workspace';document.body.prepend(skip);
  document.getElementById('login-email').setAttribute('aria-label','Email address');document.getElementById('login-password').setAttribute('aria-label','Password');
  const brand=document.getElementById('brand');const identity=element('div','admin-workspace-identity');identity.append(element('strong','','Live map'),element('span','','Sightseeing Shkodra'));brand.append(identity);
- const logout=document.querySelector('#header-right [data-action="adminLogout"]');if(logout){logout.prepend(icon('log-out'));logout.setAttribute('aria-label','Sign out');}
- const preview=document.querySelector('#header-right [data-action="previewPublicMap"]');if(preview)preview.prepend(icon('external-link'));
+ const logout=document.querySelector('#header-right [data-action="adminLogout"]');if(logout){logout.setAttribute('aria-label','Sign out');}
  if(embedded){
   const actions=document.getElementById('header-right');
   actions.classList.add('admin-workspace-actions');
