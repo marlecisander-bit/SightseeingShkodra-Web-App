@@ -96,11 +96,13 @@ test('published destinations, active booking and live timetable stay connected',
   const tour=await visit('/book');
   await visit('/');
   assert.ok((await page.locator('body').innerText()).includes(tour),'Active tour missing from home');
-  const schedule=await page.request.get(origin+'/api/public/route-schedule');
+  const [schedule]=await Promise.all([
+   page.waitForResponse(response=>new URL(response.url()).pathname==='/api/public/route-schedule'),
+   visit('/route')
+  ]);
   assert.equal(schedule.status(),200);
   const data=await schedule.json();
   assert.ok(data.slug && Array.isArray(data.slots));
-  await visit('/route');
   await page.locator('.leaflet-marker-icon').first().waitFor();
  } finally {await browser.close();}
 });
