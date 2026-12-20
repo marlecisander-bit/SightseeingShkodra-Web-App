@@ -13,6 +13,10 @@ export async function sectionAccess(section:string,props:SectionProps){
   if(error instanceof AuthorizationError){
    const search=await props.searchParams;const query=new URLSearchParams();
    if(section==='live-map'&&search.mapVersion&&/^[1-9]\d*$/.test(search.mapVersion)){query.set('mapVersion',search.mapVersion);if(search.editDraft==='1')query.set('editDraft','1');}
+   if(section==='live-map'&&!search.mapVersion){
+    if(search.view)query.set('view',search.view);
+    if(search.route)query.set('route',search.route);
+   }
    if(section==='products'){if(search.product)query.set('product',search.product);if(search.tab)query.set('tab',search.tab);if(search.tab==='schedule'){if(search.date)query.set('date',search.date);if(search.schedule)query.set('schedule',search.schedule);}}
    if(section==='bookings'&&search.booking)query.set('booking',search.booking);
    if(['bookings','departures'].includes(section)&&search.date)query.set('date',search.date);
@@ -21,6 +25,7 @@ export async function sectionAccess(section:string,props:SectionProps){
    // A sign-in round trip must not drop the safe Bookings handoff into legacy dated preparation.
    const returnSection=section==='departures'&&search.fromBookings==='1'?'bookings':section;
    const next=safeAdminReturn(`/admin/${operatorId}/${returnSection}${query.size?'?'+query:''}`);
+   if(section==='live-map'&&error.code==='UNAUTHENTICATED')redirect('/auth/sign-in?next='+encodeURIComponent(next));
    redirect(`/auth/sign-in?next=${encodeURIComponent(next)}&error=${error.code==='UNAUTHENTICATED'?'signin':error.code==='FORBIDDEN'?'access':'unavailable'}`);
   }throw error;
  }

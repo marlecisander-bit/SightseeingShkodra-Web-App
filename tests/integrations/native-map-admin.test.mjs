@@ -1,3 +1,4 @@
+import {safeAdminReturn} from '../../src/modules/notifications/contracts.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handle} from '../../docs/integrations/tracking-native-admin.mjs';
@@ -37,4 +38,10 @@ test('map requests pin the vehicle, project and staff actor and reject unrelated
  assert.equal((await request('owner','unrelated')).result.status,400);
  assert.equal(calls[0].init.headers.authorization,'Bearer staff');
  assert.equal(calls.at(-1).init.headers.Authorization,'Bearer fixture-service');
+});
+
+test('staff sign-in preserves only safe Live Map views and positive route versions',()=>{
+ const root='/admin/9185510e-0e82-4027-ab1c-8604dad5c92e/live-map';
+ for(const suffix of ['?view=hours','?view=routes&route=121','?view=stops'])assert.equal(safeAdminReturn(root+suffix),root+suffix);
+ for(const suffix of ['?view=https://example.org','?route=-1','?view=routes&view=map','?route=1&next=external'])assert.equal(safeAdminReturn(root+suffix),'/admin');
 });

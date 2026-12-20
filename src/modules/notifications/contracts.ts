@@ -23,6 +23,10 @@ export function safeAdminReturn(value:unknown):string {
   if(key==='product'&&match[2]==='products'&&uuid.test(item))continue;
   if(key==='tab'&&match[2]==='products'&&['details','prices','schedule','website','tracking-hours'].includes(item))continue;
   if(match[2]==='products'&&query.get('tab')==='schedule'&&key==='schedule'&&uuid.test(item))continue;
+  if(match[2]==='live-map'&&!query.has('mapVersion')){
+   if(key==='view'&&['map','stops','routes','more','pois','export','hours'].includes(item))continue;
+   if(key==='route'&&/^[1-9]\d*$/.test(item)&&Number.isSafeInteger(Number(item)))continue;
+  }
   if(key==='editDraft'&&match[2]==='live-map'&&item==='1'&&query.has('mapVersion'))continue;
   if(key==='mapVersion'&&match[2]==='live-map'&&/^[1-9]\d*$/.test(item)&&Number.isSafeInteger(Number(item)))continue;
   if(key==='booking'&&match[2]==='bookings'&&uuid.test(item))continue;
