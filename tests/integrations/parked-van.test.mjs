@@ -75,3 +75,19 @@ test('hours follow the relay lease at opening, closing and connection loss', () 
   assert.equal(label(streamStatus(135, {state:'unavailable'}, now, stops)), 'Service unconfirmed');
   assert.equal(label(streamStatus(135, {...event, state:'closed'}, now, stops)), 'Off service');
 });
+
+test('route fallback is last known only and expires with the relay lease',()=>{
+ const signal={...event,parkedStops:{},lastRoutes:{135:[42.06,19.51]}};
+ const result=streamStatus(135,signal,now,stops);
+ assert.equal(result.lastKnown.lat,42.06);
+ assert.equal(result.position,null);
+ assert.equal(result.eta,null);
+ assert.equal(result.stopped,false);
+ assert.equal(isStationaryTracking(result),false);
+ assert.equal(streamStatus(135,{...signal,parkedStops:event.parkedStops},now,stops).parkedStopId,'lake');
+ assert.equal(streamStatus(121,signal,now,stops).lastKnown,null);
+ for(const change of [{state:'closed'},{until:now},{recorded:now-7200000},{lastRoutes:{135:[91,0]}},{lastRoutes:{135:['42',19]}}]){
+  assert.equal(streamStatus(135,{...signal,...change},now,stops).lastKnown,null);
+ }
+});
+

@@ -19,7 +19,13 @@ export function streamStatus(version: RouteStatus['mapVersion'], event: Record<s
     parked && typeof parked === 'object' && !Array.isArray(parked) && Object.hasOwn(parked, String(version))
     ? (parked as Record<string, unknown>)[String(version)] : null;
   const stop = typeof stopId === 'string' && stopId ? stops.find(stop => stop.id === stopId) : undefined;
-  const coordinate = stop?.coordinate;
+  const routes = event.lastRoutes;
+  const fallback = delayed && now - recorded < 7_200_000 && version != null &&
+    routes && typeof routes === 'object' && !Array.isArray(routes) && Object.hasOwn(routes, String(version))
+    ? (routes as Record<string, unknown>)[String(version)] : null;
+  const coordinate = stop?.coordinate ?? (Array.isArray(fallback) && fallback.length === 2 &&
+    fallback.every(Number.isFinite) && Math.abs(fallback[0]) <= 90 && Math.abs(fallback[1]) <= 180
+    ? fallback as [number, number] : null);
   const lastKnown = coordinate && delayed ? {
     vehicleId: 'public-van', lat: coordinate[0], lng: coordinate[1], updatedAt: new Date(recorded).toISOString(),
   } : null;
@@ -33,7 +39,7 @@ export function streamStatus(version: RouteStatus['mapVersion'], event: Record<s
     ...(valid || delayed ? { trackingHoursOpen: true as const } : {}),
     ...(lastKnown && stop ? { parkedStopId: stop.id } : {}),
     observedAt: delayed ? new Date(recorded).toISOString() : position?.updatedAt ?? null,
-    stopped: !!lastKnown || journey?.phase === 'PARKED', movement: journey?.movement ?? null, eta: routeEta(journey), journey };
+    stopped: (!!lastKnown && !!stop) || journey?.phase === 'PARKED', movement: journey?.movement ?? null, eta: routeEta(journey), journey };
 }
 
 export function subscribeGps(version: RouteStatus['mapVersion'], update: (status: RouteStatus, failed: boolean) => void, stops: readonly RouteStop[] = []) {
@@ -90,3 +96,4 @@ export function subscribeGps(version: RouteStatus['mapVersion'], update: (status
     for (const name of events) window.removeEventListener(name, resume);
   } };
 }
+
