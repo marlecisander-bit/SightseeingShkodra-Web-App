@@ -107,7 +107,6 @@
 
 .numberedBoarding .pinNumber { background: var(--color-booking-primary, #f5c639); }
 .liveVan { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: center; }
-.liveVan[data-docked] { translate: 0 -32px; }
 .liveVan[data-stale]:not([data-docked]) { filter: grayscale(1); opacity: .75; }
 .stopInfoPhoto {
   float: right; width: min(26%, 80px); height: 68px;
