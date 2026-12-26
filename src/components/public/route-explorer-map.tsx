@@ -2,7 +2,7 @@
 
 import { usePublicCopy, usePublicLocale } from '@/components/public/public-locale';
 import { publicCopy, formatPublicCopy } from '@/modules/content/public-locales/copy';
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as L from 'leaflet';
 import { getImageProps } from 'next/image';
@@ -14,6 +14,31 @@ import type { Coordinate, PublishedMap, StopDesign } from '@/modules/tracking/pu
 import { routeVehicleDirection, type RouteBoarding, type RouteStop } from '@/modules/tracking/route-itinerary';
 import { directedRouteLines } from '@/modules/tracking/route-direction';
 import styles from './route-explorer.module.css';
+
+// Project only the display point, in local metres, independently of map zoom.
+function routeDisplayPoint(position: Coordinate, routes: PublishedMap['routes']): Coordinate {
+  const [lat, lng] = position;
+  const east = 111320 * Math.cos(lat * Math.PI / 180);
+  let best = 60 ** 2;
+  let result = position;
+  for (const route of routes) for (const line of route.lines) {
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = line[i - 1];
+      const [c, d] = line[i];
+      const dx = (d - b) * east, dy = (c - a) * 111320;
+      const x = (lng - b) * east, y = (lat - a) * 111320;
+      const lengthSquared = dx * dx + dy * dy;
+      if (!lengthSquared) continue;
+      const t = Math.max(0, Math.min(1, (x * dx + y * dy) / lengthSquared));
+      const distanceSquared = (x - t * dx) ** 2 + (y - t * dy) ** 2;
+      if (distanceSquared < best) {
+        best = distanceSquared;
+        result = [a + t * (c - a), b + t * (d - b)];
+      }
+    }
+  }
+  return result;
+}
 
 type Props = {
   routes: PublishedMap['routes']; stops: RouteStop[]; pois: PublishedMap['points']; boarding: RouteBoarding | null;
@@ -84,8 +109,13 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
   const vanDirection = useRef<ReturnType<typeof routeVehicleDirection> | null>(null);
   const lastFit = useRef<number | null>(null);
   const lastFind = useRef(0);
-  const vehicleLat = parkedAt?.[0] ?? (vehicle ?? lastKnownVehicle)?.lat;
-  const vehicleLng = parkedAt?.[1] ?? (vehicle ?? lastKnownVehicle)?.lng;
+  const displayed = vehicle ?? lastKnownVehicle;
+  const vanPoint = useMemo(() => displayed
+    ? routeDisplayPoint(parkedAt ?? [displayed.lat, displayed.lng], routes)
+    : null, [displayed, parkedAt, routes]);
+  const vehicleLat = vanPoint?.[0];
+  const vehicleLng = vanPoint?.[1];
+  const dockPoint = parkedAt ? vanPoint : null;
   const targetLat = locationTarget?.[0];
   const targetLng = locationTarget?.[1];
   const overview = useRef(true);
@@ -400,7 +430,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     // leaving the route geometry, coordinates and directions unchanged.
     function separateStops() {
       if (!instance || !numberedStops) return;
-      const placed: L.Point[] = [];
+      const placed: L.Point[] = dockPoint ? [instance.latLngToContainerPoint(dockPoint)] : [];
       const ids = ['boarding', ...stops.map(stop => stop.id).filter(id => id !== 'boarding')];
       for (const id of ids) {
         const pin = markers.get(id);
@@ -434,7 +464,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
       instance.off('zoomend resize', separateStops);
       group.remove(); markers.clear(); markerLabels.clear();
     };
-  }, [attachStopNames, boarding, numberedStops, pois, routes, stops]);
+  }, [attachStopNames, boarding, dockPoint, numberedStops, pois, routes, stops]);
 
   useEffect(() => {
     for (const [id, { label, name, title, number, poi }] of labels.current) {
@@ -544,8 +574,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
   }, [popupId, popupHost, boarding, stops, routes, pois]);
 
   useEffect(() => {
-    const displayed = vehicle ?? lastKnownVehicle;
-    if (!displayed) {
+    if (!vanPoint) {
       van.current?.remove();
       van.current = null;
       vanDirection.current = null;
@@ -554,7 +583,7 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     }
     if (!map.current) return;
     const docked = parkedAt;
-    const point: Coordinate = docked ?? [displayed.lat, displayed.lng];
+    const point = vanPoint;
     const label = publicCopy(locale,docked && !vehicle ? 'Van stopped' : vehicle ? 'Live sightseeing van' : 'Sightseeing van, GPS updates unavailable');
     if (!van.current) {
       const icon = document.createElement('img');
@@ -592,7 +621,14 @@ export default function RouteExplorerMap({ routes, stops, pois, boarding, vehicl
     }
     if (!vehicle || docked) vanDirection.current = null;
     placeLabels();
-  }, [vehicle, lastKnownVehicle, numberedStops, parkedAt, locale]);
+    const instance = map.current;
+    function scaleVan() {
+      if (icon) icon.style.scale = String(Math.max(0.65, Math.min(1, (instance.getZoom() - 8) / 7)));
+    }
+    scaleVan();
+    instance.on('zoomend', scaleVan);
+    return () => { instance.off('zoomend', scaleVan); };
+  }, [vehicle, vanPoint, numberedStops, parkedAt, locale]);
 
   useEffect(() => {
     if (!followingVan || vehicleLat === undefined || vehicleLng === undefined) return;
