@@ -1,4 +1,7 @@
-import { PublicText } from '@/components/public/public-locale';
+import { showTourSamples } from '@/modules/public-preview/tours';
+import { SampleTours } from './tours/sample';
+import { publicTours, tourFor } from '@/modules/content/tours';
+import { PublicLink, PublicText } from '@/components/public/public-locale';
 import { localizedMetadata } from '@/modules/content/public-locales/metadata';
 import {preloadHomepageHero} from '@/components/public/homepage-hero-images';
 import { mapForPublicOffer } from '@/modules/tracking/published-map';
@@ -54,11 +57,12 @@ export default async function Home() {
     getHomepage(),
     getBookableProducts().catch(() => []),
   ]);
+  if (!publication.published && showTourSamples()) return <SampleTours/>;
   if (!publication.published) return <main id="main-content" className="p-section p-container"><p role="alert"><PublicText text={"Website content is temporarily unavailable. Please try again later."}/></p></main>;
   const content = publication.content;
   const offer = activePublicOffer(products);
   const assigned = !!offer?.seasonRouteVersion || usesFixedDepartureItinerary(products);
   return <><HomepageView products={products} home={home} content={content}
-    details={<Suspense fallback={null}><PublishedHomepageDetails content={content} fixedDeparture={assigned} productSlug={offer?.slug} routeVersion={offer?.seasonRouteVersion??undefined} productTitle={offer?.title}/></Suspense>}/>
+    details={<>{publicTours(products).length > 0 && <div className="p-container"><PublicLink className="tour-compare" href="/tours"><PublicText text="Compare Shkodra tours"/> →</PublicLink></div>}<Suspense fallback={null}><PublishedHomepageDetails content={content} fixedDeparture={assigned} productSlug={offer?.slug} routeVersion={offer?.seasonRouteVersion??undefined} productTitle={offer && (tourFor(offer)?.title ?? offer.title)}/></Suspense></>}/>
     {seoConfig().origin&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(businessStructuredData(seoConfig().origin!,content))}}/>}</>;
 }

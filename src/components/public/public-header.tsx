@@ -21,7 +21,7 @@ function HeaderLink({prefetch, ...props}: ComponentProps<typeof Link>) {
     onPointerEnter={warm} onFocus={warm} />;
 }
 
-export function Header({ content: c = initialWebsiteContent, previewPathname }: { content?: WebsiteContent; previewPathname?:string }) {
+export function Header({ content: c = initialWebsiteContent, showTours=false, previewPathname }: { showTours?: boolean; content?: WebsiteContent; previewPathname?:string }) {
   const publicT = usePublicCopy();
   const currentPathname = usePathname();
   const { locale, path } = splitPublicPath(currentPathname);
@@ -33,6 +33,7 @@ export function Header({ content: c = initialWebsiteContent, previewPathname }: 
   const [mobileHeadlineCovered,setMobileHeadlineCovered]=useState(false);
   const scrolled = pathname !== "/" || !heroVisible || mobileHeadlineCovered;
   const items = publicNavigation(c);
+  if (showTours && !items.some(item => item.href === '/tours')) items.splice(1, 0, {href:'/tours',label:'Tours'});
   const links = items.map(item=>item.href);
   const active = activeNavigation(pathname,hash,links);
   const [menu, setMenu] = useState(false);

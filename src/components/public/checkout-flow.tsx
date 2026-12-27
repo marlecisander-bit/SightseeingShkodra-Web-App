@@ -1,4 +1,5 @@
 "use client";
+import { tourFor } from '@/modules/content/tours';
 import { PublicAnchor, PublicText, usePublicLocale, usePublicCopy } from "./public-locale";
 import { bookYourDay } from '@/modules/content/website-schema';
 import { reservationLabel } from '@/modules/booking/products';
@@ -286,7 +287,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
   if (restoring) return <p role="status"><PublicText text={"Restoring your selection…"}/></p>;
   return (
     <div ref={flow} data-mobile-booking={mobileDialog||undefined} data-step={step} data-ticket-selection={selectingTickets || undefined} className={`p-flow${order ? " p-flow-complete" : !attempt?.hold ? " p-flow-when" : ""}`}>
-      {productHeading && product && <p className="p-booking-product"><strong>{mobileDialog?publicT(product.title).replace(/ - /g," · "):publicT(product.title)}</strong></p>}
+      {productHeading && product && <p className="p-booking-product"><strong>{mobileDialog?publicT(tourFor(product)?.title ?? product.title).replace(/ - /g," · "):publicT(tourFor(product)?.title ?? product.title)}</strong></p>}
       {!compactTickets && !order && product && <p><PublicText text={reservationLabel(product)}/></p>}
       {!compactTickets && <BookingProgress step={step} complete={Boolean(order)} dedicated={dedicated}/>}
       <h2 ref={heading} tabIndex={-1} className={order || selectingTickets ? "p-screen-reader-only" : undefined}>

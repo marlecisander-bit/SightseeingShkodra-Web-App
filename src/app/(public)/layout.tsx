@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import { publicTours } from '@/modules/content/tours';
 import { PublicLocaleProvider, PublicText } from '@/components/public/public-locale';
 import { publicLocale, publicLocaleHeader } from '@/modules/content/public-locales/routing';
 import {SeasonalAnnouncement} from '@/components/public/seasonal-announcement';
@@ -34,7 +35,7 @@ export default async function PublicLayout({
         <a className="p-skip" href="#main-content">
           <PublicText text={"Skip to content"}/>
         </a>
-        <SeasonalAnnouncement content={season?{"seasonal.enabled":"false"}:content} initialActive={!season&&seasonalActive(content)}><Header content={content} /></SeasonalAnnouncement>
+        <SeasonalAnnouncement content={season?{"seasonal.enabled":"false"}:content} initialActive={!season&&seasonalActive(content)}><Header content={content} showTours={publicTours(products).length > 0} /></SeasonalAnnouncement>
         {process.env.GA4_ENABLED === "true" && process.env.APP_ENV === "production" && process.env.VERCEL_ENV !== "preview" && process.env.NEXT_PUBLIC_SITE_URL === "https://sightseeingshkodra.app" && <PublicAnalytics />}
         {children}
         {booking}

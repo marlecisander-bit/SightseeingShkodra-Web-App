@@ -1,5 +1,7 @@
 import { languageAlternates, localizedPath, publicLocales } from "@/modules/content/public-locales/routing";
 import type { MetadataRoute } from "next";
+import { getBookableProducts } from '@/modules/booking/products-server';
+import { publicTours } from '@/modules/content/tours';
 import { connection } from "next/server";
 import { seoConfig } from "@/modules/content/seo";
 import { getPublishedSitemapPaths } from "@/modules/content/sitemap-server";
@@ -11,6 +13,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // No stale cache: withdrawals must take effect immediately.
   const paths = await getPublishedSitemapPaths();
   if (!paths.length) throw Error("No published sitemap content available");
+  if (paths.includes('/')) {
+    const tours = publicTours(await getBookableProducts());
+    if (tours.length) paths.push('/tours', ...tours.map(({tour}) => tour.path));
+  }
   const origin = config.origin;
   return paths.flatMap(path => {
     const languages = languageAlternates(new URL(path, origin));
