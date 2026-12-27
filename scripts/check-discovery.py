@@ -16,6 +16,11 @@ ROOT = 'https://www.sightseeingshkodra.com/'
 PUBLIC = re.compile(r'(?:(?:it|de|es)(?:/|$))?(?:|book|terms-and-conditions|privacy-policy|faq|route|contact|explore(?:/[a-z0-9-]+)?|tours(?:/[a-z0-9-]+)?)')
 
 
+def normalize(url):
+    # Absolute bare hosts and their root slash are the same HTTP resource.
+    return ROOT if url == ROOT[:-1] else url
+
+
 def read(url):
     return requests.get(url, timeout=18, allow_redirects=False)
 
@@ -36,12 +41,12 @@ def audit(url):
     description = value('meta[name=description]', 'content')
     if not title or not description or len(doc.select('h1')) != 1:
         problems.append(f'Medium {url} incomplete title, description or H1')
-    if urljoin(url, value('link[rel=canonical]', 'href') or '/missing') != url:
+    if normalize(urljoin(url, value('link[rel=canonical]', 'href') or '/missing')) != url:
         problems.append(f'High {url} canonical mismatch')
     if 'noindex' in (value('meta[name=robots]', 'content') + response.headers.get('X-Robots-Tag', '')).lower():
         problems.append(f'Critical {url} noindex')
     languages = {a['hreflang']:a.get('href') for a in doc.select('link[hreflang]')}
-    if set(languages) != {'en','it','de','es','x-default'} or any(href not in urls for href in languages.values()):
+    if set(languages) != {'en','it','de','es','x-default'} or any(normalize(href) not in urls for href in languages.values()):
         problems.append(f'Medium {url} language alternates')
     for script in doc.select('script[type="application/ld+json"]'):
         try:
