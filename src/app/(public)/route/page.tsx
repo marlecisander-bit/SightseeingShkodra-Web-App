@@ -1,3 +1,4 @@
+import { tourFor } from '@/modules/content/tours';
 import { isolatedRouteDemo, routeDemo } from '@/modules/tracking/route-demo';
 import { gpsStream } from '@/modules/tracking/gps-stream';
 import { localizedMetadata } from '@/modules/content/public-locales/metadata';
@@ -46,7 +47,7 @@ export default async function RoutePage({searchParams}: {searchParams:Promise<{d
     routeData, getPublicDestinations().catch(() => []), getCurrentMeetingPoint(), getPublicShellContent(),
   ]);
   const planner: DayPlannerData = {
-    date: plannerClock().date, title: product?.title ?? 'View tickets',
+    date: plannerClock().date, title: product ? (tourFor(product)?.title ?? product.title) : 'View tickets',
     product: product && { slug: product.slug, mode: product.mode, minutes: product.minutes },
     times: null, fares: [], stops: null,
   };

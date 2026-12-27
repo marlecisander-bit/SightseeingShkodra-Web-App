@@ -1,5 +1,6 @@
 'use client';
 import { PublicText, usePublicCopy } from '@/components/public/public-locale';
+import { splitPublicPath } from '@/modules/content/public-locales/routing';
 import Script from 'next/script';
 import { PublicLink as Link } from '@/components/public/public-locale';
 import { usePathname } from 'next/navigation';
@@ -18,7 +19,7 @@ export function PublicAnalytics() {
     if (lastPage.current === path) return;
     lastPage.current = path;
     trackPage(path);
-    if (path === '/book') trackBookingEvent('begin_checkout', 'checkout:' + analyticsSessionIdentity());
+    if (splitPublicPath(path).path === '/book') trackBookingEvent('begin_checkout', 'checkout:' + analyticsSessionIdentity());
   }, [path, consent, loaded]);
   function choose(value: string) {
     try { localStorage.setItem(consentKey, value); } catch { return; }

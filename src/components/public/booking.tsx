@@ -200,7 +200,7 @@ export function BookingProvider({ children, content: suppliedContent, preview = 
           else requestClose();
         }}
         aria-labelledby={opened?dialogTitle:undefined}
-        aria-label={opened?undefined:product?`Book ${product.title}`:"Booking"}
+        aria-label={opened?undefined:product?`Book ${tourFor(product)?.title ?? product.title}`:"Booking"}
         onKeyDown={(event) => {
           if (event.key !== "Tab") return;
           const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(

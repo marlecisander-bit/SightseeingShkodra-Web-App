@@ -1,3 +1,4 @@
+import { tourFor } from '@/modules/content/tours';
 import { PublicText } from '@/components/public/public-locale';
 import type { StopPhotos } from '@/modules/content/stop-photos';
 import { Suspense, type ReactNode } from 'react';
@@ -58,7 +59,7 @@ export function HomepageView({ home, content: c, reviews, places, planner, partn
   const assignedRoute = fixedDeparture || !!active?.seasonRouteVersion;
   const heroContent = fixedDeparture ? {
     ...c,
-    'hero.title': active.title,
+    'hero.title': tourFor(active)?.title ?? active.title,
     'hero.emphasis': '',
     'hero.subtitle': 'Choose a departure and reserve your seats.',
   } : c;
@@ -74,7 +75,7 @@ export function HomepageView({ home, content: c, reviews, places, planner, partn
       <ProductBookingCards activeFirst={fixedDeparture} embedded products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>
     </HomepageHero> : <ProductBookingCards activeFirst={fixedDeparture} products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>}
     {!details && assignedRoute && active && homepageVisible(c,"route") && <section id="route" className="p-section p-container">
-      <h2><PublicText text={active.title}/>{" "}<PublicText text={"itinerary"}/></h2>
+      <h2><PublicText text={tourFor(active)?.title ?? active.title}/>{" "}<PublicText text={"itinerary"}/></h2>
     </section>}
     {details ?? <HomepageDetails showRoute={!assignedRoute} content={c} stops={planner?.stops} reviews={reviews} places={places} partners={partners}/>}
   </main></HomepageJourneyProvider>;

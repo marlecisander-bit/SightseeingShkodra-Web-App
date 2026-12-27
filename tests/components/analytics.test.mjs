@@ -16,9 +16,10 @@ test('consent, sanitized payloads and persistent conversion deduplication', asyn
   initializeAnalytics(); initializeAnalytics();
   assert.equal(window.dataLayer.length, 3);
   trackPage('/book');
-  trackBookingEvent('purchase', 'opaque-id', 2500);
-  trackBookingEvent('purchase', 'opaque-id', 2500);
-  await new Promise(resolve => setTimeout(resolve, 30));
+  await Promise.all([
+    trackBookingEvent('purchase', 'opaque-id', 2500),
+    trackBookingEvent('purchase', 'opaque-id', 2500),
+  ]);
   const purchases = window.dataLayer.filter(event => event[1] === 'purchase');
   assert.equal(purchases.length, 1);
   assert.equal(purchases[0][2].value, 25);
@@ -27,7 +28,27 @@ test('consent, sanitized payloads and persistent conversion deduplication', asyn
   assert.ok(!JSON.stringify(window.dataLayer).includes('opaque-id'));
   values.set(consentKey, 'denied');
   const length = window.dataLayer.length;
-  trackPage('/route'); trackBookingEvent('purchase', 'other', 5000);
-  await new Promise(resolve => setTimeout(resolve, 20));
+  trackPage('/route'); await trackBookingEvent('purchase', 'other', 5000);
   assert.equal(window.dataLayer.length, length);
+});
+
+test('tour and checkout paths in four languages stay public and exclude private or unregistered paths', () => {
+  for (const prefix of ['', '/it', '/de', '/es']) {
+    for (const path of ['/tours','/tours/panoramic-city-tour','/tours/hop-on-hop-off','/book','/route']) {
+      assert.equal(analyticsAllowedPath(prefix+path),true);
+    }
+    for (const path of ['/tours/private','/tours?token=example','/booking/manage','/admin','/api']) {
+      assert.equal(analyticsAllowedPath(prefix+path),false);
+    }
+  }
+});
+test('consented .com visits retain the public origin without campaign queries or fragments', () => {
+  globalThis.localStorage={getItem:()=> 'granted'};
+  globalThis.window={dataLayer:[]};
+  globalThis.location={hostname:'www.sightseeingshkodra.com',pathname:'/it/tours'};
+  initializeAnalytics();
+  trackPage('/it/tours');
+  assert.equal(window.dataLayer.at(-1)[2].page_location,'https://www.sightseeingshkodra.com/it/tours');
+  trackPage('/it/tours?token=private');
+  assert.equal(window.dataLayer.length,4);
 });
