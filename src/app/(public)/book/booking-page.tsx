@@ -1,3 +1,4 @@
+import { tourFor } from '@/modules/content/tours';
 import { localizedPath } from '@/modules/content/public-locales/routing';
 import { publicCopy } from '@/modules/content/public-locales/copy';
 import { localizedMetadata, requestPublicLocale } from '@/modules/content/public-locales/metadata';
@@ -35,7 +36,7 @@ export default async function Book({searchParams,overlay=false}:{searchParams:Pr
  const {origin,index}=seoConfig();
  const trip = !overlay && index && origin && product && product.active !== false && !productId && !seasonal ? {
    '@context':'https://schema.org', '@type':'TouristTrip',
-   name:publicCopy(locale,product.title),
+   name:publicCopy(locale,tourFor(product)?.full ?? product.title),
    description:product.card?.description ? publicCopy(locale,product.card.description) : undefined,
    url:origin+localizedPath('/book',locale),
    provider:{'@type':'Organization','@id':origin+'/#organization',name:content['footer.business']||'Sightseeing Shkodra'},
@@ -43,7 +44,7 @@ export default async function Book({searchParams,overlay=false}:{searchParams:Pr
  const page=<main id={overlay?undefined:"main-content"} className="p-subpage p-container p-book-page p-ticket-app">
   {trip && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(trip)}}/>}
   <header className="p-ticket-intro">
-   <h1><PublicText text={product?.title??'Book your tour'}/></h1>
+   <h1><PublicText text={product ? (tourFor(product)?.title ?? product.title) : 'Book your tour'}/></h1>
    {product&&<p><PublicText text={seasonal?.validity??reservationLabel(product)}/></p>}
    {meeting&&<MeetingPointSummary value={meeting}/>}
    {product&&<details><summary><PublicText text={"Tour details"}/></summary>{!seasonal&&product.card?.description&&<p><PublicText text={product.card.description}/></p>}{!seasonal&&inclusions[product.id]&&<p><PublicText text={inclusions[product.id]}/></p>}</details>}
@@ -53,8 +54,8 @@ export default async function Book({searchParams,overlay=false}:{searchParams:Pr
     <BookingFlow productHeading={false} overlay={overlay}/>
    </BookingProvider>:<p role="status"><PublicText text={seasonal?.returnLabel||product?.unavailableMessage||'This experience is currently unavailable for booking.'}/></p>}
   <details className="p-ticket-other"><summary><PublicText text={"Other experiences"}/></summary><ul>{products.filter(offer=>offer.id!==product?.id).map(offer=><li key={offer.id}>{offer.active===false?
-   <><strong><PublicText text={offer.title}/></strong> · <PublicText text={pausedDailyTicket(offer)?.returnLabel||offer.unavailableMessage||'Currently unavailable'}/></>:
-   <Link replace={overlay} scroll={false} data-checkout-switch={overlay||undefined} href={`/book?productId=${offer.id}`}><PublicText text={offer.title}/></Link>}</li>)}</ul></details>
+   <><strong><PublicText text={tourFor(offer)?.title ?? offer.title}/></strong> · <PublicText text={pausedDailyTicket(offer)?.returnLabel||offer.unavailableMessage||'Currently unavailable'}/></>:
+   <Link replace={overlay} scroll={false} data-checkout-switch={overlay||undefined} href={`/book?productId=${offer.id}`}><PublicText text={tourFor(offer)?.title ?? offer.title}/></Link>}</li>)}</ul></details>
   <nav aria-label="Booking help" className="p-ticket-help"><Link prefetch={false} href="/booking/manage" target={overlay?"_blank":undefined}><PublicText text={"Find my booking"}/></Link><Link prefetch={false} href="/faq" target={overlay?"_blank":undefined}><PublicText text={"Booking help"}/></Link></nav>
  </main>;
  return overlay?<BookingDialogFrame title={product?.title??"Book your tour"}>{page}</BookingDialogFrame>:page;

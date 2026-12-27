@@ -1,0 +1,123 @@
+import { Suspense } from 'react';
+import { mapForPublicOffer } from '@/modules/tracking/published-map';
+import { readPublicMap } from '@/modules/tracking/public-map-server';
+import { routeItinerary } from '@/modules/tracking/route-itinerary';
+import { websiteFaq } from '@/modules/content/faq';
+import { notFound } from 'next/navigation';
+import { PublicLink as Link, PublicMoney, PublicText as T } from '@/components/public/public-locale';
+import { ProductBookingLink } from '@/components/public/product-booking-link';
+import { Media } from '@/components/public/ui';
+import { getBookableProducts } from '@/modules/booking/products-server';
+import { availabilityPresentation } from '@/modules/booking/product-availability';
+import { getCurrentMeetingPoint } from '@/modules/booking/meeting-point-server';
+import { getTourInclusions } from '@/modules/content/tour-details-server';
+import { getWebsitePublication } from '@/modules/content/website-server';
+import { publicTours, tourPaths } from '@/modules/content/tours';
+import { localizedMetadata, requestPublicLocale } from '@/modules/content/public-locales/metadata';
+import { publicCopy } from '@/modules/content/public-locales/copy';
+import { localizedPath } from '@/modules/content/public-locales/routing';
+import { pageMetadata, safeJsonLd, seoConfig } from '@/modules/content/seo';
+import styles from './tours.module.css';
+
+type Props = { params: Promise<{ path?: string[] }> };
+const compare = 'Compare Shkodra tours';
+const intro = 'Compare a scheduled panoramic city tour with a flexible Hop-On Hop-Off day ticket in Shkodra. Check seasonal availability before you book.';
+
+async function PublishedStops({version,slug}:{version:number;slug:string}) {
+  const result = await readPublicMap(undefined,false,version,false);
+  const map = mapForPublicOffer(result?.map,slug,true);
+  const stops = routeItinerary(null,map,[]).stops;
+  if (!stops.length) return null;
+  return <><h2><T text="Tour itinerary"/></h2>
+    <ol>{stops.map(stop=><li key={stop.id}><T text={stop.name}/></li>)}</ol></>;
+}
+
+async function directory({params}: Props) {
+  const {path} = await params;
+  const href = ['/tours', ...(path ?? [])].join('/');
+  if (!tourPaths.includes(href)) notFound();
+  const [site, products] = await Promise.all([getWebsitePublication(), getBookableProducts()]);
+  if (site.unavailable) throw Error('Website publication unavailable');
+  const tours = publicTours(products);
+  const detail = tours.find(({tour}) => tour.path === href);
+  if (!site.published || !tours.length || (path && !detail)) notFound();
+  return {content:site.content, href, entries: detail ? [detail] : tours, detail,
+    title: detail?.tour.full ?? compare, description: detail?.tour.summary ?? intro};
+}
+
+export async function generateMetadata(props: Props) {
+  const {href,title,description,detail} = await directory(props);
+  const metadata = pageMetadata(href,title,description);
+  const image = detail?.product.card?.image;
+  if (image && metadata.openGraph) metadata.openGraph.images = [image];
+  return localizedMetadata(metadata);
+}
+
+export default async function Tours(props: Props) {
+  const [{content,href,entries,detail,title,description},locale] = await Promise.all([directory(props),requestPublicLocale()]);
+  const [meeting,inclusions] = detail ? await Promise.all([getCurrentMeetingPoint(),getTourInclusions()]) : [null,{} as Record<string,string>];
+  const questions = detail && detail.product.active ? websiteFaq(content)
+    .filter(item => item.active && item.answerSource === 'text' && ['book','board','live'].includes(item.id)) : [];
+  const {origin} = seoConfig();
+  const url = (path:string) => origin + localizedPath(path,locale);
+  const copy = (text:string) => publicCopy(locale,text);
+  const graph = origin && {
+    '@context':'https://schema.org',
+    '@graph':[
+      {'@type':'BreadcrumbList',itemListElement:[
+        ['/', 'Sightseeing Shkodra'], ['/tours', compare], ...(detail ? [[href,title]] : [])
+      ].map(([path,name],i)=>({'@type':'ListItem',position:i+1,name:copy(name),item:url(path)}))},
+      ...entries.map(({tour})=>({'@type':'TouristTrip','@id':origin+tour.path+'#trip',
+        url:url(tour.path), name:copy(tour.full),description:copy(tour.summary),provider:{'@id':origin+'/#organization'}})),
+    ],
+  };
+  return <main className={`p-container p-section ${styles.page}`} id="main-content">
+    <Link href="/">Sightseeing Shkodra</Link>
+    {detail && <> / <Link href="/tours"><T text={compare}/></Link></>}
+    <h1><T text={title}/></h1>
+    <p><T text={description}/></p>
+    <div className={styles.grid}>
+      {entries.map(({product,tour})=>{
+        const card = product.card!;
+        const status = availabilityPresentation(product);
+        const price = product.adultPrice;
+        return <article key={product.id}>
+          {card.image && <Media src={card.image} alt={copy(card.alt)} priority={product.id===entries[0].product.id} sizes="(max-width: 760px) 94vw, 560px"/>}
+          <div className={styles.body}>
+            {!detail && <><h2><Link href={tour.path}><T text={tour.full}/></Link></h2><p><T text={tour.summary}/></p></>}
+            {product.active === true ? <>
+              {typeof price==='number' && Number.isSafeInteger(price) && price>=0 &&
+                <p><T text="Standard adult price"/> · <strong><PublicMoney amount={price} currency="EUR"/></strong></p>}
+              <ProductBookingLink className={styles.action} product={product}><T text="Check dates and prices"/> →</ProductBookingLink>
+            </> : <aside><strong><T text={status.label}/></strong>
+              {status.reopening && <p><T text={status.reopening}/></p>}<p><T text={status.message}/></p></aside>}
+            {detail && <>
+              {product.active && card.description && <p><T text={card.description}/></p>}
+              {product.active && !!product.seasonRouteVersion && <Suspense fallback={null}>
+                <PublishedStops version={product.seasonRouteVersion} slug={product.slug}/>
+              </Suspense>}
+              {inclusions[product.id] && <><h2><T text="Inclusions"/></h2><p><T text={inclusions[product.id]}/></p></>}
+              {meeting && product.active && <><h2><T text="Boarding point"/></h2>
+                <p><T text={meeting.name}/> <T text={meeting.directions}/></p>
+                <a href={meeting.url}><T text={meeting.label}/></a></>}
+            </>}
+          </div>
+        </article>;
+      })}
+    </div>
+    {questions.length > 0 && <section><h2><T text="Frequently asked questions"/></h2>
+      {questions.map(item=><details key={item.id}><summary><T text={item.question}/></summary><p><T text={item.answer}/></p></details>)}
+    </section>}
+    <h2><T text="Plan a day in Shkodra"/></h2>
+    <p><T text="Start on foot in the historic centre. For a quieter afternoon, head to the lakeside promenade in Shirokë. If you prefer hilltop views, allow extra time for the climb to Rozafa Castle. These are independent visits. Check the current route before planning a connection."/></p>
+    <div className={styles.links}>
+      <Link href="/explore"><T text="Explore Shkodra"/></Link>
+      <Link href="/route"><T text="Current route and live map"/></Link>
+      <Link href="/faq"><T text="Frequently asked questions"/></Link>
+      {content['legal.terms.status']==='published' && content['legal.terms.text']?.trim() &&
+        <Link href="/terms-and-conditions"><T text="Terms & Conditions"/></Link>}
+      <Link href="/contact"><T text="Contact us"/></Link>
+    </div>
+    {graph && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(graph)}}/>}
+  </main>;
+}

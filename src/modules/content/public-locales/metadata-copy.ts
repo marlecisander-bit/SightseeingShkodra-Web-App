@@ -37,10 +37,10 @@ export const defaults = {
     es: 'Puente de Mes cerca de Shkodra | Mapa, historia y visita',
   },
   'Shkodra Sightseeing & Panorama Tours | Sightseeing Shkodra': {
-    en: 'Shkodra City Tours & Sightseeing | Shkodër, Albania',
-    it: 'Tour panoramici di Scutari | Shkodër, Albania',
-    de: 'Stadtrundfahrten in Shkodra | Shkodër, Albanien',
-    es: 'Tours panorámicos por Shkodra | Shkodër, Albania',
+    en: 'Sightseeing Shkodra | City Tours & Hop-On Hop-Off',
+    it: 'Sightseeing Shkodra | Tour di Scutari e Hop-On Hop-Off',
+    de: 'Sightseeing Shkodra | Stadtrundfahrten & Hop-On Hop-Off',
+    es: 'Sightseeing Shkodra | Tours urbanos y Hop-On Hop-Off',
   },
   'Book your day | Sightseeing Shkodra': {
     en: 'Book a Shkodra City Tour | Sightseeing Shkodra',
@@ -56,6 +56,12 @@ export const defaults = {
   },
 };
 export const summaries = {
+  'Discover Sightseeing Shkodra tours, explore the route and stops, and check current availability before booking.': {
+    en: 'Compare a panoramic city tour and a Hop-On Hop-Off day ticket in Shkodra, Albania. See the current route, check seasonal availability and book direct.',
+    it: 'Confronta il tour panoramico e il biglietto giornaliero Hop-On Hop-Off a Scutari. Consulta il percorso e la disponibilità stagionale e prenota direttamente.',
+    de: 'Vergleiche Panoramatour und Hop-On Hop-Off-Tagesticket in Shkodra. Prüfe Route und saisonale Verfügbarkeit und buche direkt.',
+    es: 'Compara el tour panorámico y el billete de un día Hop-On Hop-Off en Shkodra. Consulta la ruta y la disponibilidad de temporada y reserva directamente.',
+  },
   'Surprise yourself by visiting it': {
     en: 'Explore the Venice Art Mask Factory in Shkodër, Albania. See the collection of Venetian masks and find the workshop on the map.',
     it: 'Scopri la Venice Art Mask Factory a Scutari, in Albania. Esplora la collezione di maschere veneziane e trova il laboratorio sulla mappa.',

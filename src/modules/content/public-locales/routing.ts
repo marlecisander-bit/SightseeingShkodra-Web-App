@@ -6,7 +6,10 @@ export function publicLocale(value: string | null | undefined): PublicLocale {
   return publicLocales.find(locale => locale === value) ?? 'en';
 }
 
+import { tourPaths } from '../tours';
+
 const publicPaths = new Set([
+  ...tourPaths,
   '/', '/book', '/booking/manage', '/contact', '/credits', '/explore', '/faq', '/live',
   '/privacy-policy', '/route', '/terms-and-conditions', '/tour', '/your-day',
 ]);

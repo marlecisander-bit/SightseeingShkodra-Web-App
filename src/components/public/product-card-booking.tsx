@@ -1,4 +1,5 @@
-import { PublicText } from "./public-locale";
+import { tourFor } from '@/modules/content/tours';
+import { PublicLink, PublicText } from "./public-locale";
 import {availabilityPresentation} from '@/modules/booking/product-availability';
 import {AvailabilityDetails} from './product-availability-status';
 import {ProductAmenities} from './product-amenities';
@@ -14,9 +15,10 @@ import {tourCardFacts} from './tour-card-facts';
 import styles from './product-booking-cards.module.css';
 /** A concise offer. Live selection and checkout continue on the dedicated booking page. */
 export function ProductCardBooking({product,fare,bookingLabel,preview=false,compactMobile=false,omitReservationLabel=false}:{product:BookableProduct;fare?:HeroFare;bookingLabel:string;preview?:boolean;compactMobile?:boolean;omitReservationLabel?:boolean}){
+ const tour = !preview && product.card?.enabled ? tourFor(product) : undefined;
  const seasonal=pausedDailyTicket(product);
  const duration=seasonal?.validity??reservationLabel(product);
- const savedDescription=product.card?.description;
+ const savedDescription=seasonal && tour ? tour.summary : product.card?.description || tour?.summary;
  const inheritedPanoramaDuration=/\b(?:two|2)[ -]?hours?\b|\b120[ -]?minutes?\b/i;
  const description=seasonal&&savedDescription&&inheritedPanoramaDuration.test(savedDescription)?undefined:savedDescription;
  const price=product.adultPrice===undefined?fare?.amount:product.adultPrice;
@@ -31,13 +33,13 @@ export function ProductCardBooking({product,fare,bookingLabel,preview=false,comp
  }):[];
  const repeatsTitle=!!description&&normalize(product.title).includes(normalize(description));
  return <div className={styles.body}>
- <h3><PublicText text={product.title}/></h3>
+ <h3>{tour ? <PublicLink href={tour.path} prefetch={false}><PublicText text={tour.title}/></PublicLink> : <PublicText text={product.title}/>}</h3>
  {quickFacts.length>0&&<ul data-tour-facts aria-label="Tour at a glance">
-  {quickFacts.map(fact=><li key={fact.label}><AmenityIcon name={fact.icon}/>{fact.label}</li>)}
+  {quickFacts.map(fact=><li key={fact.label}><AmenityIcon name={fact.icon}/><PublicText text={fact.label}/></li>)}
  </ul>}
- {description&&<p className={styles.description} data-repeats-title={repeatsTitle||undefined}>{description}</p>}
- {!omitReservationLabel && <p className={styles.duration}>{duration}</p>}
- {compactMobile?<ProductAmenities features={features} title={product.title} summary note={note} detailsAction={product.active===false} details={<>{description&&<p>{description}</p>}{!omitReservationLabel && <p>{duration}</p>}{product.active===false&&<AvailabilityDetails product={product}/>}</>}/>:features.length>0&&<ul className={styles.badges} aria-label={`${product.title} information`}>
+ {description&&<p className={styles.description} data-repeats-title={repeatsTitle||undefined}><PublicText text={description}/></p>}
+ {!omitReservationLabel && <p className={styles.duration}><PublicText text={duration}/></p>}
+ {compactMobile?<ProductAmenities features={features} title={tour?.title ?? product.title} summary note={note} detailsAction={product.active===false} details={<>{description&&<p><PublicText text={description}/></p>}{!omitReservationLabel && <p><PublicText text={duration}/></p>}{product.active===false&&<AvailabilityDetails product={product}/>}</>}/>:features.length>0&&<ul className={styles.badges} aria-label={`${product.title} information`}>
  {features.map(f=><li key={f.key}><AmenityIcon name={f.icon}/><PublicText text={f.label}/></li>)}
  </ul>}
  <div className={styles.purchaseSummary}><div className={styles.price} data-product-booking>{validPrice?<><strong>{bookingMoney(price,'EUR')}</strong><span><PublicText text={product.adultPrice===undefined?'Quoted adult fare':'Standard adult price'}/></span></>:<span><PublicText text={"See prices when booking"}/></span>}</div>

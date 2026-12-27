@@ -32,7 +32,7 @@ export function HomepageDetails({ content: c, stops, stopPhotos, reviews = {revi
   return <>
     {itinerary && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
       <div className="p-home-route-heading">
-        <div><h2>{itinerary.title}<PublicText text={"itinerary"}/></h2></div>
+        <div><h2><PublicText text={itinerary.title}/>{" "}<PublicText text={"itinerary"}/></h2></div>
       </div>
       <Suspense fallback={null}>
         <HomepageStopPortraits stops={itinerary.stops} learnLabel={c['labels.destination']}/>
@@ -74,7 +74,7 @@ export function HomepageView({ home, content: c, reviews, places, planner, partn
       <ProductBookingCards activeFirst={fixedDeparture} embedded products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>
     </HomepageHero> : <ProductBookingCards activeFirst={fixedDeparture} products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>}
     {!details && assignedRoute && active && homepageVisible(c,"route") && <section id="route" className="p-section p-container">
-      <h2>{active.title}<PublicText text={"itinerary"}/></h2>
+      <h2><PublicText text={active.title}/>{" "}<PublicText text={"itinerary"}/></h2>
     </section>}
     {details ?? <HomepageDetails showRoute={!assignedRoute} content={c} stops={planner?.stops} reviews={reviews} places={places} partners={partners}/>}
   </main></HomepageJourneyProvider>;
