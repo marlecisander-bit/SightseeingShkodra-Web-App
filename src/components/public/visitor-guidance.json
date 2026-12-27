@@ -217,6 +217,10 @@
         [
           "What does my ticket cover?",
           "Open the tour details to check what is included. For the panoramic tour, choose a departure you can reach on time. Before paying, review the date, passenger categories and total price. Check the terms for cancellation conditions and use an email address you can access while travelling."
+        ],
+        [
+          "What if I cannot find my date?",
+          "Check that you selected the right tour and month. A seasonal ticket may be unavailable even when the panoramic tour is running. If your plans are flexible, check another date before changing your group size. Everyone travelling should be included in the booking."
         ]
       ],
       "links": [
@@ -235,6 +239,10 @@
         [
           "Cosa comprende il biglietto?",
           "Apri i dettagli del tour per vedere cosa è incluso. Per il tour panoramico, scegli una partenza che puoi raggiungere in tempo. Prima di pagare controlla la data, le categorie dei passeggeri e il totale. Leggi le condizioni di cancellazione e usa un indirizzo email accessibile durante il viaggio."
+        ],
+        [
+          "Non trovi la data desiderata?",
+          "Controlla il tour e il mese selezionati. Il biglietto giornaliero stagionale potrebbe non essere disponibile anche se il tour panoramico è attivo. Se puoi, prova un’altra data. Includi nella prenotazione tutte le persone che viaggiano con te."
         ]
       ],
       "links": [
@@ -253,6 +261,10 @@
         [
           "Was umfasst mein Ticket?",
           "Öffnen Sie die Tourdetails, um die enthaltenen Leistungen zu sehen. Wählen Sie für die Panoramatour eine Abfahrt, die Sie rechtzeitig erreichen können. Prüfen Sie vor der Zahlung Datum, Fahrgastkategorien und Gesamtpreis. Lesen Sie die Stornobedingungen und verwenden Sie eine unterwegs erreichbare E-Mail-Adresse."
+        ],
+        [
+          "Was tun, wenn mein Wunschtermin fehlt?",
+          "Prüfen Sie zuerst die gewählte Tour und den Monat. Auch wenn die Panoramatour fährt, kann das saisonale Tagesticket pausieren. Falls Sie zeitlich flexibel sind, prüfen Sie einen anderen Tag. Geben Sie bei der Buchung alle Mitreisenden an, auch Kinder."
         ]
       ],
       "links": [
@@ -271,6 +283,10 @@
         [
           "¿Qué incluye mi billete?",
           "Abre los detalles del tour para consultar qué incluye. Para el tour panorámico, elige una salida a la que puedas llegar a tiempo. Antes de pagar, revisa la fecha, las categorías de pasajeros y el importe total. Consulta las condiciones de cancelación y utiliza un correo al que tengas acceso durante el viaje."
+        ],
+        [
+          "¿No encuentras la fecha que buscas?",
+          "Comprueba el tour y el mes seleccionados. Puede que el billete de día de temporada no esté disponible aunque se ofrezca el tour panorámico. Si tienes flexibilidad, prueba otra fecha. Incluye en la reserva a todas las personas que viajan contigo."
         ]
       ],
       "links": [
@@ -291,6 +307,10 @@
         [
           "What should I include in my email?",
           "For help choosing a tour, tell us your preferred date, group size and which sights you want to see. If you are asking about a stop, include the name shown on the route map. For an existing booking, include the tour name and departure date. Keep your ticket QR code and private booking links to yourself."
+        ],
+        [
+          "Where can I find my departure details?",
+          "Check the confirmation sent to the email address you used to book. Look in your spam folder if it is missing. Compare the departure date and time with your plans before opening the map. If you need directions, use the meeting point in your confirmation. The vehicle marker can move as the tour progresses."
         ]
       ],
       "links": [
@@ -313,6 +333,10 @@
         [
           "Cosa scrivere nell’email?",
           "Per scegliere il tour, indicaci la data desiderata, il numero di persone e i luoghi che vuoi vedere. Per domande su una fermata, indica il nome riportato sulla mappa. Se hai già prenotato, includi il nome del tour e la data di partenza. Non condividere il codice QR del biglietto o i link privati della prenotazione."
+        ],
+        [
+          "Dove trovo i dettagli della partenza?",
+          "Cerca la conferma nella casella email che hai usato per prenotare. Se non la trovi, controlla anche la cartella dello spam. Verifica la data e l’orario di partenza prima di aprire la mappa. Per le indicazioni usa il punto di ritrovo nella conferma. Il simbolo del minibus si sposta durante il tour."
         ]
       ],
       "links": [
@@ -335,6 +359,10 @@
         [
           "Welche Angaben helfen uns weiter?",
           "Nennen Sie uns für die Tourauswahl Ihren Wunschtermin, die Gruppengröße und die Sehenswürdigkeiten, die Sie besuchen möchten. Bei Fragen zu einer Haltestelle hilft der Name auf der Karte. Bei einer bestehenden Buchung genügen zunächst Tourname und Abfahrtsdatum. Behalten Sie den QR-Code und private Buchungslinks für sich."
+        ],
+        [
+          "Wo finde ich meine Abfahrtszeit und den Treffpunkt?",
+          "Öffnen Sie die Bestätigung im Postfach der E-Mail-Adresse, die Sie bei der Buchung angegeben haben. Schauen Sie auch im Spamordner nach. Prüfen Sie das Datum und die Uhrzeit der Abfahrt, bevor Sie sich auf den Weg machen. Nutzen Sie für die Wegbeschreibung den Treffpunkt aus Ihrer Bestätigung. Das Fahrzeugsymbol auf der Karte bewegt sich während der Tour."
         ]
       ],
       "links": [
@@ -357,6 +385,10 @@
         [
           "¿Qué datos incluyo en el correo?",
           "Para ayudarte a elegir un tour, dinos la fecha que prefieres, el tamaño del grupo y qué lugares quieres visitar. Si preguntas por una parada, incluye el nombre que aparece en el mapa. Si ya tienes reserva, indica el nombre del tour y la fecha de salida. No compartas el código QR del billete ni los enlaces privados de la reserva."
+        ],
+        [
+          "¿Dónde encuentro los datos de mi salida?",
+          "Busca la confirmación en el correo que usaste para reservar. Si no la encuentras, revisa la carpeta de correo no deseado. Comprueba la fecha y la hora de salida antes de abrir el mapa. Para llegar a la parada, utiliza el punto de encuentro de la confirmación. El icono del minibús se mueve durante el recorrido."
         ]
       ],
       "links": [

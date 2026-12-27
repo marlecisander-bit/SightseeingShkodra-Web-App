@@ -37,7 +37,7 @@ import { useAvailability, displayMoney } from "./use-availability";
 
 const CheckoutFlow = dynamic(
   () => import("./checkout-flow").then((module) => module.CheckoutFlow),
-  { loading: () => <p role="status"><PublicText text={"Loading your booking selection..."}/></p> },
+  { loading: () => <p className="p-ticket-loading" role="status"><PublicText text={"Loading your booking selection..."}/></p> },
 );
 
 type BookingContextValue = {

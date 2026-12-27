@@ -337,3 +337,11 @@ body:has(.p-checkout-overlay[open]) {overflow:hidden;}
  .public-site .p-boarding-pass-actions {display:none;}
 }
 
+
+/* Keep help below the first ticket step while the standalone form restores. */
+@media (max-width: 767px) {
+  .public-site main#main-content.p-ticket-app > .p-ticket-loading {
+    min-block-size: min(37.5rem, 76svh);
+    margin-block: 0;
+  }
+}

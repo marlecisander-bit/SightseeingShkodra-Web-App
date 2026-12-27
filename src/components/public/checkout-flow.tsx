@@ -284,7 +284,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
   const chosen = attempt?.selection ?? selection;
   const phoneHelpId = checkoutFormId + "-phone-help";
   const selectionLabel = [chosen.date ? bookingDate(chosen.date,mobileDialog,locale) : "", (attempt?.time ?? selected?.startTime)?.slice(0,5)].filter(Boolean).join(" · ");
-  if (restoring) return <p role="status"><PublicText text={"Restoring your selection…"}/></p>;
+  if (restoring) return <p className="p-ticket-loading" role="status"><PublicText text={"Restoring your selection…"}/></p>;
   return (
     <div ref={flow} data-mobile-booking={mobileDialog||undefined} data-step={step} data-ticket-selection={selectingTickets || undefined} className={`p-flow${order ? " p-flow-complete" : !attempt?.hold ? " p-flow-when" : ""}`}>
       {productHeading && product && <p className="p-booking-product"><strong>{mobileDialog?publicT(tourFor(product)?.title ?? product.title).replace(/ - /g," · "):publicT(tourFor(product)?.title ?? product.title)}</strong></p>}
