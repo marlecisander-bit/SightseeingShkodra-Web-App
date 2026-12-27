@@ -1,3 +1,5 @@
+import { showTourSamples } from '@/modules/public-preview/tours';
+import { SampleTours } from './tours/sample';
 import { publicTours, tourFor } from '@/modules/content/tours';
 import { PublicLink, PublicText } from '@/components/public/public-locale';
 import { localizedMetadata } from '@/modules/content/public-locales/metadata';
@@ -55,6 +57,7 @@ export default async function Home() {
     getHomepage(),
     getBookableProducts().catch(() => []),
   ]);
+  if (!publication.published && showTourSamples()) return <SampleTours/>;
   if (!publication.published) return <main id="main-content" className="p-section p-container"><p role="alert"><PublicText text={"Website content is temporarily unavailable. Please try again later."}/></p></main>;
   const content = publication.content;
   const offer = activePublicOffer(products);

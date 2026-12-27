@@ -1,3 +1,5 @@
+import { showTourSamples } from '@/modules/public-preview/tours';
+import { SampleTours } from '../sample';
 import { Suspense } from 'react';
 import { mapForPublicOffer } from '@/modules/tracking/published-map';
 import { readPublicMap } from '@/modules/tracking/public-map-server';
@@ -37,6 +39,7 @@ async function directory({params}: Props) {
   const href = ['/tours', ...(path ?? [])].join('/');
   if (!tourPaths.includes(href)) notFound();
   const [site, products] = await Promise.all([getWebsitePublication(), getBookableProducts()]);
+  if (site.unavailable && process.env.VERCEL_ENV === 'preview') return null;
   if (site.unavailable) throw Error('Website publication unavailable');
   const tours = publicTours(products);
   const detail = tours.find(({tour}) => tour.path === href);
@@ -46,7 +49,9 @@ async function directory({params}: Props) {
 }
 
 export async function generateMetadata(props: Props) {
-  const {href,title,description,detail} = await directory(props);
+  const data = await directory(props);
+  if (!data) return {robots:{index:false,follow:false}};
+  const {href,title,description,detail} = data;
   const metadata = pageMetadata(href,title,description);
   const image = detail?.product.card?.image;
   if (image && metadata.openGraph) metadata.openGraph.images = [image];
@@ -54,7 +59,15 @@ export async function generateMetadata(props: Props) {
 }
 
 export default async function Tours(props: Props) {
-  const [{content,href,entries,detail,title,description},locale] = await Promise.all([directory(props),requestPublicLocale()]);
+  const [data,locale] = await Promise.all([directory(props),requestPublicLocale()]);
+  if (!data && showTourSamples()) {
+    const {path} = await props.params;
+    return <SampleTours href={['/tours', ...(path ?? [])].join('/')}/>;
+  }
+  if (!data) return <main id="main-content" className="p-container p-section">
+    <p role="alert"><T text="Website content is temporarily unavailable. Please try again later."/></p>
+  </main>;
+  const {content,href,entries,detail,title,description} = data;
   const [meeting,inclusions] = detail ? await Promise.all([getCurrentMeetingPoint(),getTourInclusions()]) : [null,{} as Record<string,string>];
   const questions = detail && detail.product.active ? websiteFaq(content)
     .filter(item => item.active && item.answerSource === 'text' && ['book','board','live'].includes(item.id)) : [];

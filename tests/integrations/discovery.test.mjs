@@ -23,3 +23,13 @@ test('all discovery paths and tour summaries round-trip in each language',()=>{
   }
   assert.equal(localizedPath('/tours/private','it'),'/tours/private');
 });
+
+import { showTourSamples } from '../../src/modules/public-preview/tours.ts';
+test('only credential-free non-indexed previews can display sample copy',()=>{
+  const preview={VERCEL_ENV:'preview'};
+  assert.equal(showTourSamples(preview),true);
+  for(const env of [{},{VERCEL_ENV:'production'},{VERCEL_ENV:'development'}]) assert.equal(showTourSamples(env),false);
+  for (const key of ['NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SECRET_KEY','NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','SITE_INDEXING_ENABLED','APP_ENV']) {
+    assert.equal(showTourSamples({...preview,[key]:key==='APP_ENV'?'production':'true'}),false);
+  }
+});

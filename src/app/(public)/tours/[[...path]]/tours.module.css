@@ -18,3 +18,4 @@
 .grid article:only-child :global(.p-media){height:100%;aspect-ratio:auto}
 }
 .page summary {cursor:pointer;padding-block:14px;border-bottom:1px solid #dedbd6;font-weight:600}
+.notice {padding:16px;margin:16px 0;background:var(--ss-sand);border-left:4px solid #b21827;font-weight:700}

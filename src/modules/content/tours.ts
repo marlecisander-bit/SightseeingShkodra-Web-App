@@ -13,6 +13,7 @@ const daily = {
   full: 'Shkodra: Hop-On Hop-Off Sightseeing Tour (Day Ticket)',
   summary: 'Explore at your own pace. Leave the vehicle at designated stops and rejoin a later service on the same operating day. Check the last departure before getting off.',
 };
+export const sampleTourCopy = [panorama, daily];
 export const tourPaths = ['/tours', panorama.path, daily.path];
 export function tourFor(product: BookableProduct) {
   if (product.slug === 'hop-on-hop-off-daily-ticket') return daily;
