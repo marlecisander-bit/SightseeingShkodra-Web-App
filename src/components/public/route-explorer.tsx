@@ -1,5 +1,6 @@
 'use client';
 
+import { VisitorGuidance } from '@/components/public/visitor-guidance';
 import { gpsStream, subscribeGps } from '@/modules/tracking/gps-stream';
 import { PublicAnchor, PublicText, usePublicCopy, usePublicLocale } from '@/components/public/public-locale';
 import { preconnect } from 'react-dom';
@@ -388,7 +389,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
             </div>
           </>} /></MapBoundary>}
       </div>
-      {panel && <section ref={panelElement} className={styles.panel} id="route-panel" aria-label={publicT(panel==='stop'?selected?.name ?? selectedPoi?.name ?? 'Stop':{location:'Boarding point',tracking:'Tracking details',departures:'Departures',boarding:'Boarding point',stops:'Stops'}[panel])} data-map-obstacle>
+      {(panel || !preview) && <section key={panel || 'closed'} style={panel ? undefined : { display: 'none' }} ref={panelElement} className={styles.panel} id="route-panel" aria-label={publicT(!panel ? 'Boarding point' : panel==='stop'?selected?.name ?? selectedPoi?.name ?? 'Stop':{location:'Boarding point',tracking:'Tracking details',departures:'Departures',boarding:'Boarding point',stops:'Stops'}[panel])} data-map-obstacle={panel ? true : undefined}>
         <button ref={panelClose} className={styles.close} type="button" aria-label={publicT("Close panel")} onClick={() => close()}>×</button>
         <div className={styles.panelBody} data-panel-scroll>
           {panel === 'stop' && selected && <>
@@ -410,6 +411,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
               <a className={styles.directions} href={boarding.url} target="_blank" rel="noopener noreferrer"><PublicText text={"Get directions"}/></a>
             </div> : <p><PublicText text={"Boarding details are currently unavailable."}/></p>}
           </>}
+          {(!panel || panel === 'boarding') && <VisitorGuidance page="route" />}
           {panel === 'stop' && selectedPoi && <><p className={styles.kicker}><PublicText text={"Place of interest"}/></p><h2><PublicText text={selectedPoi.name}/></h2>
             {selectedPoi.description && <p><PublicText text={selectedPoi.description}/></p>}</>}
           {preview && panel === 'stops' && <><p className={styles.kicker}><PublicText text={content['routePage.eyebrow']}/></p><h2>{requireAssignedRoute ? `${planner.title} itinerary` : content['routePage.stops'] || 'Stops'}</h2>

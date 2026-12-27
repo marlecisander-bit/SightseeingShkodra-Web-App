@@ -56,6 +56,18 @@ export const defaults = {
   },
 };
 export const summaries = {
+  'Follow the van, find published stops and check scheduled departures.': {
+    en: 'Explore the Shkodra city tour route, find the boarding point, check scheduled departures and follow the minibus when live tracking is available.',
+    it: 'Esplora il percorso del tour di Scutari, trova il punto di salita, consulta le partenze e segui il minibus quando il tracciamento è attivo.',
+    de: 'Entdecken Sie die Route der Stadtrundfahrt in Shkodra, prüfen Sie Einstieg und Abfahrten und verfolgen Sie den Kleinbus bei aktiver Live-Ortung.',
+    es: 'Explora la ruta del tour por Shkodra, localiza el punto de subida, consulta las salidas y sigue el minibús cuando haya seguimiento en directo.',
+  },
+  'Answers about booking, boarding, ticket inclusions and live tracking.': {
+    en: 'Find out how to book a Sightseeing Shkodra tour, where to board, what your ticket includes and how to follow the minibus on the live map.',
+    it: 'Scopri come prenotare un tour di Sightseeing Shkodra, dove salire, cosa include il biglietto e come seguire il minibus sulla mappa in tempo reale.',
+    de: 'Erfahren Sie, wie Sie eine Tour mit Sightseeing Shkodra buchen, wo Sie einsteigen, was Ihr Ticket umfasst und wie Sie den Kleinbus live verfolgen.',
+    es: 'Consulta cómo reservar un tour de Sightseeing Shkodra, dónde subir, qué incluye el billete y cómo seguir el minibús en el mapa en directo.',
+  },
   'Discover Sightseeing Shkodra tours, explore the route and stops, and check current availability before booking.': {
     en: 'Compare a panoramic city tour and a Hop-On Hop-Off day ticket in Shkodra, Albania. See the current route, check seasonal availability and book direct.',
     it: 'Confronta il tour panoramico e il biglietto giornaliero Hop-On Hop-Off a Scutari. Consulta il percorso e la disponibilità stagionale e prenota direttamente.',
