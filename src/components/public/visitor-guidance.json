@@ -1,0 +1,378 @@
+{
+  "route": {
+    "en": {
+      "sections": [
+        [
+          "How to read the Shkodra tour map",
+          "Start with the boarding point. Open directions to plan the walk from your accommodation, then check your departure in local Shkodra time. If you already have a ticket, use the meeting point and time in your confirmation."
+        ],
+        [
+          "Where can I get off?",
+          "Select a stop to see its details. A landmark on the map may be a sight you pass along the way. Check the itinerary for your ticket before planning a visit or a return journey. The panoramic tour has a fixed departure. If you want to explore independently between stops, check whether the seasonal day ticket is available for your date."
+        ],
+        [
+          "Is the vehicle nearby?",
+          "Check the tracking status before relying on the vehicle marker. A last known position shows where the vehicle was when it sent an update. It cannot tell you how long you have to reach the stop. If live tracking is unavailable, follow your confirmed departure time."
+        ]
+      ],
+      "links": [
+        [
+          "/tours",
+          "Compare tours"
+        ],
+        [
+          "/explore",
+          "Explore Shkodra"
+        ],
+        [
+          "/book",
+          "Check availability"
+        ]
+      ]
+    },
+    "it": {
+      "sections": [
+        [
+          "Come leggere la mappa del tour di Scutari",
+          "Parti dal punto di salita. Apri le indicazioni per pianificare il percorso a piedi dal tuo alloggio e controlla la partenza in ora locale. Se hai già un biglietto, segui le indicazioni sul luogo e sull’orario riportate nella conferma."
+        ],
+        [
+          "Dove posso scendere?",
+          "Seleziona una fermata per vedere i dettagli. Un monumento sulla mappa potrebbe essere visibile solo di passaggio. Prima di programmare una visita o il rientro, controlla l’itinerario del tuo biglietto. Il tour panoramico ha una partenza fissa. Se vuoi esplorare in autonomia tra le fermate, verifica la disponibilità del biglietto giornaliero stagionale per la tua data."
+        ],
+        [
+          "Il minibus è vicino?",
+          "Controlla lo stato del tracciamento prima di affidarti al simbolo del minibus. L’ultima posizione nota indica dove si trovava al momento dell’aggiornamento. Non ti dice quanto tempo hai per raggiungere la fermata. Se il tracciamento non è disponibile, fai riferimento all’orario confermato."
+        ]
+      ],
+      "links": [
+        [
+          "/tours",
+          "Confronta i tour"
+        ],
+        [
+          "/explore",
+          "Scopri Scutari"
+        ],
+        [
+          "/book",
+          "Verifica disponibilità"
+        ]
+      ]
+    },
+    "de": {
+      "sections": [
+        [
+          "So lesen Sie die Tourkarte von Shkodra",
+          "Öffnen Sie die Wegbeschreibung zum Einstieg und planen Sie den Fußweg von Ihrer Unterkunft aus. Die Abfahrtszeiten gelten in Ortszeit von Shkodra. Wenn Sie bereits ein Ticket haben, richten Sie sich nach Treffpunkt und Uhrzeit in Ihrer Bestätigung."
+        ],
+        [
+          "Wo kann ich aussteigen?",
+          "Wählen Sie eine Haltestelle aus, um die Details zu sehen. An manchen Sehenswürdigkeiten fährt der Bus nur vorbei. Prüfen Sie vor einem Besuch oder einer Rückfahrt den Reiseverlauf für Ihr Ticket. Die Panoramatour hat eine feste Abfahrtszeit. Wenn Sie zwischen den Haltestellen auf eigene Faust unterwegs sein möchten, prüfen Sie, ob das saisonale Tagesticket an Ihrem Reisetag verfügbar ist."
+        ],
+        [
+          "Ist der Kleinbus in der Nähe?",
+          "Prüfen Sie den Status der Live-Ortung. Die letzte bekannte Position zeigt, wo sich der Kleinbus bei der letzten Meldung befand. Daraus lässt sich keine Ankunftszeit ableiten. Falls die Live-Ortung ausfällt, halten Sie sich an die bestätigte Abfahrtszeit."
+        ]
+      ],
+      "links": [
+        [
+          "/tours",
+          "Touren vergleichen"
+        ],
+        [
+          "/explore",
+          "Shkodra entdecken"
+        ],
+        [
+          "/book",
+          "Verfügbarkeit prüfen"
+        ]
+      ]
+    },
+    "es": {
+      "sections": [
+        [
+          "Cómo usar el mapa del recorrido por Shkodra",
+          "Abre las indicaciones para planificar el paseo desde tu alojamiento hasta el punto de subida. Comprueba la salida en hora local de Shkodra. Si ya tienes billete, sigue las instrucciones de tu confirmación sobre el lugar y la hora."
+        ],
+        [
+          "¿Dónde puedo bajar?",
+          "Selecciona una parada para ver los detalles. Es posible que el vehículo solo pase por delante de algunos monumentos del mapa. Consulta el itinerario de tu billete antes de planificar una visita o el regreso. El tour panorámico tiene una salida fija. Si quieres explorar por tu cuenta entre paradas, comprueba si hay billetes de día de temporada para tu fecha."
+        ],
+        [
+          "¿Está cerca el minibús?",
+          "Comprueba el estado del seguimiento antes de guiarte por el icono del vehículo. La última posición conocida indica dónde estaba cuando envió la actualización. No indica cuánto tiempo tienes para llegar a la parada. Si no hay seguimiento en directo, respeta la hora de salida confirmada."
+        ]
+      ],
+      "links": [
+        [
+          "/tours",
+          "Comparar tours"
+        ],
+        [
+          "/explore",
+          "Descubre Shkodra"
+        ],
+        [
+          "/book",
+          "Consultar disponibilidad"
+        ]
+      ]
+    }
+  },
+  "meeting": {
+    "en": {
+      "sections": [
+        [
+          "Finding the stop on Rruga Teuta",
+          "Look for Hotel Rozafa near Democracy Square in central Shkodra. On Rruga Teuta, use the hotel entrance as a landmark and look for the red Hop On Hop Off sign with a QR code at the bus stop. If you are arriving by taxi, show the driver the street name and the hotel name together."
+        ],
+        [
+          "Before you set off",
+          "Check the meeting point in your confirmation before walking here. If it gives a different location, follow those instructions. Save your ticket on your phone so you can open it even with a weak connection. Leave time to find the sign and have your ticket ready before the scheduled departure."
+        ]
+      ],
+      "links": [
+        [
+          "/route",
+          "Route map"
+        ],
+        [
+          "/tours",
+          "Compare tours"
+        ]
+      ]
+    },
+    "it": {
+      "sections": [
+        [
+          "Come trovare la fermata in Rruga Teuta",
+          "Cerca l’Hotel Rozafa vicino a Piazza della Democrazia nel centro di Scutari. In Rruga Teuta, prendi come riferimento l’ingresso dell’hotel e cerca il cartello rosso Hop On Hop Off con il codice QR alla fermata. Se arrivi in taxi, mostra al tassista sia il nome della via sia quello dell’hotel."
+        ],
+        [
+          "Prima di partire",
+          "Controlla il punto di ritrovo nella conferma prima di venire qui. Se indica un luogo diverso, segui quelle istruzioni. Salva il biglietto sul telefono per aprirlo anche con una connessione debole. Calcola il tempo necessario per trovare il cartello e prepara il biglietto prima della partenza."
+        ]
+      ],
+      "links": [
+        [
+          "/route",
+          "Mappa del percorso"
+        ],
+        [
+          "/tours",
+          "Confronta i tour"
+        ]
+      ]
+    },
+    "de": {
+      "sections": [
+        [
+          "So finden Sie die Haltestelle in der Rruga Teuta",
+          "Suchen Sie das Hotel Rozafa am Platz der Demokratie im Zentrum von Shkodra. Orientieren Sie sich in der Rruga Teuta am Hoteleingang. Achten Sie an der Haltestelle auf das rote Hop On Hop Off-Schild mit QR-Code. Zeigen Sie im Taxi sowohl den Straßennamen als auch den Hotelnamen."
+        ],
+        [
+          "Vor dem Aufbruch",
+          "Prüfen Sie vor dem Losgehen den Treffpunkt in Ihrer Bestätigung. Ist dort ein anderer Ort angegeben, folgen Sie diesen Angaben. Speichern Sie Ihr Ticket auf dem Handy, damit Sie es auch bei schlechtem Empfang öffnen können. Planen Sie Zeit für die Suche nach dem Schild ein und halten Sie Ihr Ticket vor der Abfahrt bereit."
+        ]
+      ],
+      "links": [
+        [
+          "/route",
+          "Streckenkarte"
+        ],
+        [
+          "/tours",
+          "Touren vergleichen"
+        ]
+      ]
+    },
+    "es": {
+      "sections": [
+        [
+          "Cómo encontrar la parada de Rruga Teuta",
+          "Busca el Hotel Rozafa junto a la plaza de la Democracia, en el centro de Shkodra. En Rruga Teuta, toma la entrada del hotel como referencia y busca la señal roja de Hop On Hop Off con un código QR en la parada. Si llegas en taxi, enseña al conductor el nombre de la calle y el del hotel."
+        ],
+        [
+          "Antes de salir",
+          "Comprueba el punto de encuentro en tu confirmación antes de venir. Si indica otro lugar, sigue esas instrucciones. Guarda el billete en el móvil para poder abrirlo incluso con poca cobertura. Calcula tiempo para encontrar la señal y ten el billete listo antes de la salida."
+        ]
+      ],
+      "links": [
+        [
+          "/route",
+          "Mapa del recorrido"
+        ],
+        [
+          "/tours",
+          "Comparar tours"
+        ]
+      ]
+    }
+  },
+  "book": {
+    "en": {
+      "sections": [
+        [
+          "What does my ticket cover?",
+          "Open the tour details to check what is included. For the panoramic tour, choose a departure you can reach on time. Before paying, review the date, passenger categories and total price. Check the terms for cancellation conditions and use an email address you can access while travelling."
+        ]
+      ],
+      "links": [
+        [
+          "/terms-and-conditions",
+          "Booking terms"
+        ],
+        [
+          "/faq",
+          "Frequently asked questions"
+        ]
+      ]
+    },
+    "it": {
+      "sections": [
+        [
+          "Cosa comprende il biglietto?",
+          "Apri i dettagli del tour per vedere cosa è incluso. Per il tour panoramico, scegli una partenza che puoi raggiungere in tempo. Prima di pagare controlla la data, le categorie dei passeggeri e il totale. Leggi le condizioni di cancellazione e usa un indirizzo email accessibile durante il viaggio."
+        ]
+      ],
+      "links": [
+        [
+          "/terms-and-conditions",
+          "Condizioni di prenotazione"
+        ],
+        [
+          "/faq",
+          "Domande frequenti"
+        ]
+      ]
+    },
+    "de": {
+      "sections": [
+        [
+          "Was umfasst mein Ticket?",
+          "Öffnen Sie die Tourdetails, um die enthaltenen Leistungen zu sehen. Wählen Sie für die Panoramatour eine Abfahrt, die Sie rechtzeitig erreichen können. Prüfen Sie vor der Zahlung Datum, Fahrgastkategorien und Gesamtpreis. Lesen Sie die Stornobedingungen und verwenden Sie eine unterwegs erreichbare E-Mail-Adresse."
+        ]
+      ],
+      "links": [
+        [
+          "/terms-and-conditions",
+          "Buchungsbedingungen"
+        ],
+        [
+          "/faq",
+          "Häufige Fragen"
+        ]
+      ]
+    },
+    "es": {
+      "sections": [
+        [
+          "¿Qué incluye mi billete?",
+          "Abre los detalles del tour para consultar qué incluye. Para el tour panorámico, elige una salida a la que puedas llegar a tiempo. Antes de pagar, revisa la fecha, las categorías de pasajeros y el importe total. Consulta las condiciones de cancelación y utiliza un correo al que tengas acceso durante el viaje."
+        ]
+      ],
+      "links": [
+        [
+          "/terms-and-conditions",
+          "Condiciones de reserva"
+        ],
+        [
+          "/faq",
+          "Preguntas frecuentes"
+        ]
+      ]
+    }
+  },
+  "contact": {
+    "en": {
+      "sections": [
+        [
+          "What should I include in my email?",
+          "For help choosing a tour, tell us your preferred date, group size and which sights you want to see. If you are asking about a stop, include the name shown on the route map. For an existing booking, include the tour name and departure date. Keep your ticket QR code and private booking links to yourself."
+        ]
+      ],
+      "links": [
+        [
+          "/route",
+          "Route map"
+        ],
+        [
+          "/explore/stop-1-start-stop",
+          "Meeting point"
+        ],
+        [
+          "/tours",
+          "Compare tours"
+        ]
+      ]
+    },
+    "it": {
+      "sections": [
+        [
+          "Cosa scrivere nell’email?",
+          "Per scegliere il tour, indicaci la data desiderata, il numero di persone e i luoghi che vuoi vedere. Per domande su una fermata, indica il nome riportato sulla mappa. Se hai già prenotato, includi il nome del tour e la data di partenza. Non condividere il codice QR del biglietto o i link privati della prenotazione."
+        ]
+      ],
+      "links": [
+        [
+          "/route",
+          "Mappa del percorso"
+        ],
+        [
+          "/explore/stop-1-start-stop",
+          "Punto di ritrovo"
+        ],
+        [
+          "/tours",
+          "Confronta i tour"
+        ]
+      ]
+    },
+    "de": {
+      "sections": [
+        [
+          "Welche Angaben helfen uns weiter?",
+          "Nennen Sie uns für die Tourauswahl Ihren Wunschtermin, die Gruppengröße und die Sehenswürdigkeiten, die Sie besuchen möchten. Bei Fragen zu einer Haltestelle hilft der Name auf der Karte. Bei einer bestehenden Buchung genügen zunächst Tourname und Abfahrtsdatum. Behalten Sie den QR-Code und private Buchungslinks für sich."
+        ]
+      ],
+      "links": [
+        [
+          "/route",
+          "Streckenkarte"
+        ],
+        [
+          "/explore/stop-1-start-stop",
+          "Treffpunkt"
+        ],
+        [
+          "/tours",
+          "Touren vergleichen"
+        ]
+      ]
+    },
+    "es": {
+      "sections": [
+        [
+          "¿Qué datos incluyo en el correo?",
+          "Para ayudarte a elegir un tour, dinos la fecha que prefieres, el tamaño del grupo y qué lugares quieres visitar. Si preguntas por una parada, incluye el nombre que aparece en el mapa. Si ya tienes reserva, indica el nombre del tour y la fecha de salida. No compartas el código QR del billete ni los enlaces privados de la reserva."
+        ]
+      ],
+      "links": [
+        [
+          "/route",
+          "Mapa del recorrido"
+        ],
+        [
+          "/explore/stop-1-start-stop",
+          "Punto de encuentro"
+        ],
+        [
+          "/tours",
+          "Comparar tours"
+        ]
+      ]
+    }
+  }
+}

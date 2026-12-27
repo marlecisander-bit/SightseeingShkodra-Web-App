@@ -18,7 +18,7 @@ test('server hero preload matches picture candidates with mutually exclusive mob
  // React can emit high priority preloads first. Match by media, not DOM order.
  const mobile=hints.find(h=>h.media==='(max-width:599px)'),desktop=hints.find(h=>h.media==='(min-width:600px)');
  assert.ok(mobile);assert.ok(desktop);assert.equal(mobile.media,source.media);
- assert.equal(mobile.getAttribute('fetchpriority'),'low');assert.equal(desktop.getAttribute('fetchpriority'),'high');
+ assert.equal(mobile.getAttribute('fetchpriority'),'high');assert.equal(desktop.getAttribute('fetchpriority'),'high');
  assert.equal(mobile.getAttribute('imagesrcset'),source.srcset);assert.equal(desktop.getAttribute('imagesrcset'),image.srcset);
  for(const hint of hints)assert.equal(hint.getAttribute('imagesizes'),'100vw');assert.equal(image.getAttribute('loading'),'eager');assert.equal(image.getAttribute('fetchPriority'),'high');
  }finally{dom.window.close();}

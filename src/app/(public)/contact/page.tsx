@@ -1,3 +1,4 @@
+import { VisitorGuidance } from '@/components/public/visitor-guidance';
 import { PublicLink, PublicText } from '@/components/public/public-locale';
 import { localizedMetadata } from '@/modules/content/public-locales/metadata';
 import { pageMetadata } from '@/modules/content/seo';
@@ -19,5 +20,6 @@ export default function Contact() {
     <h2><PublicText text="Booking help" /></h2>
     <p className="p-section-nav"><PublicLink href="/faq"><PublicText text="Frequently asked questions" /></PublicLink></p>
     <PublicLink className="p-button" href="/booking/manage"><PublicText text="Manage your booking" /></PublicLink>
+    {<VisitorGuidance page="contact" />}
   </main>;
 }

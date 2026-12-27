@@ -1,3 +1,4 @@
+import { VisitorGuidance } from '@/components/public/visitor-guidance';
 import { tourFor } from '@/modules/content/tours';
 import { localizedPath } from '@/modules/content/public-locales/routing';
 import { publicCopy } from '@/modules/content/public-locales/copy';
@@ -57,6 +58,7 @@ export default async function Book({searchParams,overlay=false}:{searchParams:Pr
    <><strong><PublicText text={tourFor(offer)?.title ?? offer.title}/></strong> · <PublicText text={pausedDailyTicket(offer)?.returnLabel||offer.unavailableMessage||'Currently unavailable'}/></>:
    <Link replace={overlay} scroll={false} data-checkout-switch={overlay||undefined} href={`/book?productId=${offer.id}`}><PublicText text={tourFor(offer)?.title ?? offer.title}/></Link>}</li>)}</ul></details>
   <nav aria-label="Booking help" className="p-ticket-help"><Link prefetch={false} href="/booking/manage" target={overlay?"_blank":undefined}><PublicText text={"Find my booking"}/></Link><Link prefetch={false} href="/faq" target={overlay?"_blank":undefined}><PublicText text={"Booking help"}/></Link></nav>
+    {!overlay && product && <VisitorGuidance page="book" />}
  </main>;
  return overlay?<BookingDialogFrame title={product?.title??"Book your tour"}>{page}</BookingDialogFrame>:page;
 }

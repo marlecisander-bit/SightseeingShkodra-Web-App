@@ -1,3 +1,4 @@
+import { VisitorGuidance } from '@/components/public/visitor-guidance';
 import { cache } from 'react';
 import { publicCopy } from '@/modules/content/public-locales/copy';
 import { localizedMetadata, requestPublicLocale } from '@/modules/content/public-locales/metadata';
@@ -23,7 +24,11 @@ const guide = cache(async (slug: string) => {
   if(!place || !place.guidePublished)notFound();
   if(place.slug!==slug)permanentRedirect(localizedPath('/explore/'+place.slug, await requestPublicLocale()));
   const content={title:place.name,text:place.story||place.detail||place.text,metaTitle:place.seoTitle,metaDescription:place.seoDescription,ogImage:place.socialImage||place.image,ogImageAlt:place.alt};
-  return { place, content };
+  // Use the same published coordinates for visible directions and Place markup.
+  const mapsUrl = place.mapsUrl || (place.lat != null && place.lng != null
+    ? `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`
+    : '');
+  return { place: { ...place, mapsUrl }, content };
 });
 const guideMetadata = cache(async (slug: string) => {
   const { content } = await guide(slug);
@@ -47,6 +52,7 @@ export default async function Guide({ params }: Props) {
   return (
     <main id="main-content" className="p-subpage p-container">
       <GuideView content={content} place={place}/>
+    {slug === 'stop-1-start-stop' && <VisitorGuidance page="meeting" />}
       <ActionLink href="/route"><PublicText text={c["homeRoute.action"]}/></ActionLink>
       {origin && (
         <script
