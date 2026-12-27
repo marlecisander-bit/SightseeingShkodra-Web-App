@@ -468,7 +468,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
       )}
       </div>
 
-      {!order && !compactTickets && (!dedicated||attempt?.hold) && <BookingSummary compact={!dedicated} experience={dedicated?product?.title:undefined} meetingPoint={dedicated||mobileDialog&&step===3?currentMeetingPoint:undefined} date={chosen.date} time={attempt?.time??selected?.startTime} counts={chosen.passengers??{adult:chosen.guests,child:0,infant:0}} total={attempt?.total??selected?.passengerQuote?.total} currency={availability.quote?.currency}/>}
+      {!order && !compactTickets && (!dedicated||attempt?.hold) && <BookingSummary compact={!dedicated} experience={dedicated && product ? publicT(tourFor(product)?.title ?? product.title) : undefined} meetingPoint={dedicated||mobileDialog&&step===3?currentMeetingPoint:undefined} date={chosen.date} time={attempt?.time??selected?.startTime} counts={chosen.passengers??{adult:chosen.guests,child:0,infant:0}} total={attempt?.total??selected?.passengerQuote?.total} currency={availability.quote?.currency}/>}
       </div>
 
     </div>
