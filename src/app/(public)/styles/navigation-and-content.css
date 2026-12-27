@@ -102,8 +102,9 @@
 .public-site .p-footer-identity{grid-area:identity;margin:0;display:flex;flex-wrap:wrap;gap:0 20px;min-width:0;font-size:13px;line-height:1.5;color:#e5e2e5}
 .public-site .p-footer-identity span{overflow-wrap:anywhere}
 .public-site .p-footer-legal{grid-area:legal;justify-self:end;display:flex;gap:0 20px;flex-wrap:wrap;min-width:0;font-size:13px;line-height:1.5;color:#e5e2e5}
-.public-site .p-footer-legal a{min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
-.public-site .p-footer-legal a:hover{color:var(--ss-yellow)}
+.public-site .p-footer-legal .p-cookie-settings{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.public-site .p-footer-legal :is(a,.p-cookie-settings){min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
+.public-site .p-footer-legal :is(a,.p-cookie-settings):hover{color:var(--ss-yellow)}
 @media(min-width:768px) and (max-width:1000px){
  .public-site .p-footer-legal{gap:0 12px;font-size:12px}
 }
