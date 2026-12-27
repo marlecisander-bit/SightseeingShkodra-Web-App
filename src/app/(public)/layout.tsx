@@ -36,10 +36,11 @@ export default async function PublicLayout({
           <PublicText text={"Skip to content"}/>
         </a>
         <SeasonalAnnouncement content={season?{"seasonal.enabled":"false"}:content} initialActive={!season&&seasonalActive(content)}><Header content={content} showTours={publicTours(products).length > 0} /></SeasonalAnnouncement>
-        {process.env.GA4_ENABLED === "true" && process.env.APP_ENV === "production" && process.env.VERCEL_ENV !== "preview" && ["https://sightseeingshkodra.app","https://www.sightseeingshkodra.com"].includes(process.env.NEXT_PUBLIC_SITE_URL ?? "") && <PublicAnalytics />}
+        <PublicAnalytics enabled={process.env.GA4_ENABLED === "true" && process.env.APP_ENV === "production" && process.env.VERCEL_ENV !== "preview" && ["https://sightseeingshkodra.app","https://www.sightseeingshkodra.com"].includes(process.env.NEXT_PUBLIC_SITE_URL ?? "")}>
         {children}
         {booking}
         <CheckoutChrome><Footer content={content} googleReviewsUrl={reviews.google_reviews_url} /></CheckoutChrome>
+        </PublicAnalytics>
         <WhatsAppContact excludePaths={["/route","/book","/booking/manage"]} href={whatsappLink(content)} label={content['whatsapp.label']??''} desktop={content['whatsapp.desktop']==='true'} mobile={content['whatsapp.mobile']==='true'}/>
       </BookingProvider>
     </div></PublicLocaleProvider>
