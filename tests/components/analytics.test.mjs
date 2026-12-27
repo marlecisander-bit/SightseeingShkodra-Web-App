@@ -48,6 +48,10 @@ test('consented .com visits retain the public origin without campaign queries or
   globalThis.location={hostname:'www.sightseeingshkodra.com',pathname:'/it/tours'};
   initializeAnalytics();
   trackPage('/it/tours');
+  for (const command of window.dataLayer) {
+    assert.equal(Object.prototype.toString.call(command), '[object Arguments]');
+  }
+  assert.equal(window.dataLayer.at(-1)[1], 'page_view');
   assert.equal(window.dataLayer.at(-1)[2].page_location,'https://www.sightseeingshkodra.com/it/tours');
   trackPage('/it/tours?token=private');
   assert.equal(window.dataLayer.length,4);

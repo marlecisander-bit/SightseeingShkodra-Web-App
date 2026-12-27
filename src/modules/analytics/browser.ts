@@ -44,7 +44,9 @@ export function initializeAnalytics() {
   const w = window as AnalyticsWindow;
   if (w.gtag) return;
   w.dataLayer = w.dataLayer || [];
-  w.gtag = function (...args: unknown[]) { w.dataLayer?.push(args); };
+  // gtag.js recognizes commands by the Arguments object supplied by Google's snippet.
+  // eslint-disable-next-line prefer-rest-params -- A rest array is ignored by the Google tag.
+  w.gtag = function () { w.dataLayer?.push(arguments); };
   w.gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
   w.gtag('js', new Date());
   w.gtag('config', measurementId, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false, page_location: analyticsLocation(location.pathname), page_referrer: '', page_title: 'Sightseeing Shkodra' });
