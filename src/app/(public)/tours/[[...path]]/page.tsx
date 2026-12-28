@@ -85,10 +85,11 @@ export default async function Tours(props: Props) {
     ],
   };
   return <main className={`p-container p-section ${styles.page}`} id="main-content">
-    <Link href="/">Sightseeing Shkodra</Link>
-    {detail && <> / <Link href="/tours"><T text={compare}/></Link></>}
-    <h1><T text={title}/></h1>
-    <p><T text={description}/></p>
+    {detail && <Link className={styles.back} href="/tours"><span aria-hidden="true">←</span> <T text={compare}/></Link>}
+    <header className={styles.intro}>
+      <h1><T text={title}/></h1>
+      <p className="p-lead"><T text={description}/></p>
+    </header>
     <div className={styles.grid}>
       {entries.map(({product,tour})=>{
         const card = product.card!;
@@ -97,13 +98,21 @@ export default async function Tours(props: Props) {
         return <article key={product.id}>
           {card.image && <Media src={card.image} alt={copy(card.alt)} priority={product.id===entries[0].product.id} sizes="(max-width: 760px) 94vw, 560px"/>}
           <div className={styles.body}>
-            {!detail && <><h2><Link href={tour.path}><T text={tour.full}/></Link></h2><p><T text={tour.summary}/></p></>}
+            {!detail && <>
+              <h2><T text={tour.title}/></h2>
+              <p><T text={tour.summary}/></p>
+              <Link href={tour.path} className={styles.more} aria-label={copy("View tour details") + " – " + copy(tour.title)}>
+                <T text="View tour details"/> <span aria-hidden="true">→</span>
+              </Link>
+            </>}
+            <div className={styles.offer}>
             {product.active === true ? <>
               {typeof price==='number' && Number.isSafeInteger(price) && price>=0 &&
                 <p><T text="Standard adult price"/> · <strong><PublicMoney amount={price} currency="EUR"/></strong></p>}
-              <ProductBookingLink className={styles.action} product={product}><T text="Check dates and prices"/> →</ProductBookingLink>
+              <ProductBookingLink className="p-button p-button-booking" product={product}><T text="Check dates and prices"/></ProductBookingLink>
             </> : <aside><strong><T text={status.label}/></strong>
               {status.reopening && <p><T text={status.reopening}/></p>}<p><T text={status.message}/></p></aside>}
+            </div>
             {detail && <>
               {product.active && card.description && <p><T text={card.description}/></p>}
               {product.active && !!product.seasonRouteVersion && <Suspense fallback={null}>
@@ -112,25 +121,23 @@ export default async function Tours(props: Props) {
               {inclusions[product.id] && <><h2><T text="Inclusions"/></h2><p><T text={inclusions[product.id]}/></p></>}
               {meeting && product.active && <><h2><T text="Boarding point"/></h2>
                 <p><T text={meeting.name}/> <T text={meeting.directions}/></p>
-                <a href={meeting.url}><T text={meeting.label}/></a></>}
+                <a className="p-button" href={meeting.url}><T text={meeting.label}/></a></>}
             </>}
           </div>
         </article>;
       })}
     </div>
-    {questions.length > 0 && <section><h2><T text="Frequently asked questions"/></h2>
+    {questions.length > 0 && <section className="p-faq"><h2><T text="Frequently asked questions"/></h2>
       {questions.map(item=><details key={item.id}><summary><T text={item.question}/></summary><p><T text={item.answer}/></p></details>)}
     </section>}
+    <section className={styles.plan}>
     <h2><T text="Plan a day in Shkodra"/></h2>
     <p><T text="Start on foot in the historic centre. For a quieter afternoon, head to the lakeside promenade in Shirokë. If you prefer hilltop views, allow extra time for the climb to Rozafa Castle. These are independent visits. Check the current route before planning a connection."/></p>
     <div className={styles.links}>
-      <Link href="/explore"><T text="Explore Shkodra"/></Link>
-      <Link href="/route"><T text="Current route and live map"/></Link>
-      <Link href="/faq"><T text="Frequently asked questions"/></Link>
-      {content['legal.terms.status']==='published' && content['legal.terms.text']?.trim() &&
-        <Link href="/terms-and-conditions"><T text="Terms & Conditions"/></Link>}
-      <Link href="/contact"><T text="Contact us"/></Link>
+      <Link className="p-button" href="/explore"><T text="Explore Shkodra"/></Link>
+      <Link className={styles.more} href="/route"><T text="Current route and live map"/> <span aria-hidden="true">→</span></Link>
     </div>
+    </section>
     {graph && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(graph)}}/>}
   </main>;
 }
