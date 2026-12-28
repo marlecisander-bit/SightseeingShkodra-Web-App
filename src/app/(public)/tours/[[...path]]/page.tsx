@@ -96,7 +96,7 @@ export default async function Tours(props: Props) {
         const status = availabilityPresentation(product);
         const price = product.adultPrice;
         return <article key={product.id}>
-          {card.image && <Media src={card.image} alt={copy(card.alt)} priority={product.id===entries[0].product.id} sizes="(max-width: 760px) 94vw, 560px"/>}
+          {card.image && <Media src={card.image} alt={copy(card.alt)} priority={product.id===entries[0].product.id} quality={85} sizes="(max-width: 760px) 94vw, 800px"/>}
           <div className={styles.body}>
             {!detail && <>
               <h2><T text={tour.title}/></h2>
