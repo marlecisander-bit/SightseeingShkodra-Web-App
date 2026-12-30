@@ -31,10 +31,10 @@ export const defaults = {
     es: 'Shirokë en el lago de Shkodra | Paseos y cafés',
   },
   'Mesi Bridge near Shkodra | Sightseeing Shkodra': {
-    en: 'Mesi Bridge near Shkodra | Map, History and Visitor Guide',
-    it: 'Ponte di Mes vicino a Scutari | Mappa, storia e visita',
-    de: 'Brücke von Mes bei Shkodra | Karte, Geschichte und Besuch',
-    es: 'Puente de Mes cerca de Shkodra | Mapa, historia y visita',
+    en: 'Mesi Bridge near Shkodra | Map, Photo Stops & History',
+    it: 'Ponte di Mes vicino a Scutari | Mappa, foto e storia',
+    de: 'Brücke von Mes bei Shkodra | Karte, Fotostopps und Geschichte',
+    es: 'Puente de Mes cerca de Shkodra | Mapa, fotos e historia',
   },
   'Shkodra Sightseeing & Panorama Tours | Sightseeing Shkodra': {
     en: 'Sightseeing Shkodra | City Tours & Hop-On Hop-Off',

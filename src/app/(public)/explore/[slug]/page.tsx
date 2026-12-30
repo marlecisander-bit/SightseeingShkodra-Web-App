@@ -53,6 +53,7 @@ export default async function Guide({ params }: Props) {
     <main id="main-content" className="p-subpage p-container">
       <GuideView content={content} place={place}/>
     {slug === 'stop-1-start-stop' && <VisitorGuidance page="meeting" />}
+      {slug === 'bridge' && <BridgeVisit/>}
       <ActionLink href="/route"><PublicText text={c["homeRoute.action"]}/></ActionLink>
       {origin && (
         <script
@@ -74,3 +75,5 @@ export default async function Guide({ params }: Props) {
     </main>
   );
 }
+
+import { BridgeVisit } from '@/components/public/visit-guide';

@@ -1,8 +1,11 @@
 import { showTourSamples } from '@/modules/public-preview/tours';
-import { SampleTours } from './tours/sample';
+import { HomepageHero } from '@/components/public/homepage-hero';
+import { VisitLinks, VisitQuestions } from '@/components/public/visit-guide';
+import { initialWebsiteContent } from '@/modules/content/website-schema';
+import { sampleTourCopy } from '@/modules/content/tours';
 import { publicTours, tourFor } from '@/modules/content/tours';
 import { PublicLink, PublicText } from '@/components/public/public-locale';
-import { localizedMetadata } from '@/modules/content/public-locales/metadata';
+import { localizedMetadata, requestPublicLocale } from '@/modules/content/public-locales/metadata';
 import {preloadHomepageHero} from '@/components/public/homepage-hero-images';
 import { mapForPublicOffer } from '@/modules/tracking/published-map';
 import { readPublicMap } from '@/modules/tracking/public-map-server';
@@ -19,7 +22,7 @@ import { getPublicReviews } from "@/modules/content/reviews-server";
 import { getHomepage } from "@/modules/content/homepage-server";
 import { getWebsitePublication } from "@/modules/content/website-server";
 import { HomepageDetails, HomepageView } from "@/components/public/homepage-view";
-import {businessStructuredData} from "@/modules/content/business-structured-data";
+import {homepageGraph} from "@/modules/content/business-structured-data";
 import {safeJsonLd,seoConfig} from "@/modules/content/seo";
 import { websiteMetadata } from "@/modules/content/seo";
 export async function generateMetadata() {
@@ -57,12 +60,25 @@ export default async function Home() {
     getHomepage(),
     getBookableProducts().catch(() => []),
   ]);
-  if (!publication.published && showTourSamples()) return <SampleTours/>;
+  if (!publication.published && showTourSamples()) return (
+    <main id="main-content" className="p-home">
+      <HomepageHero content={initialWebsiteContent}>
+        <section className="p-container p-section" style={{background:"white",color:"#172e36",borderRadius:20}}>
+          <p><PublicText text="Preview · Sample tours only. Booking is disabled."/></p>
+          {sampleTourCopy.map(tour => <article key={tour.path}>
+            <h2><PublicLink href={tour.path}><PublicText text={tour.title}/></PublicLink></h2>
+            <p><PublicText text={tour.summary}/></p>
+          </article>)}
+        </section>
+      </HomepageHero>
+      <VisitLinks/><VisitQuestions/>
+    </main>
+  );
   if (!publication.published) return <main id="main-content" className="p-section p-container"><p role="alert"><PublicText text={"Website content is temporarily unavailable. Please try again later."}/></p></main>;
   const content = publication.content;
   const offer = activePublicOffer(products);
   const assigned = !!offer?.seasonRouteVersion || usesFixedDepartureItinerary(products);
   return <><HomepageView products={products} home={home} content={content}
     details={<>{publicTours(products).length > 0 && <div className="p-container"><PublicLink className="tour-compare" href="/tours"><PublicText text="Compare Shkodra tours"/> →</PublicLink></div>}<Suspense fallback={null}><PublishedHomepageDetails content={content} fixedDeparture={assigned} productSlug={offer?.slug} routeVersion={offer?.seasonRouteVersion??undefined} productTitle={offer && (tourFor(offer)?.title ?? offer.title)}/></Suspense></>}/>
-    {seoConfig().origin&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(businessStructuredData(seoConfig().origin!,content))}}/>}</>;
+    {seoConfig().origin&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(homepageGraph(seoConfig().origin!,content,await requestPublicLocale()))}}/>}</>;
 }

@@ -23,7 +23,8 @@ export function ProductCardBooking({product,fare,bookingLabel,preview=false,comp
  const description=seasonal&&savedDescription&&inheritedPanoramaDuration.test(savedDescription)?undefined:savedDescription;
  const price=product.adultPrice===undefined?fare?.amount:product.adultPrice;
  const validPrice=typeof price==='number'&&Number.isSafeInteger(price)&&price>=0;
- const features=productFeatureBadges(product.card);
+ const features=productFeatureBadges(product.card).filter(feature =>
+   feature.key !== 'audio_guide' || !product.card?.features?.includes('multilingual_audio_guide'));
  const normalize=(value:string)=>value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const status=availabilityPresentation(product);
  const note=seasonal?.returnLabel??(product.active===false?(status.reopening?.replace(/^Expected to reopen (?:in|on) /,'Reopens ')||status.label):(product.mode==='whole_day'?'Choose your date':'Choose your departure'));

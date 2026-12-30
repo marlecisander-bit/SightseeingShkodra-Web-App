@@ -20,6 +20,6 @@ export function ProductBookingCards({products,preview=false,fares={},embedded=fa
  return <section id="experiences" className={`${embedded?styles.embedded:"p-section p-container"} ${styles.section}`} aria-label="Book your experience"><h2 className="p-screen-reader-only"><PublicText text={"Book your experience"}/></h2><ProductCarousel titles={visible.map(product=>tourFor(product)?.title ?? product.title)}>{visible.map((product,index)=><article className={styles.card} data-inactive={product.active===false||undefined} key={product.id}>
  {product.active===false&&<AvailabilityBadge product={product}/>}
  {product.card!.image?<Media src={product.card!.image} alt={product.card!.alt} priority={embedded&&index===0} quality={85} sizes={embedded ? offerSizes : "(max-width: 700px) 90vw, 800px"}/>:<div className={styles.placeholder}><PublicText text={"Product photo"}/></div>}
- <ProductCardBooking compactMobile={embedded} omitReservationLabel={product.omitReservationLabel} product={product} fare={fares[product.id]} bookingLabel={bookYourDay} preview={preview}/>
+ <ProductCardBooking compactMobile={embedded} omitReservationLabel={product.omitReservationLabel} product={product} fare={fares[product.id]} bookingLabel={product.mode==='selected_departure'?'Book tour':bookYourDay} preview={preview}/>
  </article>)}</ProductCarousel></section>;
 }
