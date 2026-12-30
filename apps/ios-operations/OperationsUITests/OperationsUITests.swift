@@ -1,6 +1,28 @@
 import XCTest
 
 final class OperationsUITests: XCTestCase {
+    @MainActor func testTodayAndRecentActivityAppearWhileHistoryLoads() throws {
+        guard ProcessInfo.processInfo.environment["OPERATIONS_TEST_DELAYED_HISTORY"] == "1" else {
+            throw XCTSkip("Requires a loopback fixture with a deliberately delayed history page.")
+        }
+        let app = XCUIApplication()
+        app.launch()
+        if app.textFields["Staff email"].exists {
+            app.textFields["Staff email"].tap()
+            app.textFields["Staff email"].typeText("fixture@example.test")
+            app.secureTextFields["Password"].tap()
+            app.secureTextFields["Password"].typeText("fixture-password")
+            app.buttons["Sign in"].tap()
+        }
+        XCTAssertTrue(app.staticTexts["No departures"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Activity"].tap()
+        let recent = app.buttons["booking-event-confirmed"]
+        let older = app.buttons["booking-event-cancelled"]
+        XCTAssertTrue(recent.waitForExistence(timeout: 5))
+        XCTAssertFalse(older.exists)
+        XCTAssertTrue(older.waitForExistence(timeout: 20))
+    }
+
     @MainActor func testCalendarShowsSelectedDayAndPreservesAvailabilityActions() throws {
         let app = XCUIApplication()
         let environment = ProcessInfo.processInfo.environment
