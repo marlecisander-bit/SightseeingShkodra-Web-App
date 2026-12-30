@@ -72,10 +72,13 @@ export function ProductAmenities({features,title,summary=false,note,details,deta
   return()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();textObserver.disconnect();document.removeEventListener('close',queue,true);window.removeEventListener('resize',queue);phone.removeEventListener('change',queue);};
  },[features,close,open,summary]);
  const show=(event:MouseEvent<HTMLButtonElement>)=>{opener.current=event.currentTarget;setOpen(true);};
+ // Keep every configured amenity in the full sheet, but avoid repeating audio on the card.
+ const badges=summary && features.some(f=>f.key==='multilingual_audio_guide')
+  ? features.filter(f=>f.key!=='audio_guide') : features;
  const label=features.length?'All amenities':'Tour details';
- return <div ref={root} className={styles.amenities} data-summary={summary||undefined} data-feature-count={features.length} data-visible-count={Math.min(count,features.length)}>
-  <ul className={cardStyles.badges} aria-label={title+' information'}>{features.map((feature,index)=><li key={feature.key} data-amenity-visible={index<count}><AmenityIcon name={feature.icon}/><span><PublicText text={feature.label}/></span></li>)}</ul>
-  {summary&&<MobileAmenityIcons features={features}/>}
+ return <div ref={root} className={styles.amenities} data-summary={summary||undefined} data-feature-count={badges.length} data-visible-count={Math.min(count,badges.length)}>
+  <ul className={cardStyles.badges} aria-label={title+' information'}>{badges.map((feature,index)=><li key={feature.key} data-amenity-visible={index<count}><AmenityIcon name={feature.icon}/><span><PublicText text={feature.label}/></span></li>)}</ul>
+  {summary&&<MobileAmenityIcons features={badges}/>}
   <div className={styles.summaryInfo}>
    {summary&&<span className={styles.summaryNote}><PublicText text={note}/></span>}
    <button ref={trigger} type="button" className={styles.all} data-all-amenities hidden={!summary&&count>=features.length} aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id:undefined} aria-label={label+' for '+title} onClick={show}><PublicText text={label}/></button>

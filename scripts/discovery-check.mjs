@@ -13,7 +13,7 @@ for (const prefix of ['', '/it', '/de', '/es']) {
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   const languages = [...html.matchAll(/<link rel="alternate" hrefLang="([^"]+)"/gi)].map(m=>m[1]);
   const data = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));
-  const flags = {ok:response.ok, canonical:canonical===url, sitemap:sitemap.includes('<loc>'+url+'</loc>'),
+  const flags = {ok:response.ok, canonical:!!canonical && new URL(canonical).href===url, sitemap:sitemap.includes('<loc>'+url+'</loc>'),
    languages:['en','it','de','es'].every(lang=>languages.includes(lang)),
    indexable:!/<meta name="robots"[^>]*noindex/i.test(html),heading:(html.match(/<h1[ >]/g)||[]).length===1};
   checks[url]={status:response.status,canonical,languages,flags,schemas:data.map(d=>d['@type']??'graph')};
