@@ -59,7 +59,7 @@ test('stale CMS promotion flags cannot restore the section or its spacing wrappe
  for(const flag of ['true','false']) {
  const html=render({...c,'intro.showOnHomepage':flag});
  for(const value of ['id="home-ticket"','p-daily-ticket','home-ticket-service','Published story','Published product description','Only the configured inclusion'])assert.equal(html.includes(value),false,value);
- assert.ok(html.includes('id="home-hero"'));assert.ok(html.includes('/book?productId='));assert.ok(html.includes('Book your day'));
+ assert.ok(html.includes('id="home-hero"'));assert.ok(html.includes('/book?productId='));assert.ok(html.includes('Book tour'));assert.ok(!html.includes('Book your day'));
  }
 });
 

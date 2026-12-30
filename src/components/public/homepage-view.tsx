@@ -31,9 +31,10 @@ type HomepageDetailsProps = {
 export function HomepageDetails({ content: c, stops, stopPhotos, reviews = {reviews:[],settings:defaultReviewSettings}, places, partners = [], showRoute = true, itinerary }: HomepageDetailsProps) {
   const destinations = places ?? websitePlaces(c);
   return <>
+    {homepageVisible(c,"route") && <VisitLinks/>}
     {itinerary && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
       <div className="p-home-route-heading">
-        <div><h2><PublicText text={itinerary.title}/>{" "}<PublicText text={"itinerary"}/></h2></div>
+        <div><h2><PublicText text={itinerary.title}/>{" — "}<PublicText text={"itinerary"}/></h2></div>
       </div>
       <Suspense fallback={null}>
         <HomepageStopPortraits stops={itinerary.stops} learnLabel={c['labels.destination']}/>
@@ -49,6 +50,7 @@ export function HomepageDetails({ content: c, stops, stopPhotos, reviews = {revi
       "labels.reviews": c["labels.reviews"],
       "labels.leaveReview": c["labels.leaveReview"],
     }} selection={reviews} eyebrow={c["reviews.eyebrow"]} title={c["reviews.title"]} subtitle={c["reviews.text"]}/></Suspense>}
+    <VisitQuestions/>
     <PartnersSection content={c} partners={partners}/>
   </>;
 }
@@ -57,12 +59,6 @@ export function HomepageView({ home, content: c, reviews, places, planner, partn
   const active = activePublicOffer(products);
   const fixedDeparture = active && usesFixedDepartureItinerary(products);
   const assignedRoute = fixedDeparture || !!active?.seasonRouteVersion;
-  const heroContent = fixedDeparture ? {
-    ...c,
-    'hero.title': tourFor(active)?.title ?? active.title,
-    'hero.emphasis': '',
-    'hero.subtitle': 'Choose a departure and reserve your seats.',
-  } : c;
   const fallback = home.product;
   const offers: (BookableProduct & {omitReservationLabel?:boolean})[] = products.length || !fallback ? products : [{
     ...fallback, ...(fallback.reservation ?? {mode:'selected_departure' as const,minutes:120}),
@@ -71,12 +67,14 @@ export function HomepageView({ home, content: c, reviews, places, planner, partn
   const cards=offers.map(p=>p.id===(active?.id??home.product?.id)&&!p.card?{...p,card:{image:c['hero.desktop'],alt:c['hero.alt'],description:fixedDeparture?'':c['hero.description']??'',order:0,enabled:true}}:p);
   return <HomepageJourneyProvider enabled={!preview&&!assignedRoute&&homepageVisible(c,"route")}><main id="main-content" className={`p-home${homepageVisible(c,"hero") ? "" : " p-home-no-hero"}`}>
     {!homepageVisible(c,"hero") && <h1 className="p-screen-reader-only">{home.product?.title ?? c["seo.title"]}</h1>}
-    {homepageVisible(c,"hero") ? <HomepageHero content={heroContent}>
-      <ProductBookingCards activeFirst={fixedDeparture} embedded products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>
-    </HomepageHero> : <ProductBookingCards activeFirst={fixedDeparture} products={cards} content={heroContent} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>}
+    {homepageVisible(c,"hero") ? <HomepageHero content={c}>
+      <ProductBookingCards activeFirst={fixedDeparture} embedded products={cards} content={c} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>
+    </HomepageHero> : <ProductBookingCards activeFirst={fixedDeparture} products={cards} content={c} preview={preview} fares={home.product&&home.heroFare?{[home.product.id]:home.heroFare}:{}}/>}
     {!details && assignedRoute && active && homepageVisible(c,"route") && <section id="route" className="p-section p-container">
-      <h2><PublicText text={tourFor(active)?.title ?? active.title}/>{" "}<PublicText text={"itinerary"}/></h2>
+      <h2><PublicText text={tourFor(active)?.title ?? active.title}/>{" — "}<PublicText text={"itinerary"}/></h2>
     </section>}
     {details ?? <HomepageDetails showRoute={!assignedRoute} content={c} stops={planner?.stops} reviews={reviews} places={places} partners={partners}/>}
   </main></HomepageJourneyProvider>;
 }
+
+import { VisitLinks, VisitQuestions } from '@/components/public/visit-guide';

@@ -12,7 +12,7 @@ test('hero retains saved CMS identity, photographs, focal points and action labe
  const html=render({'hero.title':'Saved heading','hero.emphasis':'Saved emphasis','hero.subtitle':'Saved subtitle','hero.description':'Saved long copy','hero.desktop':'/images/castle.webp','hero.mobile':'/images/centre.webp','hero.desktopPosition':'right bottom','hero.mobilePosition':'left top','hero.book':'Saved booking action','hero.track':'Saved live action'});
  for(const text of ['Saved heading','Saved emphasis','Saved subtitle','right bottom','left top','castle.webp','centre.webp'])assert.ok(html.includes(text),text);
  assert.equal(html.includes('href="#experiences"'),false);
- assert.equal((html.match(/<h1[ >]/g)||[]).length,1);assert.equal((html.match(/<picture>/g)||[]).length,1);assert.equal(html.includes('href="/route"'),false);
+ assert.equal((html.match(/<h1[ >]/g)||[]).length,1);assert.equal((html.match(/<picture>/g)||[]).length,1);assert.equal(html.includes('href="/route"'),true);
 });
 test('hero introduces the experiences below without a privileged ticket widget',()=>{
  const html=render();assert.equal(html.includes('Choose your experience'),false);assert.equal(html.includes('href="#experiences"'),false);assert.equal((html.match(/type="date"/g)||[]).length,0);assert.equal((html.match(/type="submit"/g)||[]).length,0);assert.ok(!html.includes('23.75'));assert.ok(!html.includes('<iframe'));
@@ -25,10 +25,13 @@ test('retired hero amenities never render from saved rows or automatic defaults'
  for(const value of ['[]',JSON.stringify([saved]),JSON.stringify([{...saved,published:false}])]){const html=render({'hero.amenities':value});assert.ok(!html.includes('Saved multilingual guide'));assert.ok(!html.includes('Daily ticket benefits'));assert.ok(!html.includes('Audio Guide'));assert.ok(!html.includes('5 Stops'));assert.equal(html.includes('href="#experiences"'),false);}
 });
 
-test('typographic destination split preserves all saved headline words and one semantic H1',()=>{
+test('descriptive H1 retains the brand tagline and custom headings',()=>{
  const html=render({'hero.title':'Discover Shkodra.','hero.emphasis':'Your way.'});
  const title=html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
- assert.equal(title,'Discover Shkodra. Your way.');assert.equal((html.match(/<h1[ >]/g)||[]).length,1);
+ assert.equal(title,'Shkodra City Tours &amp; Hop-On Hop-Off Sightseeing');
+ assert.match(html,/Discover Shkodra. Your way./);
+ assert.match(html,/href="\/tours"/);
+ assert.doesNotMatch(html,/Wander off/);assert.equal((html.match(/<h1[ >]/g)||[]).length,1);
  for(const heading of ['Découvrez cette ville magnifique à votre rythme','探索这座城市的每一条街道','اكتشف المدينة بطريقتك']){
   const translated=render({'hero.title':heading,'hero.emphasis':'Saved translated ending'});assert(translated.includes(heading));assert(translated.includes('Saved translated ending'));
  }

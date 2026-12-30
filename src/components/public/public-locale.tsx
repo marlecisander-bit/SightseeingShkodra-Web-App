@@ -108,7 +108,7 @@ export function PublicLanguageSelector({ fallback }: { fallback?: ReactNode } = 
         replacePublicLanguage(pathname + search + hash, next);
       }}>
       {publicLocales.map(code => (
-        <option value={code} key={code} lang={code} aria-label={languages[code]}>
+        <option value={code} key={code} lang={code} aria-label={code.toUpperCase()+' — '+languages[code]}>
           {code.toUpperCase()}
         </option>
       ))}

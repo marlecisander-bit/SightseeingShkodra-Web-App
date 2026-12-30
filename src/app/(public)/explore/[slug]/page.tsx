@@ -1,3 +1,4 @@
+import { sampleGuides } from '@/modules/public-preview/guides';
 import { VisitorGuidance } from '@/components/public/visitor-guidance';
 import { cache } from 'react';
 import { publicCopy } from '@/modules/content/public-locales/copy';
@@ -19,7 +20,8 @@ import {
 import { ActionLink } from "@/components/public/ui";
 type Props = { params: Promise<{ slug: string }> };
 const guide = cache(async (slug: string) => {
-  const destinations=await getPublicDestinations();
+  const guides=sampleGuides();
+  const destinations=guides.length ? guides : await getPublicDestinations();
   const place=destinations.find(d=>d.slug===slug || d.aliases.includes(slug));
   if(!place || !place.guidePublished)notFound();
   if(place.slug!==slug)permanentRedirect(localizedPath('/explore/'+place.slug, await requestPublicLocale()));
@@ -53,6 +55,7 @@ export default async function Guide({ params }: Props) {
     <main id="main-content" className="p-subpage p-container">
       <GuideView content={content} place={place}/>
     {slug === 'stop-1-start-stop' && <VisitorGuidance page="meeting" />}
+      {slug === 'bridge' && <BridgeVisit/>}
       <ActionLink href="/route"><PublicText text={c["homeRoute.action"]}/></ActionLink>
       {origin && (
         <script
@@ -74,3 +77,5 @@ export default async function Guide({ params }: Props) {
     </main>
   );
 }
+
+import { BridgeVisit } from '@/components/public/visit-guide';
