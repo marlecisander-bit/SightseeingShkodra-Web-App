@@ -13,7 +13,14 @@ export function SampleTours({href='/tours'}:{href?:string}) {
     <aside className={styles.notice}><T text="Preview · Sample tours only. Booking is disabled."/></aside>
     {detail && <Link href="/tours">← <T text="Compare Shkodra tours"/></Link>}
     <h1><T text={detail?.full ?? 'Compare Shkodra tours'}/></h1>
-    <div className={styles.grid}>
+    <SampleCards href={href}/>
+  </main>;
+}
+
+export function SampleCards({href}:{href?:string}) {
+  if (!showTourSamples()) notFound();
+  const detail = sampleTourCopy.find(tour=>tour.path===href);
+  return <div className={styles.grid}>
       {sampleTourCopy.filter(tour=>!detail || tour===detail).map((tour,i)=>
         <article key={tour.path}>
           <Media src={tour===sampleTourCopy[0]?'/images/lake.webp':'/images/castle.webp'}
@@ -24,6 +31,12 @@ export function SampleTours({href='/tours'}:{href?:string}) {
             {!detail && <Link className={styles.action} href={tour.path}><T text="View tour details"/> →</Link>}
           </div>
         </article>)}
-    </div>
-  </main>;
+    </div>;
+}
+
+export function SampleOffers(){
+  return <section className={styles.sampleOffers}>
+    <aside className={styles.notice}><T text="Preview · Sample tours only. Booking is disabled."/></aside>
+    <SampleCards/>
+  </section>;
 }

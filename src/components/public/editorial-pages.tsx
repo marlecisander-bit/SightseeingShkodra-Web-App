@@ -20,12 +20,12 @@ type ExplorePlace = ReturnType<typeof websitePlaces>[number] & {
 const storySizes = '(max-width: 700px) calc(100vw - 32px), (max-width: 900px) calc(45vw - 15px), (max-width: 1320px) calc(45vw - 30px), 565px';
 const guideSizes = '(max-width: 700px) calc(100vw - 32px), (max-width: 1320px) 90vw, 1188px';
 
-export function ExploreView({home,c,places=websitePlaces(c)}: {home?: Homepage; c: WebsiteContent; places?: ExplorePlace[]}) {
+export function ExploreView({home,c,places=websitePlaces(c),sample=false}: {sample?:boolean; home?: Homepage; c: WebsiteContent; places?: ExplorePlace[]}) {
   return <main id="main-content" className="p-subpage p-container">
     <p className="p-eyebrow"><PublicText text={c['explorePage.eyebrow']}/></p>
-    <h1><PublicText text={c['explorePage.title']}/></h1>
+    <h1><PublicText text={c['explorePage.title']==='Closer to Shkodra.'?'Things to do in Shkodra':c['explorePage.title']}/></h1>
     <p className="p-lead"><PublicText text={c['explorePage.text']}/></p>
-    <VisitGuide/>
+    <VisitGuide places={places}/>
     {places.map((place,index) => {
       const guideHref = place.link.startsWith("/explore/") || (!place.aliases && home?.content[`explore-${place.id}`])
         ? `/explore/${place.id}` : null;
@@ -53,7 +53,7 @@ export function ExploreView({home,c,places=websitePlaces(c)}: {home?: Homepage; 
             {guideHref
               ? <ActionLink href={guideHref}><PublicText text={c['labels.guide']}/><span className="p-screen-reader-only"> — <PublicText text={place.name}/></span></ActionLink>
               : <p className="p-preview"><PublicText text={"Full visitor guide coming soon."}/></p>}
-            <BookButton />
+            {!sample && <BookButton />}
           </div>
         </div>
       </article>;

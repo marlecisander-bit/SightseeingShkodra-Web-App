@@ -2,7 +2,7 @@ import { showTourSamples } from '@/modules/public-preview/tours';
 import { HomepageHero } from '@/components/public/homepage-hero';
 import { VisitLinks, VisitQuestions } from '@/components/public/visit-guide';
 import { initialWebsiteContent } from '@/modules/content/website-schema';
-import { sampleTourCopy } from '@/modules/content/tours';
+import { SampleOffers } from './tours/sample';
 import { publicTours, tourFor } from '@/modules/content/tours';
 import { PublicLink, PublicText } from '@/components/public/public-locale';
 import { localizedMetadata, requestPublicLocale } from '@/modules/content/public-locales/metadata';
@@ -63,13 +63,7 @@ export default async function Home() {
   if (!publication.published && showTourSamples()) return (
     <main id="main-content" className="p-home">
       <HomepageHero content={initialWebsiteContent}>
-        <section className="p-container p-section" style={{background:"white",color:"#172e36",borderRadius:20}}>
-          <p><PublicText text="Preview · Sample tours only. Booking is disabled."/></p>
-          {sampleTourCopy.map(tour => <article key={tour.path}>
-            <h2><PublicLink href={tour.path}><PublicText text={tour.title}/></PublicLink></h2>
-            <p><PublicText text={tour.summary}/></p>
-          </article>)}
-        </section>
+        <SampleOffers/>
       </HomepageHero>
       <VisitLinks/><VisitQuestions/>
     </main>
