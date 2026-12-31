@@ -47,7 +47,7 @@ export function TourNavigation({ tours }: { tours: ReturnType<typeof publicTours
             <span className={styles.title}><T text={tour.title}/></span>
             <span className={styles.status} data-available={available}>
               <span className={styles.dot} aria-hidden="true"/>
-              <T text={available ? availabilityLabels.available : status.reopening || availabilityLabels[status.state]}/>
+              <T text={available ? availabilityLabels.available : status.reopening || status.label}/>
             </span>
           </span>
           <Arrow/>
