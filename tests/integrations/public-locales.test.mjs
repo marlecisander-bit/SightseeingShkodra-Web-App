@@ -56,3 +56,21 @@ test('missing pages retain their request locale without authorizing new localize
   assert.equal(publicViewLocale('/contact', 'it'), 'en');
   assert.equal(localizedPath('/it/admin', 'es'), '/it/admin');
 });
+
+test('tour search snippets and reboarding guidance are distinct in every public language',async()=>{
+  const {defaults,summaries}=await import('../../src/modules/content/public-locales/metadata-copy.ts');
+  const {sampleTourCopy}=await import('../../src/modules/content/tours.ts');
+  for(const tour of sampleTourCopy){
+    assert.equal(new Set(publicLocales.map(locale=>defaults[tour.full][locale])).size,4);
+    assert.equal(new Set(publicLocales.map(locale=>summaries[tour.summary][locale])).size,4);
+  }
+  for(const locale of publicLocales){
+    assert.match(defaults['Compare Shkodra tours'][locale],/Shkodra|Scutari/);
+    const titles=sampleTourCopy.map(tour=>defaults[tour.full][locale]);
+    assert.notEqual(titles[0],titles[1]);
+    assert.match(titles[1],/Hop-On Hop-Off/);
+    if(locale!=='en')for(const question of ['Where do Shkodra city tours start?','Can I get off and rejoin the tour later?']){
+      assert.notEqual(publicCopy(locale,question),question);
+    }
+  }
+});

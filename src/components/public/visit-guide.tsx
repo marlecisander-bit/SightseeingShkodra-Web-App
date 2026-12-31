@@ -26,12 +26,13 @@ export function BridgeVisit() {
  </section>;
 }
 
-export function VisitLinks() {
+export function VisitLinks({bridge=false}:{bridge?:boolean} = {}) {
  return <section className="p-container p-section">
   <h2><T text="Things to do in Shkodra"/></h2>
   <div className="p-visit-links">
    <Link href="/explore"><T text="Explore Shkodra"/></Link>
    <Link href="/explore#one-day"><T text="One day in Shkodra"/></Link>
+   {bridge && <Link href="/explore/bridge"><T text="Mesi Bridge"/></Link>}
    <Link href="/route"><T text="Route & Live Map"/></Link>
   </div>
  </section>;
