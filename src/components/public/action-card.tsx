@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { PublicLink } from './public-locale';
-import styles from './action-card.module.css';
 
 export type ActionIcon = 'home' | 'compare' | 'bus' | 'map' | 'pin' | 'compass' | 'calendar' | 'help' | 'mail' | 'ticket' | 'star' | 'external' | 'arrow';
 const paths: Record<ActionIcon, string> = {
@@ -36,7 +35,7 @@ export function actionIconForPath(href: string): ActionIcon {
 }
 
 export function ActionCardGrid({ children }: { children: ReactNode }) {
-  return <div className={styles.grid}>{children}</div>;
+  return <div className={"p-action-grid"}>{children}</div>;
 }
 
 export function ActionCard({ href, label, icon, subtitle, highlight = false, thumbnail, target, rel, ariaLabel }: {
@@ -45,12 +44,12 @@ export function ActionCard({ href, label, icon, subtitle, highlight = false, thu
 }) {
   const internal = href.startsWith('/') && !href.startsWith('//');
   const content = <>
-    {thumbnail ? <div className={styles.thumbnail}>{thumbnail}</div> :
-      <span className={styles.badge}><ActionIconGraphic name={icon}/></span>}
-    <span className={styles.copy}><span className={styles.label}>{label}</span>
-      {subtitle && <span className={styles.subtitle}>{subtitle}</span>}</span>
-    <span className={styles.arrow}><ActionIconGraphic name={internal ? 'arrow' : 'external'}/></span>
+    {thumbnail ? <div className={"p-action-thumbnail"}>{thumbnail}</div> :
+      <span className={"p-action-badge"}><ActionIconGraphic name={icon}/></span>}
+    <span className={"p-action-copy"}><span className={"p-action-label"}>{label}</span>
+      {subtitle && <span className={"p-action-subtitle"}>{subtitle}</span>}</span>
+    <span className={"p-action-arrow"}><ActionIconGraphic name={internal ? 'arrow' : 'external'}/></span>
   </>;
-  const props = { 'data-public-action-card': '', className: styles.card, 'data-highlight': highlight || undefined, target, rel, 'aria-label': ariaLabel };
+  const props = { 'data-public-action-card': '', className: "p-action-card", 'data-highlight': highlight || undefined, target, rel, 'aria-label': ariaLabel };
   return internal ? <PublicLink href={href} prefetch={false} {...props}>{content}</PublicLink> : <a href={href} {...props}>{content}</a>;
 }
