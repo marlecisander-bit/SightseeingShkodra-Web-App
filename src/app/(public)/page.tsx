@@ -71,9 +71,15 @@ export default async function Home() {
   if (!publication.published) return <main id="main-content" className="p-section p-container"><p role="alert"><PublicText text={"Website content is temporarily unavailable. Please try again later."}/></p></main>;
   const content = publication.content;
   const home = await homepageCardFallback(products, homepageVisible(content, "hero"), getHomepage);
+  const tours = publicTours(products);
   const offer = activePublicOffer(products);
   const assigned = !!offer?.seasonRouteVersion || usesFixedDepartureItinerary(products);
   return <><HomepageView products={products} home={home} content={content}
-    details={<>{publicTours(products).length > 0 && <div className="p-container"><PublicLink className="tour-compare" href="/tours"><PublicText text="Compare Shkodra tours"/></PublicLink></div>}<Suspense fallback={null}><PublishedHomepageDetails content={content} fixedDeparture={assigned} productSlug={offer?.slug} routeVersion={offer?.seasonRouteVersion??undefined} productTitle={offer && (tourFor(offer)?.title ?? offer.title)}/></Suspense></>}/>
+    details={<>{tours.length > 0 && <div className="p-container">
+      <div className="p-visit-links">
+        <PublicLink href="/tours"><PublicText text="Compare Shkodra tours"/></PublicLink>
+        {tours.map(({tour})=><PublicLink key={tour.path} href={tour.path}><PublicText text={tour.title}/></PublicLink>)}
+      </div>
+    </div>}<Suspense fallback={null}><PublishedHomepageDetails content={content} fixedDeparture={assigned} productSlug={offer?.slug} routeVersion={offer?.seasonRouteVersion??undefined} productTitle={offer && (tourFor(offer)?.title ?? offer.title)}/></Suspense></>}/>
     {seoConfig().origin&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(homepageGraph(seoConfig().origin!,content,await requestPublicLocale()))}}/>}</>;
 }

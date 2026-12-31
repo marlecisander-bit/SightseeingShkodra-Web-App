@@ -1,3 +1,4 @@
+import { businessStructuredData } from '@/modules/content/business-structured-data';
 import { bookingLabel } from '@/components/public/booking-label';
 import { showTourSamples } from '@/modules/public-preview/tours';
 import { SampleTours } from '../sample';
@@ -45,7 +46,7 @@ async function directory({params}: Props) {
   const tours = publicTours(products);
   const detail = tours.find(({tour}) => tour.path === href);
   if (!site.published || !tours.length || (path && !detail)) notFound();
-  return {content:site.content, href, entries: detail ? [detail] : tours, detail,
+  return {content:site.content, tours, href, entries: detail ? [detail] : tours, detail,
     title: detail?.tour.full ?? compare, description: detail?.tour.summary ?? intro};
 }
 
@@ -68,8 +69,11 @@ export default async function Tours(props: Props) {
   if (!data) return <main id="main-content" className="p-container p-section">
     <p role="alert"><T text="Website content is temporarily unavailable. Please try again later."/></p>
   </main>;
-  const {content,href,entries,detail,title,description} = data;
-  const [meeting,inclusions] = detail ? await Promise.all([getCurrentMeetingPoint(),getTourInclusions()]) : [null,{} as Record<string,string>];
+  const {content,tours,href,entries,detail,title,description} = data;
+  const [meeting,inclusions] = await Promise.all([
+    entries.some(({product})=>product.active) ? getCurrentMeetingPoint() : null,
+    detail ? getTourInclusions() : {} as Record<string,string>,
+  ]);
   const questions = detail && detail.product.active ? websiteFaq(content)
     .filter(item => item.active && item.answerSource === 'text' && ['book','board','live'].includes(item.id)) : [];
   const {origin} = seoConfig();
@@ -78,11 +82,21 @@ export default async function Tours(props: Props) {
   const graph = origin && {
     '@context':'https://schema.org',
     '@graph':[
+      businessStructuredData(origin,content),
+      {'@type':'WebPage','@id':url(href)+'#webpage',url:url(href),name:copy(title),
+        inLanguage:locale,description:copy(description),
+        mainEntity:entries.map(({tour})=>({'@id':url(tour.path)+'#trip'}))},
       {'@type':'BreadcrumbList',itemListElement:[
         ['/', 'Sightseeing Shkodra'], ['/tours', compare], ...(detail ? [[href,title]] : [])
       ].map(([path,name],i)=>({'@type':'ListItem',position:i+1,name:copy(name),item:url(path)}))},
-      ...entries.map(({tour})=>({'@type':'TouristTrip','@id':origin+tour.path+'#trip',
-        url:url(tour.path), name:copy(tour.full),description:copy(tour.summary),provider:{'@id':origin+'/#organization'}})),
+      ...entries.map(({tour,product})=>({'@type':'TouristTrip','@id':url(tour.path)+'#trip',
+        url:url(tour.path),name:copy(tour.full),description:copy(tour.summary),
+        provider:{'@id':origin+'/#organization'},
+        ...(meeting && product.active && {tripOrigin:{
+          '@type':'Place',name:copy(meeting.name),hasMap:meeting.url,
+          ...(meeting.directions && {description:copy(meeting.directions)}),
+        }}),
+      })),
     ],
   };
   return <main className={`p-container p-section p-tour-page ${styles.page}`} id="main-content">
@@ -128,6 +142,20 @@ export default async function Tours(props: Props) {
         </article>;
       })}
     </div>
+    {!detail && meeting && <section className={styles.plan}>
+      <h2><T text="Where do Shkodra city tours start?"/></h2>
+      <p><T text={meeting.name}/> <T text={meeting.directions}/></p>
+      <p><T text="Check your ticket for the meeting point and departure time. Times are local to Shkodra, Albania."/></p>
+      <a className={styles.more} href={meeting.url}><T text={meeting.label}/></a>
+    </section>}
+    {detail && tours.length > 1 && <section className={styles.plan}>
+      <h2><T text="Can I get off and rejoin the tour later?"/></h2>
+      <p><T text={detail.tour.path === '/tours/hop-on-hop-off'
+        ? 'Yes. On operating days, use your day ticket to reboard at a designated stop. Check the last service before you leave the vehicle.'
+        : 'No. The panoramic tour returns with the same group after short photo stops. For a longer visit on your own, check whether the seasonal day ticket is available.'}/></p>
+      {tours.filter(({tour})=>tour.path!==href).map(({tour})=>
+        <Link key={tour.path} className={styles.more} href={tour.path}><T text={tour.title}/></Link>)}
+    </section>}
     {questions.length > 0 && <section className="p-faq"><h2><T text="Frequently asked questions"/></h2>
       {questions.map(item=><details key={item.id}><summary><T text={item.question}/></summary><p><T text={item.answer}/></p></details>)}
     </section>}

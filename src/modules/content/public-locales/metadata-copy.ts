@@ -1,5 +1,23 @@
 // Only enhance the original defaults. Custom CMS titles still take precedence.
 export const defaults = {
+  "Compare Shkodra tours": {
+    en: "Shkodra City Tours | Compare Tickets, Prices & Routes",
+    it: "Tour di Scutari | Biglietti, prezzi e itinerari",
+    de: "Stadtrundfahrten in Shkodra | Tickets, Preise und Routen",
+    es: "Tours en Shkodra | Compara entradas, precios y rutas",
+  },
+  "Shkodra: 2-Hour Panoramic City Tour": {
+    en: "Shkodra City Tour | 2-Hour Panoramic Ride & Photo Stops",
+    it: "Tour panoramico di Scutari | 2 ore con soste fotografiche",
+    de: "Shkodra in 2 Stunden | Stadtrundfahrt mit Fotostopps",
+    es: "Tour panorámico de Shkodra | 2 horas con paradas para fotos",
+  },
+  "Shkodra: Hop-On Hop-Off Sightseeing Tour (Day Ticket)": {
+    en: "Shkodra Hop-On Hop-Off | Day Ticket, Stops & Schedule",
+    it: "Hop-On Hop-Off a Scutari | Biglietto giornaliero e fermate",
+    de: "Hop-On Hop-Off in Shkodra | Tagesticket und Haltestellen",
+    es: "Hop-On Hop-Off en Shkodra | Billete de día y paradas",
+  },
   'Start/Stop | Sightseeing Shkodra': {
     en: 'Shkodra Tour Meeting Point | Hotel Rozafa, Rruga Teuta',
     it: 'Punto di ritrovo a Scutari | Hotel Rozafa, Rruga Teuta',
@@ -30,11 +48,11 @@ export const defaults = {
     de: 'Shirokë am Skutarisee | Uferpromenade und Cafés',
     es: 'Shirokë en el lago de Shkodra | Paseos y cafés',
   },
-  'Mesi Bridge near Shkodra | Sightseeing Shkodra': {
-    en: 'Mesi Bridge near Shkodra | Map, Photo Stops & History',
-    it: 'Ponte di Mes vicino a Scutari | Mappa, foto e storia',
-    de: 'Brücke von Mes bei Shkodra | Karte, Fotostopps und Geschichte',
-    es: 'Puente de Mes cerca de Shkodra | Mapa, fotos e historia',
+  "Mesi Bridge near Shkodra | Sightseeing Shkodra": {
+    en: "Mesi Bridge near Shkodra | How to Visit, Map & Photo Tips",
+    it: "Ponte di Mesi vicino a Scutari | Mappa e consigli per la visita",
+    de: "Mesi-Brücke bei Shkodra | Karte, Anreise und Fototipps",
+    es: "Puente de Mesi cerca de Shkodra | Mapa y consejos para la visita",
   },
   'Shkodra Sightseeing & Panorama Tours | Sightseeing Shkodra': {
     en: 'Sightseeing Shkodra | City Tours & Hop-On Hop-Off',
@@ -56,6 +74,24 @@ export const defaults = {
   },
 };
 export const summaries = {
+  "Compare a scheduled panoramic city tour with a flexible Hop-On Hop-Off day ticket in Shkodra. Check seasonal availability before you book.": {
+    en: "Compare the 2-hour Shkodra city tour with the seasonal Hop-On Hop-Off day pass. See adult fares, check the route and book directly with Sightseeing Shkodra.",
+    it: "Confronta il tour di Scutari di 2 ore con il biglietto giornaliero Hop-On Hop-Off stagionale. Verifica prezzi e percorsi e prenota direttamente.",
+    de: "Vergleiche die zweistündige Stadtrundfahrt in Shkodra mit dem saisonalen Hop-On Hop-Off-Tagesticket. Prüfe Preise und Routen und buche direkt.",
+    es: "Compara el tour de Shkodra de 2 horas con el pase diario de temporada Hop-On Hop-Off. Consulta precios y rutas y reserva directamente.",
+  },
+  "Choose a departure and stay with the same group for a round trip. Take photos during short stops and return to your boarding point. This ticket does not allow reboarding later.": {
+    en: "See Shkodra on a 2-hour round trip with short photo stops. Check the meeting point, departure times and ticket prices before booking your seats.",
+    it: "Scopri Scutari in 2 ore con brevi soste fotografiche e rientro al punto di partenza. Consulta ritrovo, orari e prezzi prima di prenotare.",
+    de: "Entdecke Shkodra auf einer zweistündigen Rundfahrt mit kurzen Fotostopps. Prüfe Treffpunkt, Abfahrtszeiten und Ticketpreise vor der Buchung.",
+    es: "Recorre Shkodra en 2 horas con breves paradas para fotos y vuelta al punto de partida. Consulta el lugar de encuentro, los horarios y los precios.",
+  },
+  "Explore at your own pace. Leave the vehicle at designated stops and rejoin a later service on the same operating day. Check the last departure before getting off.": {
+    en: "How does the Shkodra Hop-On Hop-Off pass work? See where to get off and reboard the same day. Check seasonal service and the last departure before you travel.",
+    it: "Come funziona il pass Hop-On Hop-Off a Scutari? Scopri dove scendere e risalire in giornata. Verifica il servizio stagionale e l’ultima partenza.",
+    de: "Wie funktioniert Hop-On Hop-Off in Shkodra? Erfahre, wo du am selben Tag wieder einsteigen kannst. Prüfe Saisonbetrieb und letzte Abfahrt.",
+    es: "¿Cómo funciona el pase Hop-On Hop-Off en Shkodra? Consulta dónde bajar y volver a subir el mismo día, la temporada y la última salida.",
+  },
   'Follow the van, find published stops and check scheduled departures.': {
     en: 'Explore the Shkodra city tour route, find the boarding point, check scheduled departures and follow the minibus when live tracking is available.',
     it: 'Esplora il percorso del tour di Scutari, trova il punto di salita, consulta le partenze e segui il minibus quando il tracciamento è attivo.',
@@ -98,11 +134,11 @@ export const summaries = {
     de: 'Finde Shirokë auf der Karte und entdecke die Promenade am Skutarisee, Cafés am Wasser, Radtouren und Restaurants mit Fisch aus dem See.',
     es: 'Localiza Shirokë en el mapa y descubre el paseo junto al lago de Shkodra, sus cafés, rutas en bici y restaurantes de pescado local.',
   },
-  'Discover Mesi Bridge near Shkodra, an Ottoman stone bridge on the sightseeing route. Read the guide and plan your visit.': {
-    en: 'Find Mesi Bridge on the map near Shkodër, Albania. Learn how its 18th-century Ottoman stone arches cross the Kir River and what to see on your visit.',
-    it: 'Trova il ponte di Mes sulla mappa vicino a Scutari e scopri la storia degli archi in pietra di epoca ottomana sul fiume Kir.',
-    de: 'Finde die Brücke von Mes bei Shkodra auf der Karte und erfahre mehr über ihre osmanischen Steinbögen aus dem 18. Jahrhundert über dem Kir.',
-    es: 'Localiza el puente de Mes cerca de Shkodra y descubre la historia de sus arcos otomanos de piedra del siglo XVIII sobre el río Kir.',
+  "Discover Mesi Bridge near Shkodra, an Ottoman stone bridge on the sightseeing route. Read the guide and plan your visit.": {
+    en: "Find Mesi Bridge near Shkodër on Google Maps. Plan a 15-minute photo stop by the Kir River or a longer walk, and check the panoramic tour itinerary.",
+    it: "Trova il ponte di Mesi vicino a Scutari su Google Maps. Organizza una sosta fotografica di 15 minuti sul fiume Kir o una passeggiata più lunga.",
+    de: "Finde die Mesi-Brücke bei Shkodra auf Google Maps. Plane 15 Minuten für Fotos am Kir oder mehr Zeit für einen Spaziergang ein.",
+    es: "Localiza el puente de Mesi cerca de Shkodra en Google Maps. Planifica una parada de 15 minutos para fotos junto al río Kir o un paseo más largo.",
   },
 };
 

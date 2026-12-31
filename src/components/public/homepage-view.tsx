@@ -31,7 +31,7 @@ type HomepageDetailsProps = {
 export function HomepageDetails({ content: c, stops, stopPhotos, reviews = {reviews:[],settings:defaultReviewSettings}, places, partners = [], showRoute = true, itinerary }: HomepageDetailsProps) {
   const destinations = places ?? websitePlaces(c);
   return <>
-    {homepageVisible(c,"route") && <VisitLinks/>}
+    {homepageVisible(c,"route") && <VisitLinks bridge={destinations.some(place=>place.link==="/explore/bridge")}/>}
     {itinerary && homepageVisible(c,"route") && <section id="route" className="p-section p-container p-home-stops" aria-label="Route and stops">
       <div className="p-home-route-heading">
         <div><h2><PublicText text={itinerary.title}/>{" — "}<PublicText text={"itinerary"}/></h2></div>
