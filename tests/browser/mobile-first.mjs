@@ -47,6 +47,85 @@ async function localOnly(context) {
   });
 }
 for (const [name, engine] of Object.entries({ chromium, webkit })) {
+
+  test(name + ': compact checkout and consent clearance (synthetic visual controls)', { timeout: 90_000 }, async () => {
+    const browser = await engine.launch();
+    try {
+      for (const viewport of devices.filter(d => [320,390].includes(d.width))) {
+        const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+        await localOnly(context);
+        const page = await context.newPage();
+        const addConsent = async () => {
+          await page.evaluate(() => {
+            // Analytics remains disabled. Use a temporary local layout fixture, not a live consent decision.
+            const aside = document.createElement('aside');
+            aside.className = 'p-analytics-consent';
+            aside.id = 'mobile-fixture-consent';
+            const copy = document.createElement('p');
+            copy.textContent = 'Allow optional analytics cookies to help us understand website visits and bookings? Your choice does not affect booking.';
+            aside.append(copy);
+            for (const label of ['Allow analytics', 'Decline analytics']) {
+              const button = document.createElement('button');
+              button.type = 'button';
+              button.className = 'p-button';
+              button.textContent = label;
+              aside.append(button);
+            }
+            document.querySelector('.public-site').append(aside);
+          });
+        };
+        try {
+          assert.equal((await page.goto(origin + '/book'))?.status(), 200);
+          await page.evaluate(() => {
+            // The credential-free preview has no bookable inventory. Exercise the real CSS classes
+            // with inert controls rather than create products or invoke customer booking APIs.
+            const host = document.querySelector('.p-book-page');
+            const fields = document.createElement('div');
+            fields.className = 'p-flow p-contact-fields';
+            const input = document.createElement('input');
+            input.id = 'mobile-fixture-contact';
+            input.type = 'email';
+            input.placeholder = 'Email';
+            fields.append(input);
+            const footer = document.createElement('div');
+            footer.setAttribute('data-booking-page-footer', '');
+            footer.id = 'mobile-fixture-footer';
+            const actions = document.createElement('div');
+            actions.className = 'p-booking-action';
+            const action = document.createElement('button');
+            action.className = 'p-button p-transaction-action';
+            action.type = 'button';
+            action.textContent = 'Continue';
+            actions.append(action);
+            footer.append(actions);
+            host.append(fields, footer);
+          });
+          const input = page.locator('#mobile-fixture-contact');
+          const footer = page.locator('#mobile-fixture-footer');
+          await input.focus();
+          assert.equal(await footer.evaluate(el => getComputedStyle(el).position), 'static');
+          assert.ok(await input.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16));
+          await input.blur();
+          await addConsent();
+          assert.equal(await footer.evaluate(el => getComputedStyle(el).position), 'static');
+          const consent = page.locator('#mobile-fixture-consent');
+          for (const button of await consent.locator('button').all()) {
+            assert.ok((await button.boundingBox())?.height >= 44);
+          }
+          await inspect(page, viewport, name + ' checkout with consent');
+          assert.equal((await page.goto(origin + '/route'))?.status(), 200);
+          await page.locator('.leaflet-marker-icon').first().waitFor({ state: 'visible' });
+          await addConsent();
+          const controls = await page.locator('main[data-route-explorer] nav').boundingBox();
+          const notice = await page.locator('#mobile-fixture-consent').boundingBox();
+          assert.ok(controls && notice && controls.y + controls.height <= notice.y + 2, 'Map controls overlap consent');
+          assert.ok(notice.y + notice.height <= viewport.height + 2, 'Consent outside viewport');
+          await inspect(page, viewport, name + ' route with consent');
+        } finally { await context.close(); }
+      }
+    } finally { await browser.close(); }
+  });
+
   test(name + ': responsive public templates and touch controls', { timeout: 12 * 60_000 }, async t => {
     const browser = await engine.launch();
     try {
@@ -65,7 +144,7 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
                 const response = await page.goto(origin + localized(path, locale), { waitUntil: 'domcontentloaded' });
                 assert.equal(response?.status(), 200, label);
                 await page.locator('main').first().waitFor({ state: 'attached' });
-                await page.evaluate(() => document.fonts.ready);
+                await page.evaluate(async () => { await document.fonts.ready; });
                 assert.equal(await page.locator('html').getAttribute('lang'), locale, label);
                 await inspect(page, viewport, label);
               };
