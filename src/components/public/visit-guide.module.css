@@ -1,5 +1,2 @@
-.guide{background:var(--ss-cream);border-radius:var(--ss-radius);padding:clamp(18px,3vw,40px);margin:2rem 0;scroll-margin-top:8rem}
-.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1.5rem;margin:1.5rem 0}
-.columns p,.guide p{line-height:1.65;margin:.6rem 0 1rem;max-width:68ch}
-.links{display:flex;flex-wrap:wrap;gap:8px 28px}
-.links a,.guide a,.columns+a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--ss-space-6);margin:var(--ss-space-6) 0}
+.columns p{line-height:1.65;max-width:68ch}

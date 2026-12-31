@@ -12,7 +12,7 @@ export function HomepageHero({content:c,children}:{content:WebsiteContent;childr
  const intro = <div className={styles.intro}><p className={styles.eyebrow}><PublicText text={c['hero.eyebrow']}/></p><h1><PublicText text={standard ? "Shkodra City Tours & Hop-On Hop-Off Sightseeing" : c['hero.title']}/></h1>
    <strong className={styles.tagline}>{standard && <PublicText text={c['hero.title']}/>} <PublicText text={c['hero.emphasis']}/></strong>
    <p className={styles.subtitle}><PublicText text={c['hero.subtitle']==='Hop on. Wander off. Make it yours.' ? "Explore Shkodra, Albania, with small-group tours, multilingual audio and seasonal Hop-On Hop-Off service." : c['hero.subtitle']}/></p>
-   <div className={styles.actions}>
+   <div className={`p-hero-actions ${styles.actions}`}>
     <PublicLink href="/tours"><PublicText text="Explore our tours"/></PublicLink>
     <PublicLink href="/route"><PublicText text="Route & Live Map"/></PublicLink>
    </div>
