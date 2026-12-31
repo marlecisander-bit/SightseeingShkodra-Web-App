@@ -76,30 +76,20 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
         };
         try {
           assert.equal((await page.goto(origin + '/book'))?.status(), 200);
-          await page.evaluate(() => {
-            // The credential-free preview has no bookable inventory. Exercise the real CSS classes
-            // with inert controls rather than create products or invoke customer booking APIs.
-            const host = document.querySelector('.p-book-page');
-            const fields = document.createElement('div');
-            fields.className = 'p-flow p-contact-fields';
-            const input = document.createElement('input');
-            input.id = 'mobile-fixture-contact';
-            input.type = 'email';
-            input.placeholder = 'Email';
-            fields.append(input);
-            const footer = document.createElement('div');
-            footer.setAttribute('data-booking-page-footer', '');
-            footer.id = 'mobile-fixture-footer';
-            const actions = document.createElement('div');
-            actions.className = 'p-booking-action';
-            const action = document.createElement('button');
-            action.className = 'p-button p-transaction-action';
-            action.type = 'button';
-            action.textContent = 'Continue';
-            actions.append(action);
-            footer.append(actions);
-            host.append(fields, footer);
-          });
+          // Load the candidate's real compiled styles into a script-free fixture document.
+          // React hydration cannot remove the synthetic controls. The separate matrix tests
+          // exercise the actual application pages; this test only asserts layout geometry.
+          const stylesheets = await page.locator('link[rel=stylesheet]').evaluateAll(links => links.map(link => link.href));
+          assert.ok(stylesheets.length, 'Candidate booking styles missing');
+          assert.ok(stylesheets.every(href => new URL(href).origin === origin));
+          await page.goto('about:blank');
+          await page.setContent('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1">' +
+            stylesheets.map(href => '<link rel="stylesheet" href="' + href + '">').join('') +
+            '</head><body><div class="public-site"><main class="p-subpage p-container p-book-page p-ticket-app">' +
+            '<div class="p-flow p-contact-fields"><input id="mobile-fixture-contact" type="email" placeholder="Email"></div>' +
+            '<div data-booking-page-footer id="mobile-fixture-footer"><div class="p-booking-action">' +
+            '<button type="button" class="p-button p-transaction-action">Continue</button></div></div>' +
+            '</main></div></body></html>', { waitUntil: 'load' });
           const input = page.locator('#mobile-fixture-contact');
           const footer = page.locator('#mobile-fixture-footer');
           await input.focus();
