@@ -1,3 +1,4 @@
+import { ActionCard, ActionCardGrid } from '@/components/public/action-card';
 import { businessStructuredData } from '@/modules/content/business-structured-data';
 import { bookingLabel } from '@/components/public/booking-label';
 import { showTourSamples } from '@/modules/public-preview/tours';
@@ -8,7 +9,7 @@ import { readPublicMap } from '@/modules/tracking/public-map-server';
 import { routeItinerary } from '@/modules/tracking/route-itinerary';
 import { websiteFaq } from '@/modules/content/faq';
 import { notFound } from 'next/navigation';
-import { PublicLink as Link, PublicMoney, PublicText as T } from '@/components/public/public-locale';
+import { PublicMoney, PublicText as T } from '@/components/public/public-locale';
 import { ProductBookingLink } from '@/components/public/product-booking-link';
 import { Media } from '@/components/public/ui';
 import { getBookableProducts } from '@/modules/booking/products-server';
@@ -103,7 +104,7 @@ export default async function Tours(props: Props) {
     ],
   };
   return <main className={`p-container p-section p-tour-page ${styles.page}`} id="main-content">
-    {detail && <Link className={styles.back} href="/tours"><T text={compare}/></Link>}
+    {detail && <ActionCard href="/tours" icon="compare" label={<T text={compare}/>} highlight/>}
     <header className={styles.intro}>
       <h1><T text={title}/></h1>
       <p className="p-lead"><T text={description}/></p>
@@ -119,9 +120,7 @@ export default async function Tours(props: Props) {
             {!detail && <>
               <h2><T text={tour.title}/></h2>
               <p><T text={tour.summary}/></p>
-              <Link href={tour.path} className={styles.more} aria-label={copy("View tour details") + " – " + copy(tour.title)}>
-                <T text="View tour details"/>
-              </Link>
+              <ActionCard href={tour.path} icon="bus" label={<T text="View tour details"/>} ariaLabel={copy("View tour details") + " – " + copy(tour.title)}/>
             </>}
             <div className={styles.offer}>
             {product.active === true ? <>
@@ -139,7 +138,7 @@ export default async function Tours(props: Props) {
               {inclusions[product.id] && <><h2><T text="Inclusions"/></h2><p><T text={inclusions[product.id]}/></p></>}
               {meeting && product.active && <><h2><T text="Boarding point"/></h2>
                 <p><T text={meeting.name}/> <T text={meeting.directions}/></p>
-                <a className="p-button" href={meeting.url}><T text={meeting.label}/></a></>}
+                <ActionCard href={meeting.url} icon="pin" label={<T text={meeting.label}/>}/></>}
             </>}
           </div>
         </article>;
@@ -149,7 +148,7 @@ export default async function Tours(props: Props) {
       <h2><T text="Where do Shkodra city tours start?"/></h2>
       <p><T text={meeting.name}/> <T text={meeting.directions}/></p>
       <p><T text="Check your ticket for the meeting point and departure time. Times are local to Shkodra, Albania."/></p>
-      <a className={styles.more} href={meeting.url}><T text={meeting.label}/></a>
+      <ActionCard href={meeting.url} icon="pin" label={<T text={meeting.label}/>}/>
     </section>}
     {detail && tours.length > 1 && <section className={styles.plan}>
       <h2><T text="Can I get off and rejoin the tour later?"/></h2>
@@ -157,7 +156,7 @@ export default async function Tours(props: Props) {
         ? 'Yes. On operating days, use your day ticket to reboard at a designated stop. Check the last service before you leave the vehicle.'
         : 'No. The panoramic tour returns with the same group after short photo stops. For a longer visit on your own, check whether the seasonal day ticket is available.'}/></p>
       {tours.filter(({tour})=>tour.path!==href).map(({tour})=>
-        <Link key={tour.path} className={styles.more} href={tour.path}><T text={tour.title}/></Link>)}
+        <ActionCard key={tour.path} href={tour.path} icon="bus" label={<T text={tour.title}/>}/>)}
     </section>}
     {questions.length > 0 && <section className="p-faq"><h2><T text="Frequently asked questions"/></h2>
       {questions.map(item=><details key={item.id}><summary><T text={item.question}/></summary><p><T text={item.answer}/></p></details>)}
@@ -165,10 +164,10 @@ export default async function Tours(props: Props) {
     <section className={styles.plan}>
     <h2><T text="Plan a day in Shkodra"/></h2>
     <p><T text="Start on foot in the historic centre. For a quieter afternoon, head to the lakeside promenade in Shirokë. If you prefer hilltop views, allow extra time for the climb to Rozafa Castle. These are independent visits. Check the current route before planning a connection."/></p>
-    <div className={styles.links}>
-      <Link className="p-button" href="/explore"><T text="Explore Shkodra"/></Link>
-      <Link className={styles.more} href="/route"><T text="Current route and live map"/></Link>
-    </div>
+    <ActionCardGrid>
+      <ActionCard href="/explore" icon="compass" label={<T text="Explore Shkodra"/>} subtitle={<T text="Attractions & landmarks"/>}/>
+      <ActionCard href="/route" icon="map" label={<T text="Current route and live map"/>}/>
+    </ActionCardGrid>
     </section>
     {graph && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(graph)}}/>}
   </main>;

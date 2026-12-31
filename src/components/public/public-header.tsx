@@ -7,6 +7,7 @@ import { localizedPath, splitPublicPath } from '@/modules/content/public-locales
 import { activeNavigation, publicNavigation } from '@/modules/content/navigation';
 import { visibleWebsiteLink, homepageVisible, initialWebsiteContent, type WebsiteContent } from '@/modules/content/website-schema';
 import { BrandLogo } from './brand-logo';
+import { ActionIconGraphic, actionIconForPath } from './action-card';
 
 /** Keep link styling and direct/new-tab access; ordinary booking activation opens the shared dialog. */
 export function PublicBookingLink({ href, onClick, ...props }: ComponentProps<typeof Link>) {
@@ -156,7 +157,7 @@ export function Header({ content: c = initialWebsiteContent, showTours=false, pr
           className={menu ? "p-navigation is-open" : "p-navigation"}
           aria-label={publicT("Main navigation")}
         >
-          {links.map((href,i)=>visibleWebsiteLink(href,c) ? <HeaderLink prefetch={pathname === "/route" ? false : undefined} key={i} href={href} aria-current={active===i ? (href.includes("#") ? "location" : "page") : undefined} onClick={()=>{if(menu)menuToggle.current?.focus();setMenu(false);setHash(href.includes("#")?"#"+href.split("#")[1]:"");}}><span className="p-nav-label"><PublicText text={items[i].label}/></span></HeaderLink> : null)}
+          {links.map((href,i)=>visibleWebsiteLink(href,c) ? <HeaderLink prefetch={pathname === "/route" ? false : undefined} key={i} href={href} aria-current={active===i ? (href.includes("#") ? "location" : "page") : undefined} onClick={()=>{if(menu)menuToggle.current?.focus();setMenu(false);setHash(href.includes("#")?"#"+href.split("#")[1]:"");}}><span className="p-nav-icon"><ActionIconGraphic name={actionIconForPath(href)}/></span><span className="p-nav-label"><PublicText text={items[i].label}/></span><span className="p-nav-arrow"><ActionIconGraphic name="arrow"/></span></HeaderLink> : null)}
           {inBooking && <Link className="p-menu-back" href="/" onClick={() => setMenu(false)}><PublicText text={"Back to website"}/></Link>}
         </nav>
         <PublicLanguageSelector fallback={<span className="p-language" title="More languages coming soon">EN</span>} />

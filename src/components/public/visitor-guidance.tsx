@@ -1,7 +1,8 @@
 'use client';
 
-import { PublicLink, usePublicLocale } from './public-locale';
+import { usePublicLocale } from './public-locale';
 import guidance from './visitor-guidance.json';
+import { ActionCard, ActionCardGrid, actionIconForPath } from './action-card';
 
 export function VisitorGuidance({ page }: { page: keyof typeof guidance }) {
   const { sections, links } = guidance[page][usePublicLocale()];
@@ -13,11 +14,11 @@ export function VisitorGuidance({ page }: { page: keyof typeof guidance }) {
           <p>{answer}</p>
         </details>
       ))}
-      <p>
+      <ActionCardGrid>
         {links.map(([href, label]) => (
-          <PublicLink key={href} href={href} prefetch={false}>{label}</PublicLink>
+          <ActionCard key={href} href={href} icon={actionIconForPath(href)} label={label}/>
         ))}
-      </p>
+      </ActionCardGrid>
     </section>
   );
 }

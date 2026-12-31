@@ -1,3 +1,4 @@
+import { ActionCard, ActionCardGrid } from '@/components/public/action-card';
 import { localizedMetadata } from '@/modules/content/public-locales/metadata';
 import { PublicText } from '@/components/public/public-locale';
 import { sectionVisible } from "@/modules/content/website-schema";
@@ -6,7 +7,7 @@ import { PageIntro } from "@/components/public/page-intro";
 import { Button } from "@/components/ui/button";
 import type { Metadata } from "next";
 import { PublicLink as Link } from '@/components/public/public-locale';
-import { ActionLink, SectionHeading } from "@/components/public/ui";
+import { SectionHeading } from "@/components/public/ui";
 
 import { getPublishedWebsite } from "@/modules/content/website-server";
 const metadata: Metadata = {
@@ -48,11 +49,11 @@ export default async function YourDay() {
           <Button className="p-button" disabled><PublicText text={"Ticket not issued"}/></Button>
         </section>
         <div>
-          <ActionLink href="/route"><PublicText text={"Track van"}/></ActionLink>
-          <nav className="p-section-nav" aria-label="Travel support">
-            {sectionVisible(c,"departures")&&<Link href="/route#journey-departures"><PublicText text={"Timetable & boarding"}/></Link>}
-            <Link href="/faq"><PublicText text={"Help & questions"}/></Link>
-          </nav>
+          <ActionCard href="/route" icon="map" highlight label={<PublicText text="Track van"/>}/>
+          <nav aria-label="Travel support"><ActionCardGrid>
+            {sectionVisible(c,"departures")&&<ActionCard href="/route#journey-departures" icon="calendar" label={<PublicText text="Timetable & boarding"/>}/>}
+            <ActionCard href="/faq" icon="help" label={<PublicText text="Help & questions"/>}/>
+          </ActionCardGrid></nav>
         </div>
       </div>
       {sectionVisible(c,"route")&&<section className="p-section">

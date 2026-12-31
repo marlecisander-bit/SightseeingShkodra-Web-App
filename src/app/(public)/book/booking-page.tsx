@@ -1,3 +1,4 @@
+import { ActionCard, ActionCardGrid } from '@/components/public/action-card';
 import { VisitorGuidance } from '@/components/public/visitor-guidance';
 import { tourFor } from '@/modules/content/tours';
 import { localizedPath } from '@/modules/content/public-locales/routing';
@@ -57,7 +58,7 @@ export default async function Book({searchParams,overlay=false}:{searchParams:Pr
   <details className="p-ticket-other"><summary><PublicText text={"Other experiences"}/></summary><ul>{products.filter(offer=>offer.id!==product?.id).map(offer=><li key={offer.id}>{offer.active===false?
    <><strong><PublicText text={tourFor(offer)?.title ?? offer.title}/></strong> · <PublicText text={pausedDailyTicket(offer)?.returnLabel||offer.unavailableMessage||'Currently unavailable'}/></>:
    <Link replace={overlay} scroll={false} data-checkout-switch={overlay||undefined} href={`/book?productId=${offer.id}`}><PublicText text={tourFor(offer)?.title ?? offer.title}/></Link>}</li>)}</ul></details>
-  <nav aria-label="Booking help" className="p-ticket-help"><Link prefetch={false} href="/booking/manage" target={overlay?"_blank":undefined}><PublicText text={"Find my booking"}/></Link><Link prefetch={false} href="/faq" target={overlay?"_blank":undefined}><PublicText text={"Booking help"}/></Link></nav>
+  <nav aria-label="Booking help" className="p-ticket-help"><ActionCardGrid><ActionCard href="/booking/manage" icon="ticket" target={overlay?"_blank":undefined} rel={overlay?"noopener noreferrer":undefined} label={<PublicText text="Find my booking"/>}/><ActionCard href="/faq" icon="help" target={overlay?"_blank":undefined} rel={overlay?"noopener noreferrer":undefined} label={<PublicText text="Booking help"/>}/></ActionCardGrid></nav>
     {!overlay && product && <VisitorGuidance page="book" />}
  </main>;
  return overlay?<BookingDialogFrame title={product?.title??"Book your tour"}>{page}</BookingDialogFrame>:page;
