@@ -1,0 +1,83 @@
+.tourNav {
+  padding-block: 16px 4px;
+}
+.tourNav .compare, .tourList .tour, .discoveryGrid .tile {
+  text-decoration: none;
+  color: #242228;
+  border-radius: 12px;
+  min-width: 0;
+  min-height: 48px;
+  -webkit-tap-highlight-color: transparent;
+}
+.tourNav .compare, .tourList .tour {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+.tourNav .compare {
+  background: #fff4c9;
+  border: 1px solid #e8c458;
+}
+.tourList {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.tourList .tour {
+  border: 1px solid #e1dbd3;
+  background: #fff;
+}
+.iconBadge {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fff1e7;
+  color: #bd0808;
+}
+.compare .iconBadge {
+  background: #f9dc78;
+}
+.iconBadge svg { width: 24px; height: 24px; }
+.copy { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.title { font-size: 1rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.subtitle, .status { font-size: .8125rem; line-height: 1.35; font-weight: 400; color: #57535a; overflow-wrap: anywhere; }
+.status { display: flex; align-items: baseline; gap: 6px; color: #785000; }
+.status[data-available="true"] { color: #176541; }
+.dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; background: currentColor; }
+.arrow { flex: 0 0 20px; color: #bd0808; display: grid; place-items: center; }
+.arrow svg { width: 20px; height: 20px; }
+.discoverySection.discoverySection { padding-block: 24px 32px; }
+.discoverySection h2 { margin-block: 0 16px; }
+.discoveryGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.discoveryGrid .tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e1dbd3;
+  background: #fbf9f6;
+}
+.tileTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tileTop .iconBadge { width: 36px; height: 36px; flex-basis: 36px; }
+.tileTop .iconBadge svg { width: 22px; height: 22px; }
+.tourNav .compare:focus-visible, .tourList .tour:focus-visible, .discoveryGrid .tile:focus-visible {
+  outline: 3px solid #a50e0e;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .tourNav .compare:hover { background: #ffecac; border-color: #c8a536; }
+  .tourList .tour:hover, .discoveryGrid .tile:hover { background: #fff3e9; border-color: #c7a69b; }
+}
+.tourNav .compare:active, .tourList .tour:active, .discoveryGrid .tile:active { border-color: #9f2323; }
+@media (min-width: 760px) {
+  .tourNav { padding-block: 24px 8px; }
+  .tourList { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .discoveryGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+}
+@media (max-width: 340px) {
+  .discoveryGrid { grid-template-columns: minmax(0, 1fr); }
+}

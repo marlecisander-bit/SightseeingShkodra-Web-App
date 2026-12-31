@@ -1,6 +1,7 @@
 import { PublicLink as Link, PublicText as T } from './public-locale';
 import { sampleTourCopy } from '@/modules/content/tours';
 import styles from './visit-guide.module.css';
+import { DiscoveryNavigation } from './homepage-navigation';
 
 export function VisitGuide({places}:{places:{name:string;link:string}[]}) {
  const guides=places.filter(place=>place.link.startsWith('/explore/'));
@@ -27,15 +28,7 @@ export function BridgeVisit() {
 }
 
 export function VisitLinks({bridge=false}:{bridge?:boolean} = {}) {
- return <section className="p-container p-section">
-  <h2><T text="Things to do in Shkodra"/></h2>
-  <div className="p-visit-links">
-   <Link href="/explore"><T text="Explore Shkodra"/></Link>
-   <Link href="/explore#one-day"><T text="One day in Shkodra"/></Link>
-   {bridge && <Link href="/explore/bridge"><T text="Mesi Bridge"/></Link>}
-   <Link href="/route"><T text="Route & Live Map"/></Link>
-  </div>
- </section>;
+ return <DiscoveryNavigation bridge={bridge}/>;
 }
 
 export function VisitQuestions() {

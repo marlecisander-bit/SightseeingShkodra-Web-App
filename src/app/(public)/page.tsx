@@ -1,10 +1,11 @@
 import { showTourSamples } from '@/modules/public-preview/tours';
 import { HomepageHero } from '@/components/public/homepage-hero';
+import { TourNavigation } from '@/components/public/homepage-navigation';
 import { VisitLinks, VisitQuestions } from '@/components/public/visit-guide';
 import { initialWebsiteContent } from '@/modules/content/website-schema';
 import { SampleOffers } from './tours/sample';
 import { publicTours, tourFor } from '@/modules/content/tours';
-import { PublicLink, PublicText } from '@/components/public/public-locale';
+import { PublicText } from '@/components/public/public-locale';
 import { localizedMetadata, requestPublicLocale } from '@/modules/content/public-locales/metadata';
 import {preloadHomepageHero} from '@/components/public/homepage-hero-images';
 import { mapForPublicOffer } from '@/modules/tracking/published-map';
@@ -75,11 +76,6 @@ export default async function Home() {
   const offer = activePublicOffer(products);
   const assigned = !!offer?.seasonRouteVersion || usesFixedDepartureItinerary(products);
   return <><HomepageView products={products} home={home} content={content}
-    details={<>{tours.length > 0 && <div className="p-container">
-      <div className="p-visit-links">
-        <PublicLink href="/tours"><PublicText text="Compare Shkodra tours"/></PublicLink>
-        {tours.map(({tour})=><PublicLink key={tour.path} href={tour.path}><PublicText text={tour.title}/></PublicLink>)}
-      </div>
-    </div>}<Suspense fallback={null}><PublishedHomepageDetails content={content} fixedDeparture={assigned} productSlug={offer?.slug} routeVersion={offer?.seasonRouteVersion??undefined} productTitle={offer && (tourFor(offer)?.title ?? offer.title)}/></Suspense></>}/>
+    details={<><TourNavigation tours={tours}/><Suspense fallback={null}><PublishedHomepageDetails content={content} fixedDeparture={assigned} productSlug={offer?.slug} routeVersion={offer?.seasonRouteVersion??undefined} productTitle={offer && (tourFor(offer)?.title ?? offer.title)}/></Suspense></>}/>
     {seoConfig().origin&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(homepageGraph(seoConfig().origin!,content,await requestPublicLocale()))}}/>}</>;
 }

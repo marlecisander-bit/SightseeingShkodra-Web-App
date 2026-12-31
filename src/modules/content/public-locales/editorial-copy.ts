@@ -2,6 +2,11 @@ import { guideStories } from './guide-stories';
 import { copyRows } from './rows';
 
 export const editorialCopy = copyRows(`
+Find the right tour for you¦Trova il tour giusto per te¦Finde die passende Tour¦Encuentra el tour ideal para ti
+Attractions & landmarks¦Attrazioni e monumenti¦Sehenswürdigkeiten¦Atracciones y monumentos
+Suggested itinerary¦Itinerario consigliato¦Empfohlene Route¦Itinerario recomendado
+Historic landmark¦Monumento storico¦Historisches Wahrzeichen¦Monumento histórico
+Stops & vehicle location¦Fermate e posizione del veicolo¦Haltestellen und Fahrzeugstandort¦Paradas y ubicación del vehículo
 Where do Shkodra city tours start?¦Da dove partono i tour di Scutari?¦Wo starten die Stadtrundfahrten in Shkodra?¦¿Dónde empiezan los tours de Shkodra?
 Check your ticket for the meeting point and departure time. Times are local to Shkodra, Albania.¦Controlla il punto di ritrovo e l’orario di partenza sul biglietto. Gli orari sono quelli locali di Scutari, Albania.¦Treffpunkt und Abfahrtszeit stehen auf deinem Ticket. Es gilt die Ortszeit von Shkodra in Albanien.¦Consulta en tu billete el punto de encuentro y la hora de salida. Los horarios corresponden a la hora local de Shkodra, Albania.
 Can I get off and rejoin the tour later?¦Posso scendere e riprendere il tour più tardi?¦Kann ich aussteigen und später wieder einsteigen?¦¿Puedo bajar y volver a subir más tarde?
