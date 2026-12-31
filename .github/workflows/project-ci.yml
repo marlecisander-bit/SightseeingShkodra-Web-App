@@ -48,3 +48,24 @@ jobs:
         run: npm test
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=low
+      - name: Install locked browser engines
+        run: npx --no-install playwright-core install --with-deps chromium webkit
+      - name: Mobile-first browser acceptance (isolated visual fixtures)
+        env:
+          VERCEL_ENV: preview
+          # Existing isolated route demo; local runner only, not Vercel configuration.
+          VERCEL_GIT_COMMIT_REF: feature/mobile-route-map
+          PUBLIC_MOBILE_TEST_ORIGIN: http://127.0.0.1:3000
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/mobile-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl --silent --fail http://127.0.0.1:3000/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail http://127.0.0.1:3000/ > /dev/null
+          if ! node --test tests/browser/mobile-first.mjs; then
+            tail -100 /tmp/mobile-preview.log
+            exit 1
+          fi
