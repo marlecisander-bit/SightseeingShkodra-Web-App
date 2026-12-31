@@ -82,14 +82,19 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
           const stylesheets = await page.locator('link[rel=stylesheet]').evaluateAll(links => links.map(link => link.href));
           assert.ok(stylesheets.length, 'Candidate booking styles missing');
           assert.ok(stylesheets.every(href => new URL(href).origin === origin));
-          await page.goto('about:blank');
-          await page.setContent('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1">' +
+          const fixtureUrl = origin + '/__mobile-first-local-fixture';
+          const fixtureHtml = '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1">' +
             stylesheets.map(href => '<link rel="stylesheet" href="' + href + '">').join('') +
             '</head><body><div class="public-site"><main class="p-subpage p-container p-book-page p-ticket-app">' +
             '<div class="p-flow p-contact-fields"><input id="mobile-fixture-contact" type="email" placeholder="Email"></div>' +
             '<div data-booking-page-footer id="mobile-fixture-footer"><div class="p-booking-action">' +
             '<button type="button" class="p-button p-transaction-action">Continue</button></div></div>' +
-            '</main></div></body></html>', { waitUntil: 'load' });
+            '</main></div></body></html>';
+          // A same-origin intercepted document avoids Chromium local-network restrictions on opaque origins.
+          // No server route is added: only this test page receives the inert HTML.
+          await page.route(fixtureUrl, route => route.fulfill({ status: 200, contentType: 'text/html', body: fixtureHtml }));
+          assert.equal((await page.goto(fixtureUrl, { waitUntil: 'load' }))?.status(), 200);
+          await page.waitForFunction(() => getComputedStyle(document.querySelector('#mobile-fixture-footer')).position === 'fixed');
           const input = page.locator('#mobile-fixture-contact');
           const footer = page.locator('#mobile-fixture-footer');
           await input.focus();
