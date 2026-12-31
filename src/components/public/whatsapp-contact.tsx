@@ -8,7 +8,7 @@ import {whatsappDock} from '@/modules/content/whatsapp';
 import styles from './whatsapp-contact.module.css';
 
 const subscribe=()=>()=>{};
-const editorialControls='.p-visit-links a,.p-faq summary,.p-guidance summary,.p-guidance a,.p-guide-story .p-button,.p-visit-panel > a,.p-visit-questions > a';
+const editorialControls='[data-public-action-card],.p-visit-links a,.p-faq summary,.p-guidance summary,.p-guidance a,.p-guide-story .p-button,.p-visit-panel > a,.p-visit-questions > a';
 const bookingControls='.p-booking-action,.p-transaction-action,[data-product-booking]';
 export function WhatsAppContact({href,label,desktop,mobile,excludePaths=[]}:{href:string|null;label:string;desktop:boolean;mobile:boolean;excludePaths?:string[]}){
   const publicT = usePublicCopy();
