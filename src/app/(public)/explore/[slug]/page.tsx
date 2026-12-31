@@ -17,7 +17,7 @@ import {
   safeJsonLd,
   seoConfig,
 } from "@/modules/content/seo";
-import { ActionLink } from "@/components/public/ui";
+import { ActionCard, ActionCardGrid } from "@/components/public/action-card";
 type Props = { params: Promise<{ slug: string }> };
 const guide = cache(async (slug: string) => {
   const guides=sampleGuides();
@@ -56,7 +56,12 @@ export default async function Guide({ params }: Props) {
       <GuideView content={content} place={place}/>
     {slug === 'stop-1-start-stop' && <VisitorGuidance page="meeting" />}
       {slug === 'bridge' && <BridgeVisit/>}
-      <ActionLink href="/route"><PublicText text={c["homeRoute.action"]}/></ActionLink>
+      <h2><PublicText text="Plan your visit"/></h2>
+      <ActionCardGrid>
+        <ActionCard href="/route" icon="map" label={<PublicText text={c["homeRoute.action"]}/>}/>
+        <ActionCard href="/tours" icon="compare" highlight label={<PublicText text="Compare Shkodra tours"/>}/>
+        <ActionCard href="/explore" icon="compass" label={<PublicText text="Explore Shkodra"/>}/>
+      </ActionCardGrid>
       {origin && (
         <script
           type="application/ld+json"

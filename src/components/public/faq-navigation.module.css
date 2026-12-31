@@ -1,0 +1,6 @@
+:global(.public-site) .faq.faq details { margin-block: 8px; border: 1px solid #e1dbd3; background: #fbf9f6; border-radius: 12px; overflow-wrap: anywhere; }
+:global(.public-site) .faq.faq details[open] { background: #fff; border-color: #c7a69b; }
+:global(.public-site) .faq.faq summary { min-height: 56px; border-radius: 12px; padding: 14px 16px; }
+:global(.public-site) .faq.faq summary:focus-visible { outline: 3px solid #a50e0e; outline-offset: 2px; }
+:global(.public-site) .faq.faq details > p, :global(.public-site) .faq.faq details > ul { margin-inline: 16px; }
+@media(hover:hover) { :global(.public-site) .faq.faq summary:hover { background: #fff3e9; } }

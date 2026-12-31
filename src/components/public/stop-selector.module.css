@@ -42,3 +42,9 @@
   padding:4px 16px 16px;
  }
 }
+
+/* The photo is still a disclosure button, not a destination link. */
+.cards .caption { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.cardArrow { color:#bd0808; display:grid; place-items:center; flex:0 0 24px; height:24px; background:#fff1e7; border-radius:8px; }
+.cardArrow svg { width:18px; height:18px; }
+.cards .stop[aria-expanded=true] .cardArrow { transform:rotate(90deg); }

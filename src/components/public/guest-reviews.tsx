@@ -5,6 +5,7 @@ import { useId, useRef, useState } from 'react';
 import type { GuestReview, ReviewSelection } from '@/modules/content/reviews';
 import { ExpandableText } from './expandable-text';
 import styles from './guest-reviews.module.css';
+import { ActionCard, ActionCardGrid } from './action-card';
 function publicReviewLink(value:string) {
  try {
   const url=new URL(value);
@@ -34,6 +35,7 @@ export function GuestReviews({selection,labels={},eyebrow='LOVED BY OUR GUESTS',
  <div className={styles.rail} ref={rail} id={railId} tabIndex={0} role="region" aria-label={publicT("Browse guest reviews")} onScroll={()=>{const el=rail.current;if(el){const cards=Array.from(el.children) as HTMLElement[];let closest=0;cards.forEach((card,i)=>{if(Math.abs(card.offsetLeft-el.scrollLeft)<Math.abs(cards[closest].offsetLeft-el.scrollLeft))closest=i;});setActive(closest);}}}>
  {selection.reviews.map(r=><ReviewCard key={r.id} review={r} label={labels["labels.originalReview"]}/>)}</div>
  <div className={styles.dots} role="group" aria-label={publicT("Choose review")}>{selection.reviews.map((r,i)=><button key={r.id} type="button" aria-controls={railId} aria-label={`Show reviews starting at ${i+1}`} aria-pressed={active===i} onClick={()=>{const el=rail.current,card=el?.children[i] as HTMLElement|undefined;if(el&&card)el.scrollTo({left:card.offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}}><span/></button>)}</div>
- <div className={styles.actions}>{selection.settings.google_reviews_url&&<a className="ss-button" href={publicReviewLink(selection.settings.google_reviews_url)} target="_blank" rel="noopener noreferrer"><PublicText text={labels["labels.reviews"]??"See all reviews on Google Maps"}/></a>}{selection.settings.leave_review_url&&<a className="ss-button" href={publicReviewLink(selection.settings.leave_review_url)} target="_blank" rel="noopener noreferrer"><PublicText text={labels["labels.leaveReview"]??"Leave a review"}/></a>}</div>
+ <ActionCardGrid>{selection.settings.google_reviews_url&&<ActionCard href={publicReviewLink(selection.settings.google_reviews_url)} icon="star" target="_blank" rel="noopener noreferrer" label={<PublicText text={labels["labels.reviews"]??"See all reviews on Google Maps"}/>}/>}
+ {selection.settings.leave_review_url&&<ActionCard href={publicReviewLink(selection.settings.leave_review_url)} icon="star" target="_blank" rel="noopener noreferrer" label={<PublicText text={labels["labels.leaveReview"]??"Leave a review"}/>}/>}</ActionCardGrid>
  </div></section>;
 }

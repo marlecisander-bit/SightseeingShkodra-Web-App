@@ -7,3 +7,17 @@
 @import "./styles/responsive-content.css";
 @import "./styles/public-polish.css";
 .public-site .tour-compare {display:inline-flex;align-items:center;min-height:48px;margin-block:16px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+
+/* Public navigation affordances; retain existing header/menu and checkout behavior. */
+.public-site .p-nav-icon,.public-site .p-nav-arrow { display:none; }
+.public-site .p-ticket-help > div { width:100%; }
+.public-site .p-footer-social a:focus-visible,.public-site .p-footer-legal a:focus-visible { outline:2px solid #f6c928; outline-offset:3px; border-radius:8px; }
+@media(max-width:1100px) {
+  .public-site .p-header .p-navigation.is-open { gap:6px; }
+  .public-site .p-header .p-navigation.is-open a { display:flex; align-items:center; justify-content:flex-start; gap:12px; border-radius:10px; padding:10px 12px; min-height:48px; }
+  .public-site .p-navigation.is-open .p-nav-icon,.public-site .p-navigation.is-open .p-nav-arrow { display:grid; place-items:center; flex:0 0 22px; }
+  .public-site .p-navigation.is-open .p-nav-icon svg,.public-site .p-navigation.is-open .p-nav-arrow svg { width:22px; height:22px; }
+  .public-site .p-navigation.is-open .p-nav-arrow { margin-inline-start:auto; }
+  .public-site .p-navigation.is-open a[aria-current] { background:#ffffff24; }
+  .public-site .p-navigation.is-open a:focus-visible { outline:2px solid #f6c928; outline-offset:1px; }
+}

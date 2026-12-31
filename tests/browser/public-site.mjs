@@ -106,3 +106,32 @@ test('published destinations, active booking and live timetable stay connected',
   await page.locator('.leaflet-marker-icon').first().waitFor();
  } finally {await browser.close();}
 });
+
+test('public action cards remain localized, accessible and contained on phones and desktops', async () => {
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
+ try {
+  for (const width of [390,1440]) {
+   const page=await browser.newPage({viewport:{width,height:900}});
+   try {
+    for (const locale of ['en','it','de','es']) {
+     const prefix=locale==='en'?'':'/'+locale;
+     const response=await page.goto(origin+prefix+'/explore',{waitUntil:'domcontentloaded'});
+     assert.equal(response.status(),200);
+     const cards=page.locator('main [data-public-action-card]');
+     assert.ok(await cards.count()>1,'Missing destination/navigation cards');
+     const links=await cards.evaluateAll(nodes=>nodes.map(a=>({
+      href:a.getAttribute('href'),height:a.getBoundingClientRect().height,
+      left:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right,
+      label:a.textContent.trim(),viewport:document.documentElement.clientWidth
+     })));
+     assert.ok(links.some(a=>a.href===prefix+'/tours'));
+     for(const card of links){
+      assert.ok(card.label && card.height>=44,JSON.stringify(card));
+      assert.ok(card.left>=-1 && card.right<=card.viewport+1,JSON.stringify(card));
+      assert.ok(card.href?.startsWith(prefix+'/'),JSON.stringify(card));
+     }
+    }
+   } finally {await page.close();}
+  }
+ } finally {await browser.close();}
+});
