@@ -65,3 +65,12 @@ test('stale CMS promotion flags cannot restore the section or its spacing wrappe
 
 
 test('saved homepage previews do not acquire live map data',()=>{const html=renderToStaticMarkup(React.createElement(BookingProvider,null,React.createElement(HomepageView,{home,content:c,planner,places:[],preview:true})));assert.ok(!html.includes('<iframe'));});
+
+test('skipping the quote preserves homepage markup when the directory supplies prices',()=>{
+ const products=[{...home.product,mode:'selected_departure',minutes:120,adultPrice:2300,active:true}];
+ const page=data=>renderToStaticMarkup(React.createElement(BookingProvider,{products},
+  React.createElement(HomepageView,{products,home:data,content:c,places:[]})));
+ const before=page(home);
+ assert.ok(before.includes('23.00'));
+ assert.equal(page(emptyHomepage('empty')),before);
+});

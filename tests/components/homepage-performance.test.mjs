@@ -32,3 +32,24 @@ test('priority experience hint matches its responsive image while later media re
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(React.Fragment,null,React.createElement(Media,{src:'/ticket.jpg',alt:'Ticket',priority:true,sizes:'88vw'}),React.createElement(Media,{src:'/later.jpg',alt:'Later',sizes:'88vw'}))));
  try{const d=dom.window.document,images=d.querySelectorAll('img'),hint=d.querySelector('link[rel="preload"][as="image"]');assert.ok(hint);assert.equal(hint.getAttribute('imagesrcset'),images[0].srcset);assert.equal(hint.getAttribute('imagesizes'),images[0].sizes);assert.equal(hint.getAttribute('fetchpriority'),'high');assert.equal(images[1].getAttribute('loading'),'lazy');}finally{dom.window.close();}
 });
+
+const {homepageCardFallback, emptyHomepage} = await import('../../src/modules/content/homepage.ts');
+test('standard prices render without a homepage snapshot or availability lookup', async () => {
+ const load = () => assert.fail('unexpected live quote');
+ for (const price of [1200, 0, null]) {
+  const result = await homepageCardFallback([{adultPrice:price},{active:false,adultPrice:900}], true, load);
+  assert.equal(result.product, null);
+  assert.equal(result.heroFare, undefined);
+ }
+});
+
+test('preserve the snapshot for missing fares, fallback cards and a hidden hero heading', async () => {
+ const standard = {adultPrice:1200};
+ const snapshot = {...emptyHomepage('ready'),product:{title:'Published tour'}};
+ for (const [products,visible] of [[[],true],[[standard,{}],true],[[{...standard,active:false}],true],[[standard],false]]) {
+  let reads = 0;
+  const home = await homepageCardFallback(products,visible,async()=>{reads++;return snapshot;});
+  assert.equal(reads,1);
+  assert.equal(home,snapshot);
+ }
+});

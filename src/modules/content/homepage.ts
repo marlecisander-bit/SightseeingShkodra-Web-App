@@ -1,3 +1,4 @@
+import { activePublicOffer, type BookableProduct } from '../booking/products';
 import type {
   AvailabilityQuote,
   AvailabilityRequest,
@@ -93,6 +94,21 @@ export function emptyHomepage(state: Homepage["state"]): Homepage {
     departures: [],
     frequency: "Timetable coming soon",
   };
+}
+
+// With a visible hero and an active offer, HomepageView uses the directory
+// for its cards. Only cards without a standard price consume the live quote.
+// An explicit null means "See prices when booking", just as in ProductCardBooking.
+export async function homepageCardFallback(
+  products: BookableProduct[],
+  heroVisible: boolean,
+  load: () => Promise<Homepage>,
+): Promise<Homepage> {
+  if (heroVisible && activePublicOffer(products) &&
+      products.every(product => product.adultPrice !== undefined)) {
+    return emptyHomepage("empty");
+  }
+  return load();
 }
 
 /** Explicit DTO projection: provider payloads and raw pricing rules never reach React. */
