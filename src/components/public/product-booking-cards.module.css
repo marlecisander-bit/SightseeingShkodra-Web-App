@@ -20,7 +20,7 @@
 .book{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;text-align:center;text-decoration:none;box-sizing:border-box;}
 .card :is(a,button):focus-visible{outline:3px solid var(--ss-primary);outline-offset:3px;}
 .navigation{display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;}
-.navigation button{width:44px;height:44px;border-radius:50%;border:1px solid var(--ss-border);background:var(--ss-white);color:var(--ss-charcoal);font-size:26px;}
+.navigation button{min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--ss-border);background:var(--ss-white);color:var(--ss-charcoal);font-size:14px;font-weight:600;}
 .navigation button:disabled{opacity:.45;}
 .pagination{display:none;flex-wrap:wrap;justify-content:center;gap:2px;}
 .carousel[data-overflow="true"] .pagination{display:flex;}

@@ -73,7 +73,6 @@ Next experiences¦Esperienze successive¦Nächste Erlebnisse¦Siguientes experie
 Other experiences¦Altre esperienze¦Weitere Erlebnisse¦Otras experiencias
 Continue¦Continua¦Weiter¦Continuar
 Back¦Indietro¦Zurück¦Atrás
-← Back¦← Indietro¦← Zurück¦← Atrás
 Back to website¦Torna al sito¦Zurück zur Website¦Volver al sitio web
 Close¦Chiudi¦Schließen¦Cerrar
 Close menu¦Chiudi il menu¦Menü schließen¦Cerrar el menú

@@ -14,15 +14,15 @@ export function VisitGuide({places}:{places:{name:string;link:string}[]}) {
   {guides.length>0 && <div className="p-visit-links">
    {guides.map(place=><Link key={place.link} href={place.link}><T text={place.name}/></Link>)}
   </div>}
-  <Link href="/tours"><T text="Compare Shkodra tours"/> →</Link>
+  <Link href="/tours"><T text="Compare Shkodra tours"/></Link>
  </section>;
 }
 
 export function BridgeVisit() {
  return <section className="p-visit-panel">
   <h2><T text="Visiting Mesi Bridge"/></h2><p><T text="For a photo stop, allow about 15 minutes. Look for the different heights of the stone arches from the riverbank. For a longer walk, arrange your return to Shkodra independently. Check the panoramic tour itinerary for the stops on your date."/></p>
-  <Link href="/explore#one-day"><T text="One day in Shkodra"/> →</Link><br/>
-  <Link href={sampleTourCopy[0].path}><T text={sampleTourCopy[0].title}/> →</Link>
+  <Link href="/explore#one-day"><T text="One day in Shkodra"/></Link><br/>
+  <Link href={sampleTourCopy[0].path}><T text={sampleTourCopy[0].title}/></Link>
  </section>;
 }
 
@@ -30,9 +30,9 @@ export function VisitLinks() {
  return <section className="p-container p-section">
   <h2><T text="Things to do in Shkodra"/></h2>
   <div className="p-visit-links">
-   <Link href="/explore"><T text="Explore Shkodra"/> →</Link>
-   <Link href="/explore#one-day"><T text="One day in Shkodra"/> →</Link>
-   <Link href="/route"><T text="Route & Live Map"/> →</Link>
+   <Link href="/explore"><T text="Explore Shkodra"/></Link>
+   <Link href="/explore#one-day"><T text="One day in Shkodra"/></Link>
+   <Link href="/route"><T text="Route & Live Map"/></Link>
   </div>
  </section>;
 }
@@ -45,6 +45,6 @@ export function VisitQuestions() {
    <div><h3><T text="Where do I board?"/></h3><p><T text="Check the meeting point on your ticket. Use the route map to see stops and track the vehicle when live positions are available."/></p></div>
    <div><h3><T text="How do I book?"/></h3><p><T text="Select an available tour, date and passengers to check the fare. For a scheduled tour, choose a departure too."/></p></div>
   </div>
-  <Link href="/faq"><T text="Frequently asked questions"/> →</Link>
+  <Link href="/faq"><T text="Frequently asked questions"/></Link>
  </section>;
 }

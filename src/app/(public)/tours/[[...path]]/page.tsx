@@ -86,7 +86,7 @@ export default async function Tours(props: Props) {
     ],
   };
   return <main className={`p-container p-section p-tour-page ${styles.page}`} id="main-content">
-    {detail && <Link className={styles.back} href="/tours"><span aria-hidden="true">←</span> <T text={compare}/></Link>}
+    {detail && <Link className={styles.back} href="/tours"><T text={compare}/></Link>}
     <header className={styles.intro}>
       <h1><T text={title}/></h1>
       <p className="p-lead"><T text={description}/></p>
@@ -103,7 +103,7 @@ export default async function Tours(props: Props) {
               <h2><T text={tour.title}/></h2>
               <p><T text={tour.summary}/></p>
               <Link href={tour.path} className={styles.more} aria-label={copy("View tour details") + " – " + copy(tour.title)}>
-                <T text="View tour details"/> <span aria-hidden="true">→</span>
+                <T text="View tour details"/>
               </Link>
             </>}
             <div className={styles.offer}>
@@ -136,7 +136,7 @@ export default async function Tours(props: Props) {
     <p><T text="Start on foot in the historic centre. For a quieter afternoon, head to the lakeside promenade in Shirokë. If you prefer hilltop views, allow extra time for the climb to Rozafa Castle. These are independent visits. Check the current route before planning a connection."/></p>
     <div className={styles.links}>
       <Link className="p-button" href="/explore"><T text="Explore Shkodra"/></Link>
-      <Link className={styles.more} href="/route"><T text="Current route and live map"/> <span aria-hidden="true">→</span></Link>
+      <Link className={styles.more} href="/route"><T text="Current route and live map"/></Link>
     </div>
     </section>
     {graph && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd(graph)}}/>}

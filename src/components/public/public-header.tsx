@@ -115,7 +115,7 @@ export function Header({ content: c = initialWebsiteContent, showTours=false, pr
     return () => { resize.disconnect();cancelAnimationFrame(frame);window.removeEventListener('scroll',queue);window.removeEventListener('resize',queue); };
   },[pathname]);
   if (inBooking) return <header className="p-ticket-header">
-    <Link href="/" data-checkout-back><PublicText text={"← Back"}/></Link>
+    <Link href="/" data-checkout-back><PublicText text={"Back"}/></Link>
     <Link href="/" aria-label={publicT("Sightseeing Shkodra homepage")} data-checkout-back><BrandLogo light/></Link>
     <span className="p-ticket-language"><PublicLanguageSelector/><Link href="/faq" target="_blank" rel="noopener noreferrer"><PublicText text={"Help"}/></Link></span>
   </header>;

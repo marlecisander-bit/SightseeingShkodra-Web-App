@@ -11,7 +11,7 @@ export function SampleTours({href='/tours'}:{href?:string}) {
   const detail = sampleTourCopy.find(tour=>tour.path===href);
   return <main id="main-content" className={`p-container p-section ${styles.page}`}>
     <aside className={styles.notice}><T text="Preview · Sample tours only. Booking is disabled."/></aside>
-    {detail && <Link href="/tours">← <T text="Compare Shkodra tours"/></Link>}
+    {detail && <Link href="/tours"><T text="Compare Shkodra tours"/></Link>}
     <h1><T text={detail?.full ?? 'Compare Shkodra tours'}/></h1>
     <SampleCards href={href}/>
   </main>;
@@ -28,7 +28,7 @@ export function SampleCards({href}:{href?:string}) {
           <div className={styles.body}>
             {!detail && <h2><Link href={tour.path}><T text={tour.full}/></Link></h2>}
             <p><T text={tour.summary}/></p>
-            {!detail && <Link className={styles.action} href={tour.path}><T text="View tour details"/> →</Link>}
+            {!detail && <Link className={styles.action} href={tour.path}><T text="View tour details"/></Link>}
           </div>
         </article>)}
     </div>;

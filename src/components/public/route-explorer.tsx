@@ -362,19 +362,19 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
           <button type="button" disabled={!showDepartures} onClick={() => show('departures')}
             title={publicT('Today, Shkodra time')} aria-expanded={panel==='departures'}>
             <span>{publicT(!showDepartures ? 'Timetable unavailable' : !scheduleLoaded ? 'Loading the timetable…' :
-              next || schedule?.nextDay ? 'Next departure' : noServiceToday ? 'Departures' : message)} {showDepartures && '›'}</span>
+              next || schedule?.nextDay ? 'Next departure' : noServiceToday ? 'Departures' : message)}</span>
             {showDepartures && next && <b>{next.time} <small>{publicT(next.state)}</small></b>}
             {showDepartures && !next && schedule?.nextDay && <b><time dateTime={schedule.nextDay.date}>{new Intl.DateTimeFormat(locale==='en'?'en-GB':locale,{day:'numeric',month:'short',timeZone:'Europe/Tirane'}).format(new Date(schedule.nextDay.date+'T12:00Z'))} · {schedule.nextDay.time}</time></b>}
           </button>
           <button type="button" onClick={() => show('boarding','boarding')} aria-expanded={panel==='boarding'}>
-            <span><RouteControlIcon name="stops"/>{publicT('Boarding point')} ›</span>
+            <span><RouteControlIcon name="stops"/>{publicT('Boarding point')}</span>
             <strong>{publicT(boarding?.name ?? 'Boarding details unavailable')}</strong>
           </button>
         </div>
         <span className={styles.visuallyHidden} role="status">{publicT(gpsLabel)}</span>
         <button className={styles.signal} aria-expanded={panel==='tracking'} type="button" onClick={() => show('tracking')} data-live={trackingLive}>
           <span>{publicT(gpsLabel)} {!trackingLive && lastKnownTime && <time dateTime={observedAt ?? undefined}>{lastKnownTime}</time>}</span>
-          <span>{publicT(operationLabel)} ›</span>
+          <span>{publicT(operationLabel)}</span>
         </button>
       </header>}
       <div className={styles.map}>

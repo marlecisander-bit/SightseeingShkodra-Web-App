@@ -47,7 +47,6 @@ export function NativeMobileBookingDate({value,onChange,minimum}:{
  return <label className={`${styles.toggle} ${styles.nativeDate}`}>
   <span><PublicText text={"Date"}/></span>
   <strong aria-hidden="true"><PublicText text={value ? format(value,{weekday:'short',day:'numeric',month:'short',year:'numeric'}) : 'Choose a date'}/></strong>
-  <span aria-hidden="true">▾</span>
   <input type="date" aria-label={publicT("Choose booking date")} min={dateLimit(today)} value={value}
    onFocus={event=>updateMinimum(event.currentTarget)}
    onClick={event=>{
@@ -70,7 +69,7 @@ export function MobileBookingDate({value,onChange,quote,checkDate}:BookingDatePr
  const calendarId=useId();
  return <div>
   <button ref={toggle} className={styles.toggle} data-booking-date-toggle type="button" aria-expanded={expanded} aria-controls={calendarId} onClick={()=>setExpanded(open=>!open)}>
-   <span><PublicText text={"Date"}/></span><strong><PublicText text={value ? format(value,{weekday:'short',day:'numeric',month:'short',year:'numeric'}) : 'Choose a date'}/></strong><span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+   <span><PublicText text={"Date"}/></span><strong><PublicText text={value ? format(value,{weekday:'short',day:'numeric',month:'short',year:'numeric'}) : 'Choose a date'}/></strong>
   </button>
   <div id={calendarId} hidden={!expanded}>
    {expanded && <BookingCalendar value={value} quote={quote} checkDate={checkDate} onChange={(date,checked)=>{
@@ -103,7 +102,7 @@ function BookingCalendar({value,onChange,quote,checkDate}:BookingDateProps){
  }
  const count=new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate(),blank=(new Date(month+'-01T12:00:00Z').getUTCDay()+6)%7,total=Math.ceil((blank+count)/7)*7;
  return <section className={styles.root} aria-label={publicT("Booking calendar")}>
-  <div className={styles.month}><strong aria-live="polite">{format(month+'-01',{month:'long',year:'numeric'})}</strong><div><button type="button" aria-label={publicT("Previous month")} disabled={month<=minimum.slice(0,7)} onClick={()=>moveMonth(-1)}>‹</button><button type="button" aria-label={publicT("Next month")} onClick={()=>moveMonth(1)}>›</button></div></div>
+  <div className={styles.month}><strong aria-live="polite">{format(month+'-01',{month:'long',year:'numeric'})}</strong><div><button type="button" aria-label={publicT("Previous month")} disabled={month<=minimum.slice(0,7)} onClick={()=>moveMonth(-1)}>{publicT("Previous month")}</button><button type="button" aria-label={publicT("Next month")} onClick={()=>moveMonth(1)}>{publicT("Next month")}</button></div></div>
   <div className={styles.weekdays} aria-hidden="true">{Array.from({length:7},(_,i)=>format(`2026-01-${String(5+i).padStart(2,'0')}`,{weekday:'short'})).map((day,i)=><span key={i}>{day}</span>)}</div>
   <div className={styles.days} role="group" aria-label={publicT("Choose booking date")}>{Array.from({length:total},(_,i)=>{const number=i-blank+1,dateObject=new Date(month+'-01T12:00:00Z');dateObject.setUTCDate(number);const date=day(dateObject),outside=date.slice(0,7)!==month,disabled=outside||date<minimum||unavailable.includes(date)||(quote?.date===date&&!quote.departures.some(d=>d.available));return <button type="button" key={date} disabled={disabled||checking===date} aria-pressed={date===value} aria-busy={checking===date} aria-label={`${publicT(disabled?'Unavailable':'Check availability')}: ${format(date,{day:'numeric',month:'long',year:'numeric'})}`} onClick={()=>void choose(date)}>{dateObject.getUTCDate()}</button>;})}</div>
   {(checking||error)&&<p role="status" aria-live="polite"><PublicText text={checking?'Checking availability…':error}/></p>}
