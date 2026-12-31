@@ -27,11 +27,33 @@ test('When/Who preserve selection and Review footer submits its original require
  let state;function Observe(){state=useBooking();return null;}
  let productHeading=true;const dialogStates=[];const onDialogStateChange=value=>dialogStates.push(value);
  const {createRoot}=await import('react-dom/client'),root=createRoot(document.getElementById('root'));
- const render=()=>act(async()=>{root.render(React.createElement('main',{className:'p-book-page'},React.createElement(BookingProvider,{preview:true,product:{id:'10000000-0000-4000-8000-000000000020',primary:true,title:'Selected loop',slug:'loop',mode:'selected_departure',minutes:120}},React.createElement(Observe),React.createElement(CheckoutFlow,{productHeading,onDialogStateChange}),React.createElement('div',{'data-booking-page-footer':true}))));await Promise.resolve();});
+ const render=(compact=false)=>act(async()=>{root.render(React.createElement('main',{className:'p-book-page'},React.createElement(BookingProvider,{preview:true,product:{id:'10000000-0000-4000-8000-000000000020',primary:true,title:'Selected loop',slug:'loop',mode:'selected_departure',minutes:120}},React.createElement(Observe),React.createElement(CheckoutFlow,{productHeading,onDialogStateChange,compactTickets:compact,dedicated:compact}),React.createElement('div',{'data-booking-page-footer':true}))));await Promise.resolve();});
  const button=text=>[...document.querySelectorAll('button')].find(b=>b.textContent===text);
  const click=async text=>act(async()=>{button(text).click();await new Promise(r=>setTimeout(r,0));});
  const originalRaf=globalThis.requestAnimationFrame;globalThis.requestAnimationFrame=fn=>{fn();return 1;};
  try{
+  await render(true);
+  await act(()=>state.setSelection(s=>({...s,date:'',departureId:''})));
+  const dateInput=document.querySelector('input[type=date]');
+  let opened=0;
+  dateInput.showPicker=()=>{opened++;};
+  await click('Choose a date');
+  assert.equal(opened,1);
+  await act(()=>state.setSelection(s=>({...s,date:'2030-06-01'})));
+  const availableSlot=globalThis.redesignAvailability.quote.departures[0];
+  availableSlot.available=false;
+  await render(true);
+  await click('Choose another date');
+  assert.equal(opened,2);
+  availableSlot.available=true;
+  await render(true);
+  await click('Choose a departure');
+  assert.equal(document.activeElement,document.querySelector('[data-booking-departures] button'));
+  assert.equal(state.selection.departureId,'');
+  await act(()=>document.activeElement.click());
+  assert.equal(button('Hold seats').disabled,false);
+  assert.equal(calls.length,0);
+  await act(()=>state.setSelection(s=>({...s,date:'',departureId:''})));
   await render();assert.deepEqual(dialogStates.at(-1),{dirty:false,busy:false});assert.equal(document.querySelector('.p-booking-product').textContent,'Selected loop');
   productHeading=false;await render();assert.equal(document.querySelector('.p-booking-product'),null);
   productHeading=true;await render();

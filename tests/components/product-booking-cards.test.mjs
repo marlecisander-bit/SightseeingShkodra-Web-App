@@ -72,3 +72,10 @@ test('primary homepage fallback retains product-owned inactive state when the di
  const dom=new JSDOM(renderToStaticMarkup(React.createElement(ProductBookingCards,{products:[product],content:initialWebsiteContent})));
  const d=dom.window.document;assert.equal(d.querySelector('article').dataset.inactive,'true');const headline=[...d.querySelectorAll('article p')].find(p=>p.textContent==='Expected to reopen in April 2031');assert.equal(headline.nextElementSibling.textContent,'Our seasonal pause.');assert.equal(d.body.textContent.split('Our seasonal pause.').length-1,1);assert.equal(d.querySelector('article a').getAttribute('href'),'/route');assert.equal(d.querySelector('article a').textContent,'Explore the route');assert.match(d.body.textContent,/Expected to reopen in April 2031/);assert.equal(d.querySelectorAll('button[disabled]').length,0);assert.equal(d.querySelector('svg').getAttribute('aria-hidden'),'true');assert.doesNotMatch(d.body.textContent,/Booking unavailable|Unavailable for booking/);dom.window.close();
  });
+
+test('shared booking labels distinguish scheduled tours from day passes',async()=>{
+ const {bookingLabel}=await import('../../src/components/public/booking-label.ts');
+ assert.equal(bookingLabel({mode:'selected_departure'}),'Book tour');
+ assert.equal(bookingLabel({mode:'whole_day'}),'Book your day');
+ assert.equal(bookingLabel(),'Book your day');
+});

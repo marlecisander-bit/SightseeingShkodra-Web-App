@@ -197,6 +197,25 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
   const selected = departures.find(
     (departure) => departure.id === (dailyDeparture?.id ?? selection.departureId) && departure.available,
   );
+  // The compact footer can guide a visitor back to the missing field.
+  // Keep this separate from reserve so navigation never creates a hold.
+  const guideSelection = selectingTickets && !attempt && !busy &&
+    !availability.loading && !availability.error && !selected;
+  const noOpenDepartures = availability.quote && !departures.some(departure => departure.available);
+  const chooseDate = guideSelection && (!selection.date || noOpenDepartures);
+  const chooseDeparture = guideSelection && !!selection.date && !dailyDeparture &&
+    departures.some(departure => departure.available);
+
+  function focusSelection() {
+    const field = flow.current?.querySelector<HTMLElement>(chooseDate
+      ? '.p-booking-fields input[type="date"], [data-booking-date-toggle]'
+      : '[data-booking-departures] button:enabled');
+    if (!field) return;
+    field.scrollIntoView({block:"center"});
+    field.focus({preventScroll:true});
+    if (chooseDate && field.getAttribute("aria-expanded") !== "true") field.click();
+  }
+
   const selectedTotal = selected?.passengerQuote?.total ?? (compactTickets && selected ? availability.quote?.total : undefined);
   const priceSnapshot = selected?.passengerQuote ?? availability.pendingQuote?.departures.find(
     (departure) => departure.id === (dailyDeparture?.id ?? selection.departureId),
@@ -426,7 +445,7 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
                   ? review||mobileDialog||dedicated ? "Confirming booking…" : "Saving…"
                   : submitted
                     ? "Retry confirming reservation"
-                    : compactTickets && !reviewingTickets ? "Continue" : review||mobileDialog||dedicated ? "Confirm booking" : "Review booking"}/>
+                    : compactTickets && !reviewingTickets ? "Review booking" : review||mobileDialog||dedicated ? "Confirm booking" : "Review booking"}/>
               </Button></BookingAction>
             </form>
           ) : null}
@@ -453,7 +472,12 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
           )}
           {(selectingTickets||!dedicated||selected||attempt)&&<BookingAction compact={selectingTickets} selectionLabel={selectingTickets ? undefined : selectionLabel} total={attempt?.total??selectedTotal} currency={availability.quote?.currency??"EUR"}>
           {!dedicated && !attempt && selectionStep === 1 && selection.passengers && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(2)}><PublicText text={"Edit passengers"}/></Button>}
-          {!dedicated && !attempt && selectionStep === 2 && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(1)}><PublicText text={"Back"}/></Button>}<Button
+          {!dedicated && !attempt && selectionStep === 2 && <Button type="button" className="p-text-button p-booking-back" onClick={() => setSelectionStep(1)}><PublicText text={"Back"}/></Button>}
+          {chooseDate || chooseDeparture ? (
+            <Button type="button" className="p-button p-button-booking p-transaction-action" onClick={focusSelection}>
+              <PublicText text={chooseDate ? (selection.date ? "Choose another date" : "Choose a date") : "Choose a departure"}/>
+            </Button>
+          ) : <Button
             className="p-button p-button-booking p-transaction-action"
             disabled={busy || (!attempt && (!selected || availability.loading || Boolean(availability.error)))}
             onClick={() => { if (!dedicated && !attempt && selectionStep === 1) setSelectionStep(2); else void perform(reserve); }}
@@ -462,8 +486,8 @@ export function CheckoutFlow({productHeading=true,mobileDialog=false,dedicated=f
               ? "Reserving seats…"
               : attempt
                 ? "Retry reserving these seats"
-                : "Continue"}/>
-          </Button></BookingAction>}
+                : selectingTickets && selected ? "Hold seats" : "Continue"}/>
+          </Button>}</BookingAction>}
         </>
       )}
       </div>
