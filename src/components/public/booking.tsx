@@ -391,7 +391,7 @@ export function BookingEntry({mobileDialog=false,onDialogStateChange}: {mobileDi
   const [selected,setSelected]=useState<BookableProduct|null>(null);
   if(selected)return <BookingProvider product={selected}><CheckoutFlow mobileDialog={mobileDialog} onDialogStateChange={onDialogStateChange}/></BookingProvider>;
   return <section className={styles.products} aria-labelledby="booking-experience-title"><h2 id="booking-experience-title"><PublicText text={"Choose your experience"}/></h2>
-    {products.length ? products.map(product=><button key={product.id} type="button" disabled={product.active===false} onClick={()=>setSelected(product)}><strong><PublicText text={tourFor(product)?.title ?? product.title}/></strong><span aria-hidden={product.active!==false}>{product.active===false?product.unavailableMessage||"Unavailable":"→"}</span></button>) : <p role="status"><PublicText text={"Experiences are unavailable right now. Please try again later."}/></p>}
+    {products.length ? products.map(product=><button key={product.id} type="button" disabled={product.active===false} onClick={()=>setSelected(product)}><strong><PublicText text={tourFor(product)?.title ?? product.title}/></strong>{product.active===false && <span>{product.unavailableMessage||"Unavailable"}</span>}</button>) : <p role="status"><PublicText text={"Experiences are unavailable right now. Please try again later."}/></p>}
   </section>;
 }
 export function BookingFlow({productHeading=true,overlay=false}: {productHeading?:boolean;overlay?:boolean} = {}) {

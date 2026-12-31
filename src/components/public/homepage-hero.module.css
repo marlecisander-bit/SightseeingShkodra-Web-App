@@ -8,7 +8,7 @@
 
 .card{background:var(--ss-white);border:1px solid var(--ss-border);border-radius:var(--ss-radius);padding:16px;min-width:0;box-shadow:var(--ss-shadow);}
 :global(.public-site) .ticket{color:var(--ss-primary);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;}:global(.public-site) .card h2{font-size:18px;line-height:1.25;letter-spacing:-.02em;margin-bottom:16px;}
-.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;min-width:0;}.passengers{position:relative;min-width:0;}.passengers summary{display:grid;gap:8px;min-height:44px;cursor:pointer;list-style:none;}.passengers summary::-webkit-details-marker{display:none;}.passengers summary>span:first-child{font-weight:600;}.passengers summary strong{font-size:14px;line-height:1.4;font-weight:400;border:1px solid var(--ss-input-border);border-radius:var(--ss-radius-control);padding:12px 30px 12px 12px;min-height:48px;overflow-wrap:anywhere;}.passengers summary>span:last-child{position:absolute;right:12px;top:46px;}.passengers>div{padding-top:16px;}.passengers[open]{grid-column:1/-1;}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;min-width:0;}.passengers{position:relative;min-width:0;}.passengers summary{display:grid;gap:8px;min-height:44px;cursor:pointer;list-style:none;}.passengers summary::-webkit-details-marker{display:none;}.passengers summary>span:first-child{font-weight:600;}.passengers summary strong{font-size:14px;line-height:1.4;font-weight:400;border:1px solid var(--ss-input-border);border-radius:var(--ss-radius-control);padding:12px 30px 12px 12px;min-height:48px;overflow-wrap:anywhere;}.passengers summary::after{position:absolute;right:12px;top:46px;}.passengers>div{padding-top:16px;}.passengers[open]{grid-column:1/-1;}
 .purchase{display:grid;gap:12px;margin-top:16px;align-items:center;}:global(.public-site) .purchase :global(.p-booking-price){margin-bottom:0;line-height:1.3;}:global(.public-site) .purchase :global(.p-booking-price) strong{font-size:28px;}:global(.public-site) .purchase :global(.p-booking-price) small{display:block;font-size:12px;margin-top:6px;}:global(.public-site) .purchase button{width:100%;min-height:48px;white-space:normal;}:global(.public-site) .feedback{font-size:13px;margin:12px 0 0;}
 .hero :is(a,button,summary,input):focus-visible{outline:3px solid var(--ss-focus);outline-offset:3px;}
 /* V2: one photographic hero, with the existing ticket spanning the content grid. */
@@ -119,7 +119,7 @@
  :global(.public-site) .card .fields input[type="date"]::-webkit-date-and-time-value{text-align:left;}
  .passengers summary{display:grid;position:relative;align-content:center;padding-right:20px;}
  .passengers summary strong{border:0;border-radius:0;padding:0;min-height:0;font-size:12px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
- .passengers summary>span:last-child{top:22px;right:8px;}
+ .passengers summary::after{top:22px;right:8px;}
  .passengers[open]{grid-column:auto;}
  .passengers>div{position:absolute;z-index:20;right:0;top:calc(100% + 8px);width:min(330px,calc(100vw - 64px));box-sizing:border-box;padding:16px;background:white;border:1px solid var(--ss-border);border-radius:14px;box-shadow:var(--ss-shadow);max-height:55svh;overflow:auto;}
  .card .purchase{display:block;margin-top:12px;padding:0;border:0;}
@@ -127,7 +127,6 @@
  :global(.public-site) .card .purchase button{min-height:50px;border-radius:11px;}
 }
 
-@media(max-width:599px){:global(.public-site) .card .purchase button::after{content:" →";margin-left:6px;}}
 @media(max-width:599px){
  .fields>label>span::before,.passengers summary>span:first-child::before{content:"";display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-2px;background:center/contain no-repeat;}
  .fields>label>span::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='1.8'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 11h18'/%3E%3C/svg%3E");}

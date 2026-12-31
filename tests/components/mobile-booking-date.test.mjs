@@ -24,6 +24,7 @@ test('date disclosure validates availability and returns focus after selection',
  assert.equal(toggle.getAttribute('aria-expanded'),'false');
  assert.equal(document.activeElement,toggle);
  await act(()=>toggle.click());
+ for (const label of ["Previous month","Next month"]) assert.equal(document.querySelector('[aria-label="'+label+'"]').textContent,label);
  await act(()=>document.querySelector('[aria-label="Next month"]').click());assert.match(document.querySelector('[aria-label="Booking calendar"] strong').textContent,/July 2030/);assert.equal(document.querySelectorAll('[aria-label="Choose booking date"] button').length%7,0);
 }));
 test('calendar availability response is reused exactly once for the matching selection',async()=>environment(async root=>{

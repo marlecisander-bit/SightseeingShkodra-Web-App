@@ -252,14 +252,6 @@ body:has(.p-checkout-overlay[open]) {overflow:hidden;}
   font-weight:700;
   text-decoration:none;
  }
- .public-site .p-checkout-overlay .p-booking-back::before {
-  content:"";
-  width:7px;
-  height:7px;
-  border-inline-start:2px solid currentColor;
-  border-block-end:2px solid currentColor;
-  transform:rotate(45deg);
- }
  .public-site .p-checkout-overlay .p-booking-back:active {background:var(--brand-red-soft);}
  .public-site .p-checkout-overlay [data-ticket-action] .p-action-total {
   display:flex;

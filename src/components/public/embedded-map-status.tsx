@@ -33,10 +33,10 @@ export function EmbeddedMapStatus({display,snapshot,reason,unavailable,onStop,co
     <div className={styles.freshness}><span className={styles.badge}>{fresh?'● LIVE':delayed?'◷ Delayed':reason==='stale'?'○ Disconnected':unavailable||display?'○ Tracking unavailable':'◷ Connecting'}</span><span>{updated(snapshot?.lastObservationAt)}</span></div>
    </div></div>
    <div className={styles.next}><p className={styles.eyebrow}>{next?'Next destination':'Next on route'}</p><strong>{next?.name||display?.nextStop||'Not yet confirmed'}</strong><p className={styles.eta}>{eta||'ETA unavailable'}</p></div>
-   <details className={styles.tracking}><summary aria-label="Tracking details">Details <span aria-hidden="true">⌄</span></summary>{trackingDetails}</details>
+   <details className={styles.tracking}><summary aria-label="Tracking details">Details</summary>{trackingDetails}</details>
   </div>
   <div className={styles.disclosure}>
-   <button className={styles.toggle} type="button" aria-expanded={expanded} aria-controls={routeId} onClick={()=>setExpanded(value=>!value)}>View {stops.length} stops <span aria-hidden="true">⌄</span></button>
+   <button className={styles.toggle} type="button" aria-expanded={expanded} aria-controls={routeId} onClick={()=>setExpanded(value=>!value)}>View {stops.length} stops</button>
    <div id={routeId} className={styles.routeContent} data-expanded={expanded}>
    {stops.length?<ol className={styles.timeline} style={{'--stop-count':stops.length} as CSSProperties} aria-label="Configured route stops">{stops.map(stop=>{
     // Only explicit upstream completion/check evidence earns a passed mark.
