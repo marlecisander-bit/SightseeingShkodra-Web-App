@@ -19,6 +19,7 @@ import type {WebsiteContent} from "@/modules/content/website-schema";
 import { publishedStopPhotos } from '@/modules/content/stop-photos';
 import { getPublicDestinations } from "@/modules/content/destinations-server";
 import { getPublicReviews } from "@/modules/content/reviews-server";
+import { homepageCardFallback } from "@/modules/content/homepage";
 import { getHomepage } from "@/modules/content/homepage-server";
 import { getWebsitePublication } from "@/modules/content/website-server";
 import { HomepageDetails, HomepageView } from "@/components/public/homepage-view";
@@ -52,12 +53,11 @@ async function PublishedHomepageDetails({ content, fixedDeparture, productSlug, 
 
 export default async function Home() {
   // Start independent reads together while keeping live fares uncached.
-  const [publication, home, products] = await Promise.all([
+  const [publication, products] = await Promise.all([
     getWebsitePublication().then(site => {
       if (site.published && homepageVisible(site.content, "hero")) preloadHomepageHero(site.content);
       return site;
     }),
-    getHomepage(),
     getBookableProducts().catch(() => []),
   ]);
   if (!publication.published && showTourSamples()) return (
@@ -70,6 +70,7 @@ export default async function Home() {
   );
   if (!publication.published) return <main id="main-content" className="p-section p-container"><p role="alert"><PublicText text={"Website content is temporarily unavailable. Please try again later."}/></p></main>;
   const content = publication.content;
+  const home = await homepageCardFallback(products, homepageVisible(content, "hero"), getHomepage);
   const offer = activePublicOffer(products);
   const assigned = !!offer?.seasonRouteVersion || usesFixedDepartureItinerary(products);
   return <><HomepageView products={products} home={home} content={content}
