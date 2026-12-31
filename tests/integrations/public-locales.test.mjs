@@ -74,3 +74,19 @@ test('tour search snippets and reboarding guidance are distinct in every public 
     }
   }
 });
+
+
+test('paused hop-on hop-off snippets reflect the published reopening without promising bookings', async () => {
+  const { summaries, tourSearchSummary } = await import('../../src/modules/content/public-locales/metadata-copy.ts');
+  const { availabilityPresentation } = await import('../../src/modules/booking/product-availability.ts');
+  const original = 'Explore at your own pace. Leave the vehicle at designated stops and rejoin a later service on the same operating day. Check the last departure before getting off.';
+  const april = tourSearchSummary(original, availabilityPresentation({active:false, mode:'whole_day'}));
+  const generic = tourSearchSummary(original, availabilityPresentation({active:false,mode:'whole_day',availability:{state:'seasonal_break',reopening:{precision:'month',value:'2027-05'}}}));
+  assert.equal(tourSearchSummary(original, availabilityPresentation({active:true,mode:'whole_day'})), original);
+  assert.equal(tourSearchSummary(original, availabilityPresentation({active:false,mode:'whole_day',availability:{state:'sold_out'}})), original);
+  for (const locale of publicLocales) {
+    assert.match(summaries[april][locale], /2027/);
+    assert.doesNotMatch(summaries[generic][locale], /2027/);
+    assert.notEqual(summaries[april][locale], summaries[generic][locale]);
+  }
+});
