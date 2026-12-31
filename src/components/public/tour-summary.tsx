@@ -1,5 +1,5 @@
+import { bookingLabel } from './booking-label';
 import { PublicAnchor, PublicText } from '@/components/public/public-locale';
-import { bookYourDay } from '@/modules/content/website-schema';
 import {availabilityPresentation} from '@/modules/booking/product-availability';
 import type {BookableProduct} from '@/modules/booking/products';
 import type {MeetingPoint} from '@/modules/booking/meeting-point';
@@ -23,7 +23,7 @@ export function TourSummary({products,content,meeting,inclusions}:{products:Book
  {inclusions[product.id]&&<><h4><PublicText text={"Inclusions"}/></h4><p className={styles.copy}><PublicText text={inclusions[product.id]}/></p></>}
  {meeting&&<><h4><PublicText text={"Boarding point"}/></h4><p><PublicText text={meeting.name}/>{meeting.directions&&<> — <PublicText text={meeting.directions}/></>}</p><a href={meeting.url}><PublicText text={meeting.label}/></a></>}
  <p><PublicText text={"Check your selected date for operating departures, current prices and available seats. Your confirmation contains the exact meeting details."}/></p>
- {product.active===false?<p><PublicText text={product.unavailableMessage||'Temporarily unavailable'}/></p>:<PublicAnchor href={'/book?productId='+product.id}><PublicText text={bookYourDay}/></PublicAnchor>}
+ {product.active===false?<p><PublicText text={product.unavailableMessage||'Temporarily unavailable'}/></p>:<PublicAnchor href={'/book?productId='+product.id}><PublicText text={bookingLabel(product)}/></PublicAnchor>}
  {url&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd({'@context':'https://schema.org','@type':'TouristTrip','@id':url,url,name:product.title,description,provider:{'@id':origin+'/#organization'},...(stops.length?{itinerary:{'@type':'ItemList',itemListElement:stops.map((name,index)=>({'@type':'ListItem',position:index+1,name}))}}:{})})}}/>}
  </article>;
  })}</div></details>;

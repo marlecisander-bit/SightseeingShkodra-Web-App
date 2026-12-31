@@ -1,3 +1,4 @@
+import { bookingLabel } from './booking-label';
 import { tourFor } from '@/modules/content/tours';
 import { PublicText } from '@/components/public/public-locale';
 import {ProductCarousel} from './product-carousel';
@@ -6,7 +7,7 @@ import {ProductCardBooking} from './product-card-booking';
 import {Media} from './ui';
 import {AvailabilityBadge} from './product-availability-status';
 import type {BookableProduct} from '@/modules/booking/products';
-import {bookYourDay,type WebsiteContent} from '@/modules/content/website-schema';
+import {type WebsiteContent} from '@/modules/content/website-schema';
 import styles from './product-booking-cards.module.css';
 /** Reuse the existing selectors, quote hook and checkout; each offer has isolated UI state. */
 export function ProductBookingCards({products,preview=false,fares={},embedded=false,activeFirst=false}:{embedded?:boolean;activeFirst?:boolean;overlap?:boolean;fares?:Record<string,HeroFare>;products:(BookableProduct & {omitReservationLabel?:boolean})[];content:WebsiteContent;preview?:boolean}) {
@@ -20,6 +21,6 @@ export function ProductBookingCards({products,preview=false,fares={},embedded=fa
  return <section id="experiences" className={`${embedded?styles.embedded:"p-section p-container"} ${styles.section}`} aria-label="Book your experience"><h2 className="p-screen-reader-only"><PublicText text={"Book your experience"}/></h2><ProductCarousel titles={visible.map(product=>tourFor(product)?.title ?? product.title)}>{visible.map((product,index)=><article className={styles.card} data-inactive={product.active===false||undefined} key={product.id}>
  {product.active===false&&<AvailabilityBadge product={product}/>}
  {product.card!.image?<Media src={product.card!.image} alt={product.card!.alt} priority={embedded&&index===0} quality={85} sizes={embedded ? offerSizes : "(max-width: 700px) 90vw, 800px"}/>:<div className={styles.placeholder}><PublicText text={"Product photo"}/></div>}
- <ProductCardBooking compactMobile={embedded} omitReservationLabel={product.omitReservationLabel} product={product} fare={fares[product.id]} bookingLabel={product.mode==='selected_departure'?'Book tour':bookYourDay} preview={preview}/>
+ <ProductCardBooking compactMobile={embedded} omitReservationLabel={product.omitReservationLabel} product={product} fare={fares[product.id]} bookingLabel={bookingLabel(product)} preview={preview}/>
  </article>)}</ProductCarousel></section>;
 }

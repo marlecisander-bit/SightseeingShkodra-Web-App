@@ -1,3 +1,4 @@
+import { bookingLabel } from '@/components/public/booking-label';
 import { showTourSamples } from '@/modules/public-preview/tours';
 import { SampleTours } from '../sample';
 import { Suspense } from 'react';
@@ -109,7 +110,7 @@ export default async function Tours(props: Props) {
             {product.active === true ? <>
               {typeof price==='number' && Number.isSafeInteger(price) && price>=0 &&
                 <p><T text="Standard adult price"/> · <strong><PublicMoney amount={price} currency="EUR"/></strong></p>}
-              <ProductBookingLink className="p-button p-button-booking" product={product}><T text="Check dates and prices"/></ProductBookingLink>
+              <ProductBookingLink className="p-button p-button-booking" product={product}><T text={bookingLabel(product)}/></ProductBookingLink>
             </> : <aside><strong><T text={status.label}/></strong>
               {status.reopening && <p><T text={status.reopening}/></p>}<p><T text={status.message}/></p></aside>}
             </div>

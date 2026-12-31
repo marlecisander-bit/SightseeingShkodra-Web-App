@@ -1,5 +1,6 @@
 'use client';
 
+import { bookingLabel } from './booking-label';
 import { VisitorGuidance } from '@/components/public/visitor-guidance';
 import { gpsStream, subscribeGps } from '@/modules/tracking/gps-stream';
 import { PublicAnchor, PublicText, usePublicCopy, usePublicLocale } from '@/components/public/public-locale';
@@ -13,7 +14,7 @@ import { plannerClock, type DayPlannerData } from '@/modules/content/day-planner
 import type { StopPhotos } from '@/modules/content/stop-photos';
 import { nearbyBoardingAccuracy, routeBoarding, routeItinerary, walkingBoarding, walkingToNearestStop, type RoutePlace } from '@/modules/tracking/route-itinerary';
 import { expireRouteStatus, isStationaryTracking, routeStatusDeadline, type RouteStatus } from '@/modules/tracking/route-status';
-import { bookYourDay, safeWebsiteImage, sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
+import { safeWebsiteImage, sectionVisible, type WebsiteContent } from '@/modules/content/website-schema';
 import type { MeetingPoint } from '@/modules/booking/meeting-point';
 import { mapForPublicOffer, type Coordinate, type PublishedMap } from '@/modules/tracking/published-map';
 import type { BookableProduct } from '@/modules/booking/products';
@@ -461,7 +462,7 @@ export function RouteExplorer({ demo, planner, initialMap, initialStatus, places
               {times?.length ? <ul className={styles.times} aria-label={publicT("Departure times")}>
                 {times.map((time,i) => <li key={time}><time dateTime={time}>{time}</time>{schedule && ' · '+publicT(schedule.slots[i].state)}</li>)}
               </ul> : <p><PublicText text={times ? 'No service scheduled today.' : scheduleLoaded ? 'The timetable is currently unavailable.' : 'Loading the timetable…'}/></p>}
-              {activeProduct ? <ProductBookingLink prefetch={false} className="p-button p-button-booking" product={activeProduct}><PublicText text={bookYourDay}/></ProductBookingLink>
+              {activeProduct ? <ProductBookingLink prefetch={false} className="p-button p-button-booking" product={activeProduct}><PublicText text={bookingLabel(activeProduct)}/></ProductBookingLink>
                 : <BookButton />}
             </div>
           </>}

@@ -1,4 +1,5 @@
 "use client";
+import { bookingLabel } from './booking-label';
 import { tourFor } from '@/modules/content/tours';
 import type {BookableProduct} from "@/modules/booking/products";
 import { analyticsSessionIdentity, trackBookingEvent } from "@/modules/analytics/browser";
@@ -11,7 +12,7 @@ import { passengerCount, type PassengerCounts } from "@/modules/booking/passenge
 
 import { PublicLanguageSelector, PublicLink as Link, PublicText, replacePublicLanguage, usePublicCopy } from "./public-locale";
 import { splitPublicPath } from "@/modules/content/public-locales/routing";
-import { bookYourDay, initialWebsiteContent, type WebsiteContent } from "@/modules/content/website-schema";
+import { initialWebsiteContent, type WebsiteContent } from "@/modules/content/website-schema";
 import { BrandLogo } from "./brand-logo";
 import {
   createContext,
@@ -254,7 +255,7 @@ export function BookButton({
   children, className = "", ariaLabel, onClick,
 }: {children?:ReactNode;className?:string;ariaLabel?:string;onClick?:()=>void}) {
   const {product,preview,open}=useBooking();
-  const label=children??bookYourDay;
+  const label=children??bookingLabel(product);
   if(preview)return <button type="button" aria-haspopup="dialog" aria-label={ariaLabel}
     className={`p-button p-button-booking ${className}`} onClick={event=>{onClick?.();open(event.currentTarget,true);}}><PublicText text={label}/></button>;
   return <Link scroll={false} href={product?`/book?productId=${product.id}`:"/book"} aria-label={ariaLabel}

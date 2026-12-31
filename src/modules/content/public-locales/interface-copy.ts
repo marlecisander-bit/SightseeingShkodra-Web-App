@@ -244,6 +244,7 @@ current step¦passaggio attuale¦aktueller Schritt¦paso actual
 upcoming¦successivo¦bevorstehend¦siguiente
 Check availability¦Verifica disponibilità¦Verfügbarkeit prüfen¦Comprobar disponibilidad
 Choose a date¦Scegli una data¦Datum auswählen¦Elige una fecha
+Hold seats¦Blocca i posti¦Plätze vormerken¦Apartar plazas
 Choose a departure¦Scegli una partenza¦Abfahrt auswählen¦Elige una salida
 Choose departure¦Scegli la partenza¦Abfahrt wählen¦Elige la salida
 Departure time¦Orario di partenza¦Abfahrtszeit¦Hora de salida
