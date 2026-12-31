@@ -17,6 +17,7 @@ import { getCurrentMeetingPoint } from '@/modules/booking/meeting-point-server';
 import { getTourInclusions } from '@/modules/content/tour-details-server';
 import { getWebsitePublication } from '@/modules/content/website-server';
 import { publicTours, tourPaths } from '@/modules/content/tours';
+import { tourSearchSummary } from '@/modules/content/public-locales/metadata-copy';
 import { localizedMetadata, requestPublicLocale } from '@/modules/content/public-locales/metadata';
 import { publicCopy } from '@/modules/content/public-locales/copy';
 import { localizedPath } from '@/modules/content/public-locales/routing';
@@ -54,7 +55,9 @@ export async function generateMetadata(props: Props) {
   const data = await directory(props);
   if (!data) return {robots:{index:false,follow:false}};
   const {href,title,description,detail} = data;
-  const metadata = pageMetadata(href,title,description);
+  const searchDescription = detail?.tour.path === '/tours/hop-on-hop-off'
+    ? tourSearchSummary(description, availabilityPresentation(detail.product)) : description;
+  const metadata = pageMetadata(href,title,searchDescription);
   const image = detail?.product.card?.image;
   if (image && metadata.openGraph) metadata.openGraph.images = [image];
   return localizedMetadata(metadata);

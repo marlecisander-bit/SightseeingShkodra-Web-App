@@ -73,7 +73,28 @@ export const defaults = {
     es: 'Shkodra: recorrido, paradas y mapa en vivo',
   },
 };
+// Select a season-aware search snippet only when the published product is paused.
+// The April message is guarded by the same reopening presentation shown on the page.
+export function tourSearchSummary(description: string, status: { state: string; reopening: string | null }): string {
+  if (status.state !== 'seasonal_break') return description;
+  return status.reopening === 'Expected to reopen in April 2027'
+    ? 'Hop-On Hop-Off is on a seasonal break. Expected to reopen in April 2027.'
+    : 'Hop-On Hop-Off is on a seasonal break. Check the current operating dates.';
+}
+
 export const summaries = {
+  'Hop-On Hop-Off is on a seasonal break. Expected to reopen in April 2027.': {
+    en: 'Shkodra Hop-On Hop-Off is paused for winter and expected to return in April 2027. Discover the day pass and compare the panoramic city tour.',
+    it: 'Il servizio Hop-On Hop-Off a Scutari è sospeso per l’inverno; ripresa prevista ad aprile 2027. Scopri il pass giornaliero e il tour panoramico.',
+    de: 'Hop-On Hop-Off in Shkodra macht Winterpause und startet voraussichtlich im April 2027. Entdecke das Tagesticket und die Panoramatour.',
+    es: 'El Hop-On Hop-Off en Shkodra está en pausa invernal y prevé volver en abril de 2027. Descubre el pase diario y el tour panorámico.',
+  },
+  'Hop-On Hop-Off is on a seasonal break. Check the current operating dates.': {
+    en: 'Shkodra Hop-On Hop-Off is on a seasonal break. Learn how the day ticket works, check operating dates and explore alternative city tours.',
+    it: 'Il servizio Hop-On Hop-Off a Scutari è in pausa stagionale. Scopri il biglietto giornaliero, verifica le date e valuta gli altri tour.',
+    de: 'Hop-On Hop-Off in Shkodra macht Saisonpause. Erfahre mehr zum Tagesticket, prüfe die Betriebstage und entdecke weitere Stadttouren.',
+    es: 'El Hop-On Hop-Off en Shkodra está en pausa de temporada. Consulta el pase diario, las fechas de servicio y otros tours por la ciudad.',
+  },
   "Compare a scheduled panoramic city tour with a flexible Hop-On Hop-Off day ticket in Shkodra. Check seasonal availability before you book.": {
     en: "Compare the 2-hour Shkodra city tour with the seasonal Hop-On Hop-Off day pass. See adult fares, check the route and book directly with Sightseeing Shkodra.",
     it: "Confronta il tour di Scutari di 2 ore con il biglietto giornaliero Hop-On Hop-Off stagionale. Verifica prezzi e percorsi e prenota direttamente.",
