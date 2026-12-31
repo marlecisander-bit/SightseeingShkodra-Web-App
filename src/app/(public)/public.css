@@ -84,3 +84,75 @@
 .public-site .p-faq-navigation.p-faq-navigation summary:focus-visible { outline: 3px solid #a50e0e; outline-offset: 2px; }
 .public-site .p-faq-navigation.p-faq-navigation details > p, .public-site .p-faq-navigation.p-faq-navigation details > ul { margin-inline: 16px; }
 @media(hover:hover) { .public-site .p-faq-navigation.p-faq-navigation summary:hover { background: #fff3e9; } }
+
+/* Mobile release: keep translated copy, controls and fixed surfaces reachable. */
+@media (max-width: 767px) {
+  .public-site :is(.p-subpage,.p-tour-page) {
+    min-width: 0;
+  }
+  .public-site :is(.p-subpage,.p-tour-page) h1 {
+    font-size: clamp(29px, 8.5vw, 44px);
+    overflow-wrap: anywhere;
+  }
+  .public-site :is(.p-subpage,.p-tour-page) h2 {
+    font-size: clamp(24px, 6.5vw, 34px);
+    overflow-wrap: anywhere;
+  }
+  .public-site .p-guide-title { min-width: 0; }
+  .public-site .p-guide-title h2 { min-width: 0; overflow-wrap: anywhere; }
+  .public-site .p-action-card { scroll-margin-block: 12px; }
+  .public-site .p-action-grid > * { min-width: 0; }
+  .public-site .p-flow .p-progress li { min-width: 0; overflow-wrap: anywhere; }
+  .public-site .p-flow .p-progress li span { flex-shrink: 0; }
+  .public-site .p-flow :is(input,select,textarea) { min-width: 0; max-width: 100%; font-size: 16px; scroll-margin-block: 16px 100px; }
+  .public-site .p-book-page:not(.p-checkout-overlay .p-book-page):has(.p-contact-fields :is(input,select,textarea):focus) [data-booking-page-footer] {
+    position: static;
+    padding-inline: 0;
+    box-shadow: none;
+  }
+  .public-site .p-book-page:not(.p-checkout-overlay .p-book-page):has(.p-contact-fields :is(input,select,textarea):focus) .p-booking-action {
+    position: static;
+  }
+  /* The optional consent prompt must not trap access to the fixed checkout action. */
+  .public-site:has(.p-analytics-consent) .p-book-page:not(.p-checkout-overlay .p-book-page) {
+    padding-bottom: calc(44dvh + 24px);
+  }
+  .public-site:has(.p-analytics-consent) .p-book-page:not(.p-checkout-overlay .p-book-page) :is([data-booking-page-footer],.p-booking-action) {
+    position: static;
+    box-shadow: none;
+  }
+  .public-site .p-analytics-consent {
+    inset: auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+    width: auto;
+    max-width: none;
+    max-height: 42dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  .public-site .p-analytics-consent button { min-height: 44px; max-width: 100%; white-space: normal; }
+}
+@media (max-width: 430px) {
+  .public-site .p-global-footer .p-footer-inner {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas: "logo social" "identity identity" "legal legal" "staff staff";
+    gap: 8px;
+  }
+  .public-site .p-global-footer .p-footer-logo { width: min(132px,100%); }
+  .public-site .p-global-footer .p-footer-social { justify-self: end; justify-content: flex-end; }
+  .public-site .p-global-footer .p-footer-legal { font-size: 13px; gap: 0 14px; }
+  .public-site .p-global-footer .p-footer-staff { justify-self: start; }
+}
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
+  /* The route workspace is a flex column; consent takes its own scrollable row. */
+  .public-site:has([data-route-explorer]) .p-analytics-consent {
+    position: relative;
+    inset: auto;
+    flex: 0 0 auto;
+    width: auto;
+    max-width: none;
+    max-height: 25dvh;
+    overflow-y: auto;
+    margin: 4px max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  }
+}

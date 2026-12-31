@@ -5,3 +5,6 @@
 @media(max-width:767px){.contact{--whatsapp-gap:16px;width:52px;height:52px;padding:10px}.contact span{display:none}.contact[data-mobile=false]{display:none}:global(body:has(.p-flow input:focus)) .contact,:global(body:has(.p-flow select:focus)) .contact,:global(body:has(.p-flow textarea:focus)) .contact{display:none}}
 /* Leave desktop footer links above the reserved floating-button corner. */
 @media(min-width:768px){:global(body):has(.contact[data-desktop=true]) :global(.p-global-footer){padding-bottom:calc(96px + env(safe-area-inset-bottom));}}
+
+/* The consent panel has priority; keep both sets of controls independently reachable. */
+:global(body:has(.p-analytics-consent)) .contact{display:none}
