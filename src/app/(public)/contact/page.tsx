@@ -12,7 +12,7 @@ export function generateMetadata() {
 }
 
 export default function Contact() {
-  return <main id="main-content" className="p-subpage p-container">
+  return <main id="main-content" className="p-subpage p-container p-contact-page">
     <p className="p-eyebrow">Sightseeing Shkodra</p>
     <h1><PublicText text="Contact us" /></h1>
     <p className="p-lead"><PublicText text={description} /></p>

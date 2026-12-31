@@ -1,9 +1,12 @@
 .recovery { padding: clamp(3rem,12vh,8rem) var(--ss-gutter); text-align:center; background:var(--ss-cream); color:var(--ss-charcoal); min-height:100svh; font-family:var(--ss-font); }
 .recovery img { width:min(225px, 100%); height:auto; margin:0 auto; }
-.recovery p { color:var(--ss-primary); font-weight:bold; margin-top:3rem; }
+.recovery p { color:var(--ss-route-red); font-weight:bold; margin-top:3rem; }
 .recovery h1 { font-size:var(--ss-h2); margin:1rem 0 2rem; overflow-wrap:anywhere; }
 .recovery nav { display:flex; flex-wrap:wrap; justify-content:center; gap:1rem; }
-.recovery a { color:var(--ss-charcoal); padding:1rem; text-decoration:underline; }
-.recovery a:last-child { background:var(--ss-yellow); border-radius:var(--ss-radius-control); font-weight:bold; }
+.recovery a { color:var(--ss-charcoal); display:inline-flex;align-items:center;justify-content:center;min-height:var(--ss-button-height);padding:10px 20px;background:var(--ss-white);border:1px solid var(--ss-border);border-radius:var(--ss-radius-control);font-weight:700;text-decoration:none; }
+.recovery a:last-child { background:var(--ss-yellow); border-color:var(--ss-yellow); }
 /* Unknown URLs have no equivalent language target. Keep localized exit links. */
 :global(.public-site):has(.recovery) :global(.p-header .p-language) { display:none; }
+.recovery a:hover { background:var(--ss-sand); }
+.recovery a:last-child:hover { background:var(--ss-yellow-hover); }
+.recovery a:focus-visible { outline:3px solid var(--ss-focus); outline-offset:4px; }

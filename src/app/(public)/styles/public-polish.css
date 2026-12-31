@@ -1,0 +1,179 @@
+/* Public editorial surfaces. Leave checkout, map tools and pass sizing independent. */
+.public-site :is(.p-subpage,.p-legal-page,.p-tour-page) h1 {
+  font-size:clamp(2rem, 1.35rem + 3vw, 4rem);
+  line-height:1.08;
+  letter-spacing:-.04em;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  margin-bottom:var(--ss-space-4);
+}
+.public-site :is(.p-subpage,.p-legal-page,.p-tour-page) .p-eyebrow {
+  display:flex;
+  align-items:center;
+  gap:var(--ss-space-2);
+  color:var(--ss-muted);
+  margin-bottom:var(--ss-space-3);
+}
+.public-site :is(.p-subpage,.p-legal-page,.p-tour-page) .p-eyebrow::before {
+  content:"";
+  width:24px;
+  height:4px;
+  flex:none;
+  border-radius:var(--ss-radius-control);
+  background:var(--ss-primary);
+}
+.public-site :is(.p-subpage,.p-tour-page) .p-lead {
+  font-size:clamp(1rem, .9rem + .35vw, 1.2rem);
+  color:var(--ss-muted);
+}
+.public-site .p-subpage > h2,
+.public-site .p-subpage .p-guide-title h2,
+.public-site .p-tour-page .p-faq h2,
+.public-site .p-visit-panel h2 {
+  font-size:clamp(1.6rem, 1.1rem + 1.6vw, 2.5rem);
+  text-wrap:balance;
+}
+.public-site .p-subpage > article > .p-media,
+.public-site .p-guide-story > .p-media {
+  overflow:hidden;
+  border-radius:var(--ss-radius);
+  background:var(--ss-sand);
+}
+.public-site .p-subpage > article > .p-media { margin-top:var(--ss-space-4); }
+.public-site .p-subpage .p-guide-body {
+  padding-block:clamp(24px,4vw,56px);
+  max-width:72ch;
+  line-height:1.75;
+  font-size:clamp(1rem,.95rem + .25vw,1.125rem);
+}
+.public-site .p-guide-story { padding-block:clamp(28px,4vw,56px); gap:clamp(20px,4vw,48px); }
+.public-site .p-guide-story > div { min-width:0; }
+.public-site .p-guide-title { align-items:center; }
+.public-site .p-guide-map-pin { color:var(--ss-primary); border-color:var(--ss-primary-border); }
+.public-site .p-subpage > nav[aria-label="Breadcrumb"] { margin-bottom:var(--ss-space-4); }
+.public-site .p-legal-page { max-width:calc(76ch + 2 * var(--p-gutter)); }
+.public-site .p-legal-text { padding-top:24px; border-top:1px solid var(--ss-border); }
+.public-site .p-credit h2 { font-size:clamp(1.25rem,2vw,1.65rem); margin-bottom:12px; }
+
+/* The section reset otherwise removes the guide's interior gutter. */
+.public-site section.p-visit-panel {
+  background:var(--ss-cream);
+  border:1px solid var(--ss-border);
+  border-radius:var(--ss-radius);
+  margin-block:var(--ss-space-8);
+  padding:clamp(20px,3vw,40px);
+  scroll-margin-top:110px;
+}
+.public-site .p-visit-panel h3,.public-site .p-visit-questions h3 {
+  font-size:clamp(1.15rem,1rem + .5vw,1.5rem);
+  line-height:1.25;
+  margin-bottom:10px;
+}
+.public-site .p-visit-panel p,.public-site .p-visit-questions p { margin-bottom:16px; }
+.public-site .p-visit-links {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-block:12px;
+}
+.public-site .p-visit-links a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:var(--ss-touch);
+  padding:9px 14px;
+  max-width:100%;
+  border:1px solid var(--ss-border);
+  border-radius:var(--ss-radius-control);
+  background:var(--ss-white);
+  color:var(--ss-charcoal);
+  font-size:var(--ss-small);
+  line-height:1.35;
+  font-weight:700;
+  text-decoration:none;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.public-site .p-visit-links a:hover { background:var(--ss-primary-soft); border-color:var(--ss-primary-border); }
+.public-site :is(.p-visit-panel,.p-visit-questions) > a,
+.public-site .tour-compare,.public-site .p-guidance a,
+.public-site .p-subpage .p-text-link,.public-site .p-section-nav a {
+  display:inline-flex;
+  align-items:center;
+  min-height:var(--ss-touch);
+  font-size:var(--ss-small);
+  line-height:1.45;
+  font-weight:700;
+  border-bottom:none;
+  color:var(--ss-primary-hover);
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+.public-site .p-section-nav a { max-width:100%; overflow-wrap:anywhere; }
+.public-site .p-contact-page { max-width:calc(72ch + 2 * var(--p-gutter)); }
+.public-site .p-contact-page .p-section-nav { margin:0 0 20px; }
+.public-site .p-contact-page h2 { margin:24px 0 4px; }
+.public-site .p-faq details,.public-site .p-guidance details {
+  padding:0;
+  border-bottom:1px solid var(--ss-border);
+}
+.public-site :is(.p-faq,.p-guidance) summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  list-style:none;
+  min-height:var(--button-height-lg);
+  padding:16px 0;
+  font-weight:700;
+  line-height:1.45;
+  cursor:pointer;
+}
+.public-site :is(.p-faq,.p-guidance) summary::-webkit-details-marker { display:none; }
+.public-site :is(.p-faq,.p-guidance) summary::after {
+  content:"";
+  flex:none;
+  width:9px;
+  height:9px;
+  border:solid var(--ss-primary);
+  border-width:0 2px 2px 0;
+  margin:0 8px 4px 0;
+  transform:rotate(45deg);
+}
+.public-site :is(.p-faq,.p-guidance) details[open] > summary::after { transform:rotate(225deg); margin-block:4px 0; }
+.public-site :is(.p-faq,.p-guidance) summary:hover { color:var(--ss-primary-hover); }
+.public-site :is(.p-faq,.p-guidance) details p { margin:0 0 16px; }
+.public-site .p-tour-page .p-faq { margin-block:var(--ss-space-8); }
+.public-site .p-guidance { max-width:65ch; margin-block:20px; line-height:1.55; }
+.public-site .p-guidance > p { display:flex; flex-wrap:wrap; gap:4px 16px; margin:12px 0; }
+.public-site .p-home #home-hero .p-hero-actions a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+  font-size:var(--ss-small);
+  line-height:1.4;
+  padding:10px 14px;
+  border-radius:var(--ss-radius-control);
+  min-height:var(--ss-touch);
+  max-width:100%;
+  text-align:center;
+  background:var(--ss-white);
+  color:var(--ss-charcoal);
+}
+.public-site .p-home #home-hero .p-hero-actions a:first-child { background:var(--ss-primary); color:var(--ss-white); }
+.public-site .p-home #home-hero .p-hero-actions a:first-child:hover { background:var(--ss-primary-hover); }
+.public-site .p-home #home-hero .p-hero-actions a:last-child:hover { background:var(--ss-cream); }
+.public-site .p-home #home-hero .p-hero-actions a:focus-visible { outline-color:var(--ss-yellow); }
+@media (max-width:599px) {
+  .public-site .p-contact-page > .p-button { width:100%; }
+  .public-site .p-faq summary { font-size:1rem; }
+  .public-site .p-visit-links a { flex:1 1 132px; }
+}
+
+/* Retain the focus cue when checkout advances programmatically. */
+.public-site .p-flow > h2[tabindex="-1"]:not(.p-screen-reader-only):focus {
+  outline:2px solid var(--ss-focus);
+  outline-offset:4px;
+  border-radius:4px;
+}

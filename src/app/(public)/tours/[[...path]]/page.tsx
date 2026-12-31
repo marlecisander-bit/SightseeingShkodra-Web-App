@@ -84,7 +84,7 @@ export default async function Tours(props: Props) {
         url:url(tour.path), name:copy(tour.full),description:copy(tour.summary),provider:{'@id':origin+'/#organization'}})),
     ],
   };
-  return <main className={`p-container p-section ${styles.page}`} id="main-content">
+  return <main className={`p-container p-section p-tour-page ${styles.page}`} id="main-content">
     {detail && <Link className={styles.back} href="/tours"><span aria-hidden="true">←</span> <T text={compare}/></Link>}
     <header className={styles.intro}>
       <h1><T text={title}/></h1>
